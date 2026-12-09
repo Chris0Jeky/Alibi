@@ -145,11 +145,13 @@ Node.js 22 or newer (`package.json` `engines`). The shipped game has no runtime 
 
 ```sh
 npm ci
-npm run verify
+npm run build
 npm start
 ```
 
-Open `http://127.0.0.1:8797`. `npm start` is `node tools/serve.cjs`. It binds to `127.0.0.1` and serves `dist/`, the last production build. `npm run verify` formats, runs `tools/build.cjs` via the Android payload step, then the Node suites. After you edit source, run `npm run build` before `npm start`. `npm test` checks a clean source commit and the build receipts first; a dirty tree stops with a rebuild instruction.
+Open `http://127.0.0.1:8797`. The server binds to loopback and serves `dist/`; rebuild after editing source. Android tooling and the full suite are not needed just to preview the web build.
+
+For repository verification, run `npm run verify` from a clean checkout. It checks formatting without rewriting files, builds the Android web payload, then runs the Node suites. `npm test` checks clean source and matching build receipts; a stale build or dirty checkout is not release evidence.
 
 Check one authoring example without the full suite:
 
