@@ -58,7 +58,12 @@ function fixture({ holdSave = false, puzzle = initial } = {}) {
       }),
     },
     location: { hash: '#/workshop' },
-    $: () => ({ open: false }),
+    $: () => ({
+      open: false,
+      scrollIntoView: (options) => calls.scrolls.push(options),
+      focus() {},
+    }),
+    queryAll: () => [],
     closeDialog() {},
     esc: String,
     dialog: (title, body, actions) => calls.dialogs.push({ title, body, actions }),

@@ -15,6 +15,9 @@
     deferred = globalThis.ALIBI_DEFERRED,
     books = globalThis.ALIBI_CASEBOOKS;
   const $ = (s) => document.querySelector(s),
+    queryAll = (s) => document.querySelectorAll(s),
+    byId = (s) => document.getElementById(s),
+    focusCell = (i) => byId('cell-' + i)?.focus({ preventScroll: true }),
     esc = (v) =>
       String(v ?? '').replace(
         /[&<>"']/g,
@@ -419,7 +422,7 @@
       .catch((e) => toast('Preferences could not be saved: ' + e.message, true));
   }
   const staleDraft =
-    'Draft changed in another tab. Export draft keeps this version; full backup includes the saved draft. Reload to save.';
+    'Draft changed in another tab. Export draft keeps this copy; full backup has the saved draft. Reload to save.';
   channel?.addEventListener('message', async (e) => {
     if (e.data?.type === 'draft') {
       if (e.data.rev > draftRev && !draftStale) {
@@ -460,7 +463,12 @@
           records.set(r.key, r);
           revs.set(r.key, r.rev);
           acked.set(r.key, JSON.stringify(r));
-          if (!current) render();
+          if (!current || current.completedAt) {
+            render();
+            const dialogNext = $('#dialog[open] [data-action="next"]')?.lastChild;
+            if (dialogNext && current && !route.book && !current.rehearsal)
+              dialogNext.textContent = nextLabel();
+          }
         } catch {}
       }
     }
@@ -1361,7 +1369,7 @@
               ? 'Tap an editable number to erase it.'
               : `Place <strong>${trailValue}</strong> in a square. The next unused number follows automatically.`
             : esc(m.gesture);
-    return `${practiceReturnBanner(p)}<div class="play-head"><button id="play-back" class="round back-btn" data-action="back-to-collection" aria-label="${current.rehearsal ? 'Back to the editor' : route.book ? 'Back to casebook' : 'Back to collection'}">${icon('back')}</button><div class="play-title"><div class="eyebrow">${esc(m.title)} ${route.book ? '· Casebook chapter' : ''}</div><h1>${esc(p.title)}</h1><div class="row">${difficulty(p.difficulty)}<span>${p.type === 'witness' ? p.statements.length + ' accounts' : p.size + ' × ' + p.size}</span>${settings.timer ? `<span id="timer">${time(sessionSeconds)}</span>` : ''}${current.rehearsal ? '<span class="save-state">Rehearsal · not saved</span>' : saveLabel()}<span class="print-only">${esc(p.id)} · revision ${p.revision}</span></div></div>${round('lesson', 'book', 'How to play', `id="play-help" data-type="${p.type}"`)}</div><div class="player-grid"><div class="board-column"><section class="board-card">${paused ? '<div inert>' : ''}<div class="board-heading"><div class="eyebrow">${current.completedAt ? 'Nicely solved' : p.type === 'scene' ? 'Reconstruct the scene' : p.type === 'dossier' ? 'Connect the evidence' : p.type === 'witness' ? 'Compare the accounts' : 'Your puzzle board'}</div><div class="row" style="gap:5px">${!['dossier', 'witness'].includes(p.type) ? round('zoom', 'zoom', zoomed ? 'Use normal board size' : 'Enlarge board', `id="play-zoom" aria-pressed="${zoomed}"`) : ''}${round('pause', 'pause', 'Pause and hide the board', 'id="play-pause"')}</div></div>${current.completedAt ? `<div class="board-instruction">${icon('check')}<span><strong>${p.type === 'scene' || p.type === 'dossier' || p.type === 'witness' ? 'Case closed.' : 'Puzzle solved.'}</strong> Revisit your work or choose an option below.</span></div>` : `<div class="board-instruction">${icon(m.icon)}<span>${placement}</span></div>`}${p.type === 'scene' ? peoplePalette(p, s) : ''}<div class="board-wrap">${board(p, s)}</div>${current.completedAt ? '' : controls(p, s)}<div class="main-tools">${tool('Undo', 'undo', 'undo', null, current.undo.length ? '' : 'disabled')}${tool('Redo', 'redo', 'redo', null, current.redo.length ? '' : 'disabled')}${tool('Hint', 'hint', 'lightup')}${tool('Check', 'check', 'check')}</div>${feedback ? `<div class="feedback ${bad ? 'error' : ''}" role="status">${esc(feedback)}</div>` : ''}${paused ? `</div><div class="paused-cover">${icon('pause')}<h2>Take your time.</h2><p>${temporaryProgress() ? 'Your place is kept in this tab.' : 'Your place is saved on this device.'} There is no rush.</p>${B('Return to the puzzle', 'pause', 'play')}</div>` : ''}</section>${current.completedAt ? `<div class="play-end"><h2>${route.book ? 'Another piece of the story.' : 'That satisfying “aha”.'}</h2><p>${current.rehearsal ? 'Rehearsal complete. Nothing was saved.' : current.hints ? `${current.hints} reveal${current.hints === 1 ? '' : 's'} used. Curiosity counts more than perfection.` : temporaryProgress() ? 'Solved without a reveal. Export a backup to keep this session.' : 'Solved without a reveal. Your progress is saved on this device.'}</p>${B(current.rehearsal ? 'Back to the editor' : route.book ? 'Continue the casebook' : nextFamilyPuzzle() ? `Another ${m.title.toLowerCase().replace(/^([^&]*)s$/, '$1')} puzzle` : 'View family list', 'next', 'arrow')}${B('Review the record', 'review-record', 'book', 'secondary')}${B('Back to collection', 'back-to-collection', '', 'ghost')}</div>` : ''}<div class="play-secondary">${B('Restart puzzle', 'restart', 'refresh', 'ghost small')}${globalThis.AlibiCuration.get(p) ? B('Curator notes', 'curation-notes', 'book', 'ghost small') : ''}${B('How to play', 'lesson', 'book', 'ghost small', `data-type="${p.type}"`)}</div>${accusation(p, s)}</div><aside class="evidence-column"><details class="play-context" data-disclosure-key="play-context"><summary id="play-context-summary">Story, room &amp; assistance</summary>${chapterAtmosphere(p)}${AlibiClub.assistBar()}${globalThis.AlibiTheatre.bar()}</details>${evidence(p, s)}<div class="info-note">${icon('device')}<span>${current.rehearsal ? 'A rehearsal keeps nothing; your draft stays in the editor.' : store.mode === 'local' ? 'Existing saves are read-only. Export any edit before reloading.' : store.mode === 'session' ? 'This browser is keeping progress only in this tab. Export a backup before closing it.' : 'Progress saves as you play. No lives, no penalties, and no need to finish in one sitting.'}</span></div></aside></div>`;
+    return `${practiceReturnBanner(p)}<div class="play-head"><button id="play-back" class="round back-btn" data-action="back-to-collection" aria-label="${current.rehearsal ? 'Back to the editor' : route.book ? 'Back to casebook' : 'Back to collection'}">${icon('back')}</button><div class="play-title"><div class="eyebrow">${esc(m.title)} ${route.book ? '· Casebook chapter' : ''}</div><h1>${esc(p.title)}</h1><div class="row">${difficulty(p.difficulty)}<span>${p.type === 'witness' ? p.statements.length + ' accounts' : p.size + ' × ' + p.size}</span>${settings.timer ? `<span id="timer">${time(sessionSeconds)}</span>` : ''}${current.rehearsal ? '<span class="save-state">Rehearsal · not saved</span>' : saveLabel()}<span class="print-only">${esc(p.id)} · revision ${p.revision}</span></div></div>${round('lesson', 'book', 'How to play', `id="play-help" data-type="${p.type}"`)}</div><div class="player-grid"><div class="board-column"><section class="board-card">${paused ? '<div inert>' : ''}<div class="board-heading"><div class="eyebrow">${current.completedAt ? 'Nicely solved' : p.type === 'scene' ? 'Reconstruct the scene' : p.type === 'dossier' ? 'Connect the evidence' : p.type === 'witness' ? 'Compare the accounts' : 'Your puzzle board'}</div><div class="row" style="gap:5px">${!['dossier', 'witness'].includes(p.type) ? round('zoom', 'zoom', zoomed ? 'Use normal board size' : 'Enlarge board', `id="play-zoom" aria-pressed="${zoomed}"`) : ''}${round('pause', 'pause', 'Pause and hide the board', 'id="play-pause"')}</div></div>${current.completedAt ? `<div class="board-instruction">${icon('check')}<span><strong>${p.type === 'scene' || p.type === 'dossier' || p.type === 'witness' ? 'Case closed.' : 'Puzzle solved.'}</strong> Revisit your work or choose an option below.</span></div>` : `<div class="board-instruction">${icon(m.icon)}<span>${placement}</span></div>`}${p.type === 'scene' ? peoplePalette(p, s) : ''}<div class="board-wrap">${board(p, s)}</div>${current.completedAt ? '' : controls(p, s)}<div class="main-tools">${tool('Undo', 'undo', 'undo', null, current.undo.length ? '' : 'disabled')}${tool('Redo', 'redo', 'redo', null, current.redo.length ? '' : 'disabled')}${tool('Hint', 'hint', 'lightup')}${tool('Check', 'check', 'check')}</div>${feedback ? `<div class="feedback ${bad ? 'error' : ''}" role="status">${esc(feedback)}</div>` : ''}${paused ? `</div><div class="paused-cover">${icon('pause')}<h2>Take your time.</h2><p>${temporaryProgress() ? 'Your place is kept in this tab.' : 'Your place is saved on this device.'} There is no rush.</p>${B('Return to the puzzle', 'pause', 'play')}</div>` : ''}</section>${current.completedAt ? `<div class="play-end"><h2>${route.book ? 'Another piece of the story.' : 'That satisfying “aha”.'}</h2><p>${current.rehearsal ? 'Rehearsal complete. Nothing was saved.' : current.hints ? `${current.hints} reveal${current.hints === 1 ? '' : 's'} used. Curiosity counts more than perfection.` : temporaryProgress() ? 'Solved without a reveal. Export a backup to keep this session.' : 'Solved without a reveal. Progress is saved.'}</p>${B(current.rehearsal ? 'Back to the editor' : route.book ? 'Continue the casebook' : nextLabel(m.title), 'next', 'arrow')}${B('Review the record', 'review-record', 'book', 'secondary')}${B('Back to collection', 'back-to-collection', '', 'ghost')}</div>` : ''}<div class="play-secondary">${B('Restart puzzle', 'restart', 'refresh', 'ghost small')}${globalThis.AlibiCuration.get(p) ? B('Curator notes', 'curation-notes', 'book', 'ghost small') : ''}${B('How to play', 'lesson', 'book', 'ghost small', `data-type="${p.type}"`)}</div>${accusation(p, s)}</div><aside class="evidence-column"><details class="play-context" data-disclosure-key="play-context"><summary id="play-context-summary">Story, room &amp; assistance</summary>${chapterAtmosphere(p)}${AlibiClub.assistBar()}${globalThis.AlibiTheatre.bar()}</details>${evidence(p, s)}<div class="info-note">${icon('device')}<span>${current.rehearsal ? 'A rehearsal keeps nothing; your draft stays in the editor.' : store.mode === 'local' ? 'Existing saves are read-only. Export any edit before reloading.' : store.mode === 'session' ? 'This browser is keeping progress only in this tab. Export a backup before closing it.' : 'Progress saves as you play. No lives, no penalties, and no need to finish in one sitting.'}</span></div></aside></div>`;
   }
   function workshopPage() {
     return `<div class="page-head"><div><div class="eyebrow">Made to make room for more</div><h1>The workshop.</h1><p>Create scenes or import collections. Export custom content to share it. Try the experiments: <a href="#/quiet/eclipse">Eclipse Lab</a> · <a href="#/quiet/timeline">Timeline Desk</a></p></div></div><div class="chips workshop-tabs">${[
@@ -1510,9 +1518,9 @@
           '<div id="quiet-update"></div><div id="quiet-host"><p style="padding:24px">Opening activity…</p></div>';
         globalThis.AlibiDelivery.observe();
         AlibiClub.afterRender(route);
-        document.getElementById('zen-exit')?.remove();
+        byId('zen-exit')?.remove();
       }
-      document.getElementById('quiet-update').innerHTML =
+      byId('quiet-update').innerHTML =
         globalThis.AlibiTheatre.bar(true) +
         (updateRequested
           ? `<div class="banner" role="status"><span>Saving your place for the update. Controls are paused until it loads.</span></div>`
@@ -1521,7 +1529,7 @@
             : '');
       globalThis.AlibiTheatre.attach(route);
       {
-        const quietHost = document.getElementById('quiet-host');
+        const quietHost = byId('quiet-host');
         if (quietHost) quietHost.inert = updateRequested;
       }
       return;
@@ -1532,8 +1540,7 @@
       focusID = active?.closest('.paused-cover') ? 'play-pause' : active?.id,
       focusFallbackID = active?.dataset.focusFallback,
       focusAction = !focusID && active?.dataset?.action ? active.dataset.action : '',
-      focusHasValue =
-        !!focusAction && Object.prototype.hasOwnProperty.call(active.dataset, 'value'),
+      focusHasValue = !!focusAction && 'value' in active.dataset,
       focusValue = focusHasValue ? active.dataset.value : '',
       focusDataId = focusAction && active.dataset.id ? active.dataset.id : '',
       focusSelector = focusAction
@@ -1541,18 +1548,16 @@
             focusHasValue ? `[data-value="${CSS.escape(focusValue)}"]` : ''
           }${focusDataId ? `[data-id="${CSS.escape(focusDataId)}"]` : ''}`
         : '',
-      focusMatchIndex = focusSelector
-        ? [...document.querySelectorAll(focusSelector)].indexOf(active)
-        : -1,
+      focusMatchIndex = focusSelector ? [...queryAll(focusSelector)].indexOf(active) : -1,
       selection = ['INPUT', 'TEXTAREA'].includes(active?.tagName)
         ? [active.selectionStart, active.selectionEnd]
         : null,
-      scroll = [...document.querySelectorAll('[data-scroll-key]')].map((el) => [
+      scroll = [...queryAll('[data-scroll-key]')].map((el) => [
         el.dataset.scrollKey,
         el.scrollLeft,
         el.scrollTop,
       ]),
-      disclosures = [...document.querySelectorAll('details[data-disclosure-key]')].map((el) => [
+      disclosures = [...queryAll('details[data-disclosure-key]')].map((el) => [
         el.dataset.disclosureKey,
         el.open,
       ]),
@@ -1590,7 +1595,7 @@
         if (mainEl) mainEl.inert = updateRequested;
       }
       for (const [key, open] of disclosures) {
-        const el = document.querySelector(`details[data-disclosure-key="${key}"]`);
+        const el = $(`details[data-disclosure-key="${key}"]`);
         if (el) el.open = open;
       }
       theme();
@@ -1606,7 +1611,7 @@
           pencil,
         );
       for (const [key, x, y] of scroll) {
-        const el = document.querySelector(`[data-scroll-key="${key}"]`);
+        const el = $(`[data-scroll-key="${key}"]`);
         if (el) {
           el.scrollLeft = x;
           el.scrollTop = y;
@@ -1701,7 +1706,7 @@
       paused = false;
       render();
       const mystery = ['scene', 'dossier', 'witness'].includes(p.type);
-      let explanation = 'All constraints fit; your board and notes stay in the journal.';
+      let explanation = 'All constraints fit. Board and notes stay in your journal.';
       if (p.type === 'scene') {
         const id = C.murderer(p, current.state),
           who = p.people.find((x) => x.id === id),
@@ -1741,9 +1746,7 @@
                 ? left
                   ? `Next ${unit.toLowerCase()}`
                   : 'Read the ending'
-                : nextFamilyPuzzle()
-                  ? 'Another puzzle'
-                  : 'View family list',
+                : nextLabel(),
             action: 'next',
             icon: 'arrow',
           },
@@ -1877,7 +1880,7 @@
         }
       }
       render();
-      document.getElementById('cell-' + index)?.focus({ preventScroll: true });
+      focusCell(index);
       return;
     }
     if (t === 'scene') {
@@ -1888,7 +1891,7 @@
           render();
           toast(occupant.name + ' selected. Tap again to make a letter note.');
         } else act({ type: 'cycle-mark', who: selectedPerson, cell: index });
-        document.getElementById('cell-' + index)?.focus({ preventScroll: true });
+        focusCell(index);
         return;
       }
       if (occupant && (sceneMarkMode !== 'place' || pencil)) {
@@ -1922,7 +1925,7 @@
     }
     if (t === 'sudoku' || t === 'futoshiki') {
       render();
-      document.getElementById('cell-' + index)?.focus({ preventScroll: true });
+      focusCell(index);
       return;
     }
     if (t === 'binary') {
@@ -2034,9 +2037,8 @@
     if (!reasoning) return;
     const hint = reasoning.deduction(current.puzzle, current.state);
     if (current.puzzle.type === 'aquarium') {
-      document.querySelectorAll('.hint-focus').forEach((el) => el.classList.remove('hint-focus'));
-      for (const i of hint?.cells || [])
-        document.getElementById(`cell-${i}`)?.classList.add('hint-focus');
+      queryAll('.hint-focus').forEach((el) => el.classList.remove('hint-focus'));
+      for (const i of hint?.cells || []) byId(`cell-${i}`)?.classList.add('hint-focus');
       for (const { axis, line } of hint?.clues || [])
         document
           .querySelector(`[data-clue-axis="${axis}"][data-clue-line="${line}"]`)
@@ -2085,9 +2087,7 @@
             ? 'Back to the editor'
             : route.book
               ? 'Read the next page'
-              : nextFamilyPuzzle()
-                ? 'Another puzzle'
-                : 'View family list',
+              : nextLabel(),
           action: 'next',
           icon: 'arrow',
         },
@@ -2140,6 +2140,13 @@
       b.chapters.slice(b.chapters.findIndex((c) => c.id === id) + 1).find(open) ||
       b.chapters.find(open)
     );
+  }
+  function nextLabel(title) {
+    return nextFamilyPuzzle()
+      ? title
+        ? `Another ${title.toLowerCase().replace(/^([^&]*)s$/, '$1')} puzzle`
+        : 'Another puzzle'
+      : 'View family list';
   }
   function nextFamilyPuzzle() {
     const p = C.pickNext(
@@ -2821,14 +2828,14 @@
           temp = document.createElement('div');
         temp.innerHTML = packDesk();
         list.replaceWith(temp.querySelector('#pack-list'));
-        const stats = document.querySelectorAll('.library-summary .mini-stat strong');
+        const stats = queryAll('.library-summary .mini-stat strong');
         if (stats.length === 3) {
           stats[1].textContent = packs.length - 1;
           stats[2].textContent = all().length - starter.puzzles.length;
         }
         if (focused)
           (
-            [...document.querySelectorAll('#pack-list [data-action]')].find(
+            [...queryAll('#pack-list [data-action]')].find(
               (x) => x.dataset.action === action && x.dataset.id === selectedId,
             ) || $('[data-action="import-pack"]')
           )?.focus();
@@ -2986,7 +2993,7 @@
       draftBusy = false;
       render();
     }
-    document.querySelector('.draft-editor')?.scrollIntoView({
+    $('.draft-editor')?.scrollIntoView({
       behavior: settings.reducedMotion ? 'instant' : 'smooth',
       block: 'start',
     });
@@ -3045,7 +3052,7 @@
     } finally {
       draftBusy = false;
       render();
-      document.querySelector('#draft-comparison, #draft-conflict')?.focus();
+      $('#draft-comparison, #draft-conflict')?.focus();
     }
   }
   async function auditDraft() {
@@ -3066,7 +3073,7 @@
     } finally {
       draftBusy = false;
       render();
-      document.querySelector('#draft-audit')?.focus();
+      $('#draft-audit')?.focus();
     }
   }
   // Placeholder answer of an imported draft: person i on square i (keep in sync with the worker).
@@ -3108,9 +3115,9 @@
       chosen = menu?.value;
     badge.className = 'badge amber';
     badge.textContent = 'Edited draft · recheck required';
-    for (const b of document.querySelectorAll('[data-action="draft-paint"]'))
+    for (const b of queryAll('[data-action="draft-paint"]'))
       b.textContent = `${String.fromCharCode(65 + +b.dataset.value)} · ${n[b.dataset.value]}`;
-    for (const b of document.querySelectorAll('button.draft-cell'))
+    for (const b of queryAll('button.draft-cell'))
       b.setAttribute(
         'aria-label',
         b
@@ -3281,7 +3288,7 @@
         const firstNewIndex = library.limit;
         library.limit += 24;
         render();
-        document.querySelectorAll('.puzzle-card [data-action="open"]')[firstNewIndex]?.focus();
+        queryAll('.puzzle-card [data-action="open"]')[firstNewIndex]?.focus();
         break;
       }
       case 'person':
@@ -3316,7 +3323,7 @@
         if (!blocked()) {
           closeDialog();
           act({ type: 'clear-marks', who: selectedPerson, cell: selectedCell, all: v === 'all' });
-          document.getElementById('cell-' + selectedCell)?.focus({ preventScroll: true });
+          focusCell(selectedCell);
         }
         break;
       case 'scene-mode':
@@ -3406,7 +3413,7 @@
         showHint();
         break;
       case 'release-jump': {
-        const entry = document.getElementById('release-' + v);
+        const entry = byId('release-' + v);
         entry?.focus({ preventScroll: true });
         entry?.scrollIntoView({ behavior: 'instant', block: 'start' });
         break;
@@ -3443,7 +3450,7 @@
         render();
         break;
       case 'board-pan': {
-        const scroller = document.querySelector('[data-scroll-key="board"]');
+        const scroller = $('[data-scroll-key="board"]');
         if (scroller) {
           const vertical = el.dataset.axis === 'y';
           scroller[vertical ? 'scrollTop' : 'scrollLeft'] +=
@@ -3988,11 +3995,11 @@
         const before = C.clone(draft);
         draft.roomNames[Number(el.dataset.roomName)] = value;
         if (!recordDraft(before, el)) return;
-        document.querySelector('#draft-comparison, #draft-conflict, #draft-audit')?.remove();
+        $('#draft-comparison, #draft-conflict, #draft-audit')?.remove();
         $('[data-action="undo-draft"]').disabled = !draftUndo.length;
         $('[data-action="redo-draft"]').disabled = !draftRedo.length;
         $('#draft-verification').textContent = 'The draft changed. Verify its logic again.';
-        for (const button of document.querySelectorAll(
+        for (const button of queryAll(
           '[data-action="add-draft"], [data-action="rehearse-draft"], [data-action="export-draft"], [data-action="audit-draft"]',
         ))
           button.disabled = true;
@@ -4249,7 +4256,7 @@
       }
       if (next >= 0 && next < p.size ** 2) selectedCell = next;
       render();
-      document.getElementById('cell-' + selectedCell)?.focus({ preventScroll: true });
+      focusCell(selectedCell);
       return;
     }
     if (d && ['dossier', 'witness'].includes(p.type)) {
@@ -4274,7 +4281,7 @@
         next = cell + (e.key === 'ArrowRight' ? 1 : -1);
         if (next < 0 || next >= p.statements.length) return;
       }
-      const target = document.getElementById('mark-' + next);
+      const target = byId('mark-' + next);
       if (!target) return;
       target.focus();
       return;
@@ -4336,7 +4343,7 @@
         active === document.body ||
         active === document.documentElement ||
         $('#dialog').contains(active),
-      target = dialogOpener?.isConnected ? dialogOpener : document.getElementById(dialogOpener?.id),
+      target = dialogOpener?.isConnected ? dialogOpener : byId(dialogOpener?.id),
       fallback = target?.getClientRects().length && !target.disabled ? target : $('#main');
     dialogOpener = null;
     if (needsFocus) fallback?.focus({ preventScroll: true });
@@ -4452,12 +4459,12 @@
       );
     if (route.page === 'quiet') {
       try {
-        await AlibiActivities.enter(document.getElementById('quiet-host'), {
+        await AlibiActivities.enter(byId('quiet-host'), {
           preferences: settings,
           practice,
         });
       } catch (e) {
-        const host = document.getElementById('quiet-host');
+        const host = byId('quiet-host');
         if (host)
           (host.shadowRoot || host).innerHTML =
             `<p style="padding:24px">${esc(e.message)} <a href="#/home">Return to Alibi</a></p>`;
