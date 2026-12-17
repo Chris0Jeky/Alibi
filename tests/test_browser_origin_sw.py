@@ -217,6 +217,9 @@ class ServiceWorkerClassifierTest(unittest.TestCase):
             'AlibiDiagnostics?.getStatus',
             'offlineReady',
             "document.querySelector('#toasts')",
+            'diagnostic timeout',
+            'Promise.race',
+            'controller.abort()',
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, SW_SNAPSHOT_JS)

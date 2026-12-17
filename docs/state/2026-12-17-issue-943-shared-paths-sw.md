@@ -21,16 +21,18 @@ Refs #943.
   `service worker controls the page before controlled navigation` check and check
   count. No product code, timeout constants or assertions changed; the offline and
   update checks remain in place.
-- Added `tests/test_origin_sw_diagnostics.py` (table-driven classification, formatter
+- Added `tests/test_browser_origin_sw.py` (table-driven classification, formatter
   fields, probe fields, helper ordering/adoption and timeout guards).
+- Bounded the snapshot probe's \sw.js\ fetch and body read (4 s abort plus
+  \Promise.race\) so a stalled origin reports \swError = diagnostic timeout\n  instead of hanging diagnostics on the success or failure path.
 - Added `tests/browser-origin-sw.test.cjs` so the dependency-free Python test runs under
   the existing `npm test` glob (the cabinet CI job already provisions Python); no workflow
   file was changed.
 
 ## Verified
 
-- `python -m py_compile tests/browser_origin.py tests/origin_sw_diagnostics.py tests/test_origin_sw_diagnostics.py` passed.
-- `python tests/test_origin_sw_diagnostics.py` passed 6 tests.
+- `python -m py_compile tests/browser_origin.py tests/origin_sw_diagnostics.py tests/test_browser_origin_sw.py` passed.
+- `python tests/test_browser_origin_sw.py` passed 6 tests.
 - `node --test tests/package.test.cjs` passed 4 tests (browser-origin scenario
   declaration unchanged).
 - `git diff --check` passed.

@@ -45,13 +45,32 @@ SW_SNAPSHOT_JS = r"""async () => {
   } catch {}
   let swBuild = null;
   let swError = null;
+  const controller = new AbortController();
+  const bounded = async (promise) => {
+    let timer;
+    try {
+      return await Promise.race([
+        promise,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            controller.abort();
+            reject(Error('diagnostic timeout'));
+          }, 4000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
   try {
     const swUrl = registrations.length
       ? new URL('sw.js', registrations[0].scope).href
       : new URL('sw.js', location.href).href;
-    const response = await fetch(swUrl, {cache: 'no-store'});
+    const response = await bounded(
+      fetch(swUrl, {cache: 'no-store', signal: controller.signal}),
+    );
     if (response.ok) {
-      const text = await response.text();
+      const text = await bounded(response.text());
       const match = /(?:const h|BUILD)="([a-f0-9]{12})"/.exec(text);
       swBuild = match ? match[1] : null;
     } else {
@@ -59,6 +78,8 @@ SW_SNAPSHOT_JS = r"""async () => {
     }
   } catch (error) {
     swError = String(error?.message || error);
+  } finally {
+    controller.abort();
   }
   const appBuild = globalThis.ALIBI_CONFIG?.build ?? null;
   const status = globalThis.AlibiDiagnostics?.getStatus?.() ?? null;
