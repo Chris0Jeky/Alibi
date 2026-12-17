@@ -113,7 +113,7 @@ def run():
     results = {
         "format": "postern-interval-desk-browser-1",
         "sourceSha256": {
-            str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+            path.relative_to(ROOT).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in SOURCE_FILES
         },
         "viewports": [],
@@ -246,7 +246,7 @@ def run():
                 if width == 320:
                     image = EVIDENCE / "interval-desk-320.png"
                     page.screenshot(path=str(image), full_page=True)
-                    results["screenshots"].append(str(image.relative_to(ROOT)))
+                    results["screenshots"].append(image.relative_to(ROOT).as_posix())
 
                     # Boundary controls can express an inconsistent hypothetical model without
                     # deleting fixed evidence; the interface must not classify a claim vacuously.
@@ -297,7 +297,7 @@ def run():
                 else:
                     image = EVIDENCE / "interval-desk-1280.png"
                     page.screenshot(path=str(image), full_page=True)
-                    results["screenshots"].append(str(image.relative_to(ROOT)))
+                    results["screenshots"].append(image.relative_to(ROOT).as_posix())
 
                 results["viewports"].append(
                     {
@@ -327,7 +327,7 @@ def run():
         for path in results["screenshots"]
     ]
     (EVIDENCE / "browser-receipt.json").write_text(
-        json.dumps(results, indent=2) + "\n", encoding="utf-8"
+        json.dumps(results, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
     print(json.dumps(results, indent=2))
 

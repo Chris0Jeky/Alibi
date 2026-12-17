@@ -31,6 +31,13 @@ and exercise keyboard, Undo, Restart and story controls. Both screenshots were v
 The browser fixture writes screenshot hashes and the source-bound receipt to the directory above.
 It recorded zero external requests and page errors.
 
+The committed reference evidence under `prototypes/interval-desk/evidence/` was refreshed from the
+current comparison source with the system Chrome executable passed through `ALIBI_CHROMIUM`
+(browser version `159.0.8154.59`). The receipt's `sourceSha256` matches the current `index.html`,
+`desk.css`, `desk.mjs`, `model.mjs` and `tests/browser_interval_desk.py`; the recorded screenshot
+byte counts and SHA-256 hashes match the refreshed 320px and 1280px PNGs, with zero external
+requests or page errors. Both refreshed screenshots were visually inspected.
+
 ## Verification still open
 
 The [playtest protocol](../../prototypes/interval-desk/README.md#human-playtest-protocol--not-yet-performed)

@@ -80,10 +80,10 @@ reference evidence. It checks 320×740 and 1280×900 layouts, keyboard
 range edits and focus retention, Undo, Earlier, Story off/on, Restart and all three verdicts. It
 checks marker positions against the minute-order tables after changing the claim or narrowing a
 range, and verifies that both sets of markers clear in the zero-schedule state. It also checks
-for external requests and page errors. The original reference screenshots are
-[`320px`](evidence/interval-desk-320.png) and
-[`1280px`](evidence/interval-desk-1280.png). A source-hash-bound JSON receipt with the browser
-version, viewport results and screenshot hashes is written to
+for external requests and page errors. The reference screenshots reflect the current comparison
+prototype: [`320px`](evidence/interval-desk-320.png) and
+[`1280px`](evidence/interval-desk-1280.png). A JSON receipt bound by SHA-256 to each source input,
+with the browser version, viewport results and screenshot hashes, is written to
 [`browser-receipt.json`](evidence/browser-receipt.json).
 
 The dedicated `Interval desk prototype` workflow runs the full-grid oracle and this browser
