@@ -32,11 +32,11 @@ $env:PYTHONUTF8 = '1'
 py -3.13 tests/browser_timeline_lab.py
 ```
 
-After refreshing onto `origin/main` `7f8edfca` (including #966), web build `03b6ee1a6158` emitted
+After refreshing onto `origin/main` `e8b3f83e` (including #966 and #963), web build `b15baa7bdc5d` emitted
 `timeline-lab.176dbb9c2c9c.js`. Its filename digest and reported sizes matched the emitted file. The
 pack remained outside the core shell and loaded on demand. It measured 48,711 raw bytes and 17,612
 gzip bytes. The 49,152-byte raw ceiling leaves 441 bytes on this branch. All 17 budget checks
-passed, including startup JavaScript at 135,637 gzip bytes against the 135,680-byte ceiling.
+passed, including startup JavaScript at 135,639 gzip bytes against the 135,680-byte ceiling.
 
 The Chromium journey passed at 390 and 1280 px. It continued from case 12 to case 13, requested a
 clue-based hint before solving, completed case 13, and reloaded case 14 offline to place two events
