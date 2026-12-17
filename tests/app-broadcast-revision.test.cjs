@@ -50,6 +50,7 @@ function makeWorld({ localRows, activeKey = null, storedRows = {}, holdGet = fal
   const listeners = [];
   const pending = [];
   const stored = new Map(Object.entries(storedRows).map(([key, row]) => [key, clone(row)]));
+  const dialogNext = { lastChild: { textContent: 'Another puzzle' } };
   const store = {
     mode: 'indexeddb',
     get(table, key) {
@@ -101,7 +102,9 @@ function makeWorld({ localRows, activeKey = null, storedRows = {}, holdGet = fal
     },
     toast() {},
     setSaveLabel() {},
-    $: () => null,
+    $: (selector) => (selector.includes('dialog') ? dialogNext : null),
+    route: { book: '' },
+    nextLabel: () => 'View family list',
     console,
     __seed: {
       records: Object.entries(localRows),
@@ -154,6 +157,7 @@ function makeWorld({ localRows, activeKey = null, storedRows = {}, holdGet = fal
     expected: (key) => context.__expected(key),
     currentKey: () => context.__currentKey(),
     saveError: () => context.__saveError(),
+    dialogCaption: () => dialogNext.lastChild.textContent,
     activate: (key) => context.__activate(key),
     enqueue: () => context.__enqueue(),
     drain: () => context.__drain(),
@@ -287,6 +291,26 @@ test('other puzzles still refresh and newer notifications still short-circuit', 
   assert.equal(world.counters.render, 1, 'higher notification renders once');
   assert.equal(world.expected(alpha), 1, 'expected revision is untouched by the short-circuit');
   assert.equal(world.marker(alpha), 'alpha-local', 'local state is untouched by the short-circuit');
+});
+
+test('a sibling save re-renders a finished active board without touching its local record', async () => {
+  const alpha = 'alpha@1';
+  const beta = 'beta@1';
+  const done = runRow(alpha, 1, 'alpha-done', 4);
+  done.completedAt = '2026-10-01T00:00:00.000Z';
+  done.firstCompletedAt = done.completedAt;
+  const world = makeWorld({
+    localRows: { [alpha]: done, [beta]: runRow(beta, 1, 'beta-local') },
+    activeKey: alpha,
+    storedRows: { [beta]: runRow(beta, 2, 'beta-solved') },
+  });
+  await world.fireSaved(beta, 2);
+  assert.equal(world.recRev(beta), 2, 'sibling record refreshes');
+  assert.equal(world.counters.render, 1, 'finished board re-renders so its next label can refresh');
+  assert.equal(world.marker(alpha), 'alpha-done', 'active finished record is preserved');
+  assert.equal(world.expected(alpha), 1, 'active expected revision is not advanced');
+  assert.equal(world.saveError(), '', 'sibling refresh surfaces no conflict');
+  assert.equal(world.dialogCaption(), 'View family list', 'open dialog next caption follows');
 });
 
 test('a broadcast with no active puzzle still refreshes and renders', async () => {
