@@ -50,10 +50,28 @@ function player() {
     brush: 1,
     AlibiClub: { assistance: () => 'off' },
     icon: () => '',
+    // Faithful mini core: runs/equal mirror src/core.js, including [0] for an empty line.
+    C: {
+      runs(line) {
+        const r = [];
+        let count = 0;
+        for (const x of [...line, 0]) {
+          if (x === 1) count++;
+          else if (count) {
+            r.push(count);
+            count = 0;
+          }
+        }
+        return r.length ? r : [0];
+      },
+      equal: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+    },
+    range: (n) => Array.from({ length: n }, (_, i) => i),
+    columnLetter: (i) => String.fromCharCode(65 + i),
   });
   vm.runInContext(slice('  function toast(', '  function closeDialog('), ctx);
   if (source.includes('  function readClues('))
-    vm.runInContext(slice('  function readClues(', '  function controls('), ctx);
+    vm.runInContext(slice('  function clueSuffixes(', '  function controls('), ctx);
   vm.runInContext(slice('  const tool =', '  const store ='), ctx);
   vm.runInContext(slice('  function controls(', '  function evidence('), ctx);
   vm.runInContext(slice('  async function handleAction(', '  let sceneHold ='), ctx);
@@ -99,11 +117,40 @@ for (const key of ['c', 'C'])
     assert.equal(p.region.innerHTML, '');
   });
 
-test('blank-line clues are read as zero', () => {
+test('blank-line clues are read as zero and start satisfied', () => {
+  // Surprise worth pinning (#939): a fresh board's runs are [0], so a [0] clue
+  // line is already satisfied before any cell is touched.
   const p = player();
   p.ctx.selectedCell = 7;
   p.press();
-  assert.match(p.region.innerHTML, /Row 2 clue: 0\. Column C clue: 0\./);
+  assert.match(
+    p.region.innerHTML,
+    /Row 2 clue: 0 \(satisfied\)\. Column C clue: 0 \(satisfied\)\./,
+  );
+});
+
+test('completed row and column clues are announced as satisfied', () => {
+  const p = player(),
+    cells = p.ctx.current.state.cells;
+  // Row 3 (cells 10-14) becomes runs [2, 1]; column B (1, 6, 11, 16, 21) becomes [4].
+  cells[10] = cells[11] = cells[13] = 1;
+  cells[1] = cells[6] = cells[16] = 1;
+  cells[21] = 0;
+  p.press();
+  assert.equal(
+    p.region.innerHTML,
+    '<div class="toast ">Row 3 clue: 2 1 (satisfied). Column B clue: 4 (satisfied).</div>',
+  );
+});
+
+test('clue groups carry ids and cells describe themselves by their row and column clues', () => {
+  const cell = slice('  function boardCell(', '  function enabledCell('),
+    heads = slice('    heads =', '    const pan =');
+  assert.match(cell, /aria-describedby="nono-r-\$\{r \+ 1\} nono-c-\$\{columnLetter\(c\)\}"/);
+  assert.match(heads, /role="group" id="nono-c-\$\{columnLetter\(c\)\}"/);
+  assert.match(heads, /role="group" id="nono-r-\$\{r \+ 1\}"/);
+  assert.match(heads, /<span aria-hidden=true>/);
+  assert.match(heads, /\$\{metLines\[1\]\[c\]\}|\$\{metLines\[0\]\[r\]\}/);
 });
 
 test('repeat, modifiers, pause, editing, dialogs and other families do not announce', () => {

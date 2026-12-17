@@ -110,6 +110,10 @@ test('pack-added and pack-removed refresh the Workbench warning and live count',
       },
     },
     $: (selector) => (selector === '#pack-list' ? currentList : null),
+    queryAll: (selector) => {
+      assert.equal(selector, '.library-summary .mini-stat strong');
+      return stats;
+    },
     toast: () => {},
     icon: () => '',
     B: (label, action) => `<button data-action="${action}">${label}</button>`,

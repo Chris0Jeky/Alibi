@@ -27,6 +27,7 @@ function renderer(perCell = false) {
     X,
     E: C.registry,
     range: C.range,
+    columnLetter: (i) => String.fromCharCode(65 + i),
     M: globalThis.AlibiUI.data,
     icon: globalThis.AlibiUI.icon,
     checking: false,

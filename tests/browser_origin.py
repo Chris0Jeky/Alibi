@@ -22,6 +22,12 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from official_fixture import OFFICIAL_COUNT
+from origin_sw_diagnostics import (
+    CLAIM_GAP,
+    SW_SNAPSHOT_JS,
+    classify_sw_snapshot,
+    format_sw_snapshot,
+)
 from typing import Any, Callable
 from urllib.parse import urljoin
 
@@ -46,6 +52,7 @@ ORIGIN_SCENARIOS = (
     "durability",
     "backup_restore",
     "cross_tab",
+    "family_label_cross_tab",
     "workshop_draft_cross_tab",
     "workshop_draft_restore_fence",
     "keyboard",
@@ -240,6 +247,67 @@ def wait_page(
             pass
         page.wait_for_timeout(100)
     raise AssertionError(f"{what} did not settle; last={last!r}")
+
+
+def print_sw_snapshot(page: Page, label: str, elapsed: float | None = None) -> None:
+    suffix = f" after {elapsed:.2f}s" if elapsed is not None else ""
+    try:
+        snapshot = page.evaluate(SW_SNAPSHOT_JS)
+    except Exception as error:
+        print(f"SW DEBUG {label}{suffix}: snapshot failed: {error}", flush=True)
+        return
+    print(f"SW DEBUG {label}{suffix}: {format_sw_snapshot(snapshot)}", flush=True)
+
+
+def wait_sw_controlled(page: Page, label: str) -> None:
+    """Require offline readiness and a controller, recovering one claim gap.
+
+    An active worker whose clients.claim() missed the current document is a
+    legal browser state until the next navigation. Only that diagnosed shape
+    gets one reload; the final controller wait remains strict.
+    """
+    started = time.monotonic()
+    try:
+        wait_page(
+            page,
+            "AlibiDiagnostics.getStatus().offlineReady === true",
+            what="offline-ready registration",
+            timeout_seconds=SW_TIMEOUT,
+        )
+    except AssertionError:
+        print_sw_snapshot(page, label, time.monotonic() - started)
+        raise
+    try:
+        snapshot = page.evaluate(SW_SNAPSHOT_JS)
+    except Exception as error:
+        print(
+            f"SW DEBUG {label} after {time.monotonic() - started:.2f}s: snapshot failed: {error}",
+            flush=True,
+        )
+        raise
+    classification = classify_sw_snapshot(snapshot)
+    print(
+        f"SW READY {label} offlineReady in {time.monotonic() - started:.2f}s: "
+        f"{format_sw_snapshot(snapshot)}",
+        flush=True,
+    )
+    if classification == CLAIM_GAP:
+        print(
+            f"SW RECOVERY {label}: active worker did not claim this document; reloading once",
+            flush=True,
+        )
+        page.reload(wait_until="domcontentloaded", timeout=TIMEOUT_MS)
+        wait_diag(page)
+        dismiss_dialog(page)
+    try:
+        wait_page(
+            page,
+            "() => Boolean(navigator.serviceWorker?.controller)",
+            what="service worker controller",
+        )
+    except AssertionError:
+        print_sw_snapshot(page, label, time.monotonic() - started)
+        raise
 
 
 def wait_idb(
@@ -675,6 +743,294 @@ def scenario_cross_tab(pw: Any, root: Path) -> None:
         stored = wait_run(first, "nonogram-01@1", 1)
         check(stored["state"] == first_after["state"], "IndexedDB retains tab A's winning state")
         check(stored["state"]["cells"][second_cell] == -1, "tab B's stale cell never reaches IndexedDB")
+    finally:
+        try:
+            context.close()
+        except Exception:
+            pass
+
+
+def scenario_family_label_cross_tab(pw: Any, root: Path) -> None:
+    # #953: tab A finishes a board while every nonogram sibling except tab B's
+    # is already solved. Tab B then solves the last sibling through the real
+    # controls; its broadcast save must refresh tab A's finished-board and
+    # dialog labels without disturbing tab A's board, focus or open dialog.
+    profile = root / "family-label-cross-tab"
+    context = launch_profile(pw, profile)
+    try:
+        registry = json.loads((ROOT / "content/official-packs.json").read_text(encoding="utf-8"))
+        by_key: dict[str, dict[str, Any]] = {}
+        for pack_name in registry["packs"]:
+            pack = json.loads((ROOT / "content" / pack_name).read_text(encoding="utf-8"))
+            for puzzle in pack["puzzles"]:
+                if puzzle["type"] == "nonogram":
+                    by_key[f"{puzzle['id']}@{puzzle['revision']}"] = puzzle
+        puzzles = [by_key[key] for key in sorted(by_key)]
+        puzzle_a = next(p for p in puzzles if p["id"] == "nonogram-01")
+        puzzle_b = next(p for p in puzzles if p["id"] == "nonogram-02")
+        seeded = [p for p in puzzles if p["id"] not in {"nonogram-01", "nonogram-02"}]
+        seed = new_page(context, "family-label-seed")
+        boot(seed)
+        seed.evaluate(
+            """seeded => new Promise((resolve, reject) => {
+              const stamp = '2026-01-01T00:00:00.000Z';
+              const open = indexedDB.open('alibi-device', 1);
+              open.onerror = () => reject(open.error || new Error('seed open failed'));
+              open.onsuccess = () => {
+                const db = open.result;
+                const tx = db.transaction(['runs', 'meta'], 'readwrite');
+                const runs = tx.objectStore('runs');
+                for (const puzzle of seeded) {
+                  const key = puzzle.id + '@' + puzzle.revision;
+                  runs.put({key, value: {
+                    schemaVersion: 1, key, rev: 1, puzzle,
+                    state: AlibiCore.registry[puzzle.type].initial(puzzle),
+                    moves: 1, hints: 0, elapsed: 0, note: '', undo: [], redo: [],
+                    completedAt: stamp, firstCompletedAt: stamp, updatedAt: stamp,
+                  }});
+                }
+                tx.objectStore('meta').put({
+                  key: 'preferences', value: {seen: ['nonogram'], favorites: []},
+                });
+                tx.oncomplete = () => { db.close(); resolve(true); };
+                tx.onabort = tx.onerror = () => reject(tx.error || new Error('seed failed'));
+              };
+            })""",
+            seeded,
+        )
+        seed.close()
+        tab_a = new_page(context, "family-label-a")
+        tab_b = new_page(context, "family-label-b")
+        boot(tab_a)
+        boot(tab_b)
+
+        def solve(page: Page, puzzle: dict[str, Any], label: str) -> None:
+            for cell_index, value in enumerate(puzzle["solution"]):
+                if value == 1:
+                    page.locator(f'[data-action="cell"][data-cell="{cell_index}"]').click()
+            wait_page(
+                page,
+                "() => Boolean(AlibiDiagnostics.getCurrent()?.completedAt)",
+                what=label,
+            )
+            note(label)
+
+        def next_label(page: Page) -> Any:
+            return page.evaluate(
+                "document.querySelector('.play-end [data-action=\"next\"]')"
+                "?.lastChild.textContent ?? null"
+            )
+
+        def dialog_label(page: Page) -> Any:
+            return page.evaluate(
+                "document.querySelector('#dialog [data-action=\"next\"]')"
+                "?.lastChild.textContent ?? null"
+            )
+
+        route(tab_a, "play/nonogram-01@1")
+        solve(tab_a, puzzle_a, "tab A solves nonogram-01 through the board controls")
+        check(
+            next_label(tab_a) == "Another picture logic puzzle",
+            "finished board offers another nonogram while one sibling is open",
+        )
+        wait_page(
+            tab_a,
+            "Boolean(document.querySelector('dialog[open]'))",
+            what="tab A completion dialog",
+        )
+        check(
+            tab_a.evaluate("document.activeElement?.id || ''") == "dialog-title",
+            "completion dialog takes focus in tab A",
+        )
+        check(
+            dialog_label(tab_a) == "Another puzzle",
+            "completion dialog offers another puzzle while one sibling is open",
+        )
+        tab_a.locator('#dialog [data-action="next"]').focus()
+        check(
+            tab_a.evaluate(
+                "document.activeElement?.dataset?.action === 'next'"
+                " && Boolean(document.activeElement?.closest('#dialog'))"
+            ),
+            "focus rests on tab A's dialog next action",
+        )
+        state_before = current(tab_a)["state"]
+
+        route(tab_b, "play/nonogram-02@1")
+        solve(tab_b, puzzle_b, "tab B solves the last open sibling through the board controls")
+        wait_idb(
+            tab_b,
+            "runs",
+            "nonogram-02@1",
+            lambda row: bool(row) and bool(row.get("completedAt")),
+            "tab B completion is saved in IndexedDB",
+        )
+        wait_page(
+            tab_a,
+            "document.querySelector('.play-end [data-action=\"next\"]')"
+            "?.lastChild.textContent === 'View family list'",
+            what="tab A finished-family label refresh",
+        )
+        check(
+            next_label(tab_a) == "View family list",
+            "tab A label follows tab B completing the final sibling",
+        )
+        check(
+            dialog_label(tab_a) == "View family list",
+            "completion dialog caption follows tab B completing the final sibling",
+        )
+        check(
+            tab_a.locator("dialog[open]").count() == 1,
+            "cross-tab save leaves tab A's completion dialog open",
+        )
+        check(
+            tab_a.evaluate(
+                "document.activeElement?.dataset?.action === 'next'"
+                " && Boolean(document.activeElement?.closest('#dialog'))"
+            ),
+            "cross-tab save keeps focus on tab A's dialog next action",
+        )
+        check(
+            current(tab_a)["state"] == state_before,
+            "cross-tab save does not disturb tab A's finished board",
+        )
+        check(
+            not tab_a.evaluate("AlibiDiagnostics.getStatus().saveError"),
+            "cross-tab sibling save raises no save conflict in tab A",
+        )
+        tab_a.locator('#dialog [data-action="next"]').click()
+        wait_page(
+            tab_a,
+            "location.hash.replace(/^#\\/?/, '').startsWith('library/nonogram')",
+            what="tab A dialog next opens the family list",
+        )
+        check(
+            "library/nonogram" in tab_a.url,
+            "tab A next action lands on the finished family list",
+        )
+
+        # Converse: tab B saves the seeded sibling as reopened (the row a
+        # restore of earlier progress writes), and tab A's label must follow.
+        route(tab_a, "play/nonogram-01@1")
+        check(
+            next_label(tab_a) == "View family list",
+            "finished board offers the family list before tab B reopens a sibling",
+        )
+        sibling = seeded[0]
+        sibling_key = f"{sibling['id']}@{sibling['revision']}"
+        tab_b.evaluate(
+            """async key => {
+              const store = await new AlibiStorage.Store().init();
+              const old = await store.get('runs', key);
+              const saved = await store.saveRun(
+                {...old, completedAt: null, firstCompletedAt: null,
+                 updatedAt: new Date().toISOString()},
+                old.rev,
+              );
+              store.db.close();
+              const channel = new BroadcastChannel('alibi-saves');
+              channel.postMessage({type: 'saved', key, rev: saved.rev});
+              channel.close();
+              return saved.rev;
+            }""",
+            sibling_key,
+        )
+        wait_page(
+            tab_a,
+            "document.querySelector('.play-end [data-action=\"next\"]')"
+            "?.lastChild.textContent === 'Another picture logic puzzle'",
+            what="tab A label after tab B reopens a sibling",
+        )
+        check(
+            next_label(tab_a) == "Another picture logic puzzle",
+            "tab A label follows tab B reopening a sibling",
+        )
+        check(
+            bool(current(tab_a).get("completedAt")),
+            "reopen in tab B leaves tab A's own completion intact",
+        )
+        tab_a.locator('.play-end [data-action="next"]').click()
+        wait_page(
+            tab_a,
+            f"AlibiDiagnostics.getCurrent()?.puzzle.id === '{sibling['id']}'",
+            what="tab A next opens the reopened sibling",
+        )
+        check(
+            current(tab_a)["puzzle"]["id"] == sibling["id"],
+            "tab A next action lands on the reopened sibling",
+        )
+
+        # Record-dialog converse: with the sibling reopened, tab A opens its
+        # completed record; tab B completing the sibling again must flip the
+        # record dialog caption and the board label together.
+        route(tab_a, "play/nonogram-01@1")
+        check(
+            next_label(tab_a) == "Another picture logic puzzle",
+            "finished board offers another puzzle before the record dialog converse",
+        )
+        tab_a.locator('.play-end [data-action="review-record"]').click()
+        wait_page(
+            tab_a,
+            "Boolean(document.querySelector('dialog[open]'))",
+            what="tab A completed record dialog",
+        )
+        check(
+            dialog_label(tab_a) == "Another puzzle",
+            "record dialog offers another puzzle while a sibling is reopened",
+        )
+        tab_a.locator('#dialog [data-action="next"]').focus()
+        tab_b.evaluate(
+            """async key => {
+              const store = await new AlibiStorage.Store().init();
+              const old = await store.get('runs', key);
+              const stamp = new Date().toISOString();
+              const saved = await store.saveRun(
+                {...old, completedAt: stamp, firstCompletedAt: stamp, updatedAt: stamp},
+                old.rev,
+              );
+              store.db.close();
+              const channel = new BroadcastChannel('alibi-saves');
+              channel.postMessage({type: 'saved', key, rev: saved.rev});
+              channel.close();
+              return saved.rev;
+            }""",
+            sibling_key,
+        )
+        wait_page(
+            tab_a,
+            "document.querySelector('#dialog [data-action=\"next\"]')"
+            "?.lastChild.textContent === 'View family list'",
+            what="tab A record dialog caption refresh",
+        )
+        check(
+            dialog_label(tab_a) == "View family list",
+            "record dialog caption follows tab B completing the sibling again",
+        )
+        check(
+            next_label(tab_a) == "View family list",
+            "finished board label follows the record dialog caption",
+        )
+        check(
+            tab_a.locator("dialog[open]").count() == 1,
+            "cross-tab save leaves tab A's record dialog open",
+        )
+        check(
+            tab_a.evaluate(
+                "document.activeElement?.dataset?.action === 'next'"
+                " && Boolean(document.activeElement?.closest('#dialog'))"
+            ),
+            "cross-tab save keeps focus on tab A's record dialog next action",
+        )
+        tab_a.locator('#dialog [data-action="next"]').click()
+        wait_page(
+            tab_a,
+            "location.hash.replace(/^#\\/?/, '').startsWith('library/nonogram')",
+            what="tab A record dialog next opens the family list",
+        )
+        check(
+            "library/nonogram" in tab_a.url,
+            "tab A record dialog next action lands on the finished family list",
+        )
     finally:
         try:
             context.close()
@@ -1463,12 +1819,7 @@ def scenario_shared_paths(pw: Any, root: Path) -> None:
         route(page, "play/lightup-01@1")
         first, before, _ = move_first_cell(page, "shared-paths move seeds an in-progress puzzle")
         wait_run(page, "lightup-01@1", 1)
-        wait_page(
-            page,
-            "() => Boolean(navigator.serviceWorker?.controller)",
-            what="service worker controller",
-            timeout_seconds=SW_TIMEOUT,
-        )
+        wait_sw_controlled(page, "shared-paths-warm")
         check(True, "service worker controls the page before controlled navigation")
 
         goto_alias(page, responses, urljoin(BASE, "login/"), "controlled directory login", "#/login", {200, 304})
@@ -2657,6 +3008,7 @@ def run() -> int:
                 scenario_durability,
                 scenario_backup_restore,
                 scenario_cross_tab,
+                scenario_family_label_cross_tab,
                 scenario_workshop_draft_cross_tab,
                 scenario_workshop_draft_restore_fence,
                 scenario_keyboard,

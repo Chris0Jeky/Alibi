@@ -21,6 +21,11 @@ def accessible_names(cdp):
             for node in cdp.send('Accessibility.getFullAXTree')['nodes']
             if not node.get('ignored')]
 
+def accessible_descriptions(cdp):
+    return [node.get('description', {}).get('value', '')
+            for node in cdp.send('Accessibility.getFullAXTree')['nodes']
+            if not node.get('ignored')]
+
 with sync_playwright() as p:
     browser = p.chromium.launch()
     for name, width, touch in (('touch-only', 390, True), ('desktop', 1280, False)):
@@ -60,11 +65,17 @@ with sync_playwright() as p:
                 page.keyboard.press('ArrowRight')
                 focused = page.locator(f'#cell-{puzzle["size"] + 1}').element_handle()
                 check(page.evaluate('el => document.activeElement === el', focused), name + ' clue target focused')
-                announcement = f'Row 2 clue: {" ".join(map(str, puzzle["rowClues"][1]))}. Column B clue: {" ".join(map(str, puzzle["colClues"][1]))}.'
+                # A [0] clue line is already satisfied on a fresh board (its runs are [0]).
+                def satisfied(clue):
+                    return ' (satisfied)' if clue == [0] else ''
+                announcement = f'Row 2 clue: {" ".join(map(str, puzzle["rowClues"][1]))}{satisfied(puzzle["rowClues"][1])}. Column B clue: {" ".join(map(str, puzzle["colClues"][1]))}{satisfied(puzzle["colClues"][1])}.'
                 before = page.evaluate('JSON.stringify(AlibiDiagnostics.getCurrent().state)')
                 page.keyboard.press('c')
                 check(page.locator('#toasts').inner_text() == announcement, name + ' clue toast')
                 check(any(announcement in value for value in accessible_names(cdp)), name + ' clues in accessibility tree')
+                row_label = f'Row 2 clues {", ".join(map(str, puzzle["rowClues"][1]))}{satisfied(puzzle["rowClues"][1])}'
+                col_label = f'Column B clues {", ".join(map(str, puzzle["colClues"][1]))}{satisfied(puzzle["colClues"][1])}'
+                check(any(row_label in value and col_label in value for value in accessible_descriptions(cdp)), name + ' cell description carries both clues')
                 check(page.evaluate('el => document.activeElement === el', focused), name + ' clue shortcut retains focus')
                 check(page.evaluate('JSON.stringify(AlibiDiagnostics.getCurrent().state)') == before, name + ' clue shortcut preserves progress')
             if family == 'network':
