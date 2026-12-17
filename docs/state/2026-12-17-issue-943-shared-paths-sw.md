@@ -1,4 +1,4 @@
-﻿# Warm shared-paths service-worker wait diagnostics
+# Warm shared-paths service-worker wait diagnostics
 
 Refs #943.
 
