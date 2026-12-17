@@ -112,6 +112,21 @@ with sync_playwright() as pw:
                 if 'off' in auto.inner_text(): auto.click()
                 for cell,v in enumerate(puzzle['solution'][:15]):
                     if not v: expect(page.locator(f'#cell-{cell}')).to_contain_text('×')
+                # Completed row 1: clue group is named satisfied, struck through, and
+                # its cells describe themselves by the row and column clue groups.
+                row1_name = 'Row 1 clues ' + ', '.join(map(str, puzzle['rowClues'][0])) + ' (satisfied)'
+                assert page.get_by_role('group', name=row1_name, exact=True).count() == 1, row1_name
+                met_decoration = page.locator('#nono-r-1 span').first.evaluate('el => getComputedStyle(el).textDecorationLine')
+                assert met_decoration == 'line-through', ('completed clue struck through', met_decoration)
+                unmet_decoration = page.locator('.nono-clue:not(.met) span').first.evaluate('el => getComputedStyle(el).textDecorationLine')
+                assert unmet_decoration == 'none', ('uncompleted clue not struck through', unmet_decoration)
+                described = page.locator('#cell-0').evaluate('''cell => {
+                    const ids = cell.getAttribute('aria-describedby').split(' ');
+                    return {ids, labels: ids.map(id => document.getElementById(id)?.getAttribute('aria-label'))};
+                }''')
+                assert described['ids'] == ['nono-r-1', 'nono-c-A'], described
+                assert described['labels'][0] == row1_name, described
+                assert described['labels'][1].startswith('Column A clues '), described
                 assert_compact_geometry(page, puzzle['size'], (puzzle['id'], width, 'auto-crossed compact board'))
                 page.evaluate("document.documentElement.dataset.large='true'")
                 assert_compact_geometry(page, puzzle['size'], (puzzle['id'], width, 'large-text compact board'))
@@ -122,6 +137,8 @@ with sync_playwright() as pw:
                     print(f'PASS computed compact column-clue size at {width}px: {size}', flush=True)
                 assert_clues_not_clipped(page, (puzzle['id'], width, 'large-text compact clues'))
                 page.emulate_media(forced_colors='active')
+                forced_decoration = page.locator('#nono-r-1 span').first.evaluate('el => getComputedStyle(el).textDecorationLine')
+                assert forced_decoration == 'line-through', ('forced-colors keeps completed clue struck through', forced_decoration)
                 assert page.locator('.nono-cell .cross').count() > 0
                 assert page.evaluate('''() => {
                     const style = getComputedStyle(document.querySelector('.nono-cell .cross'), '::before');
