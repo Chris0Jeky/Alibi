@@ -5,13 +5,32 @@ const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 
 module.exports = function buildTimeline(root, dist) {
-  const source = require('esbuild').buildSync({
-    entryPoints: [path.join(root, 'src/timeline-lab/entry.mjs')],
+  const esbuild = require('esbuild');
+  const entry = path.join(root, 'src/timeline-lab/entry.mjs');
+  const cssFile = path.join(root, 'src/timeline-lab/style.css');
+  if (!fs.existsSync(cssFile)) throw Error('Timeline Desk stylesheet is missing: ' + cssFile);
+  const css = esbuild
+    .transformSync(fs.readFileSync(cssFile, 'utf8'), {
+      loader: 'css',
+      minify: true,
+    })
+    .code.trim();
+  const entrySource = fs.readFileSync(entry, 'utf8');
+  const cssImport = /import\s+css\s+from\s+['"]\.\/style\.css['"];?/;
+  if (!cssImport.test(entrySource))
+    throw Error("Timeline Desk entry does not import './style.css'.");
+  const contents = entrySource.replace(cssImport, () => `const css=${JSON.stringify(css)};`);
+  const source = esbuild.buildSync({
+    stdin: {
+      contents,
+      resolveDir: path.dirname(entry),
+      sourcefile: 'entry.mjs',
+      loader: 'js',
+    },
     bundle: true,
     minify: true,
     format: 'iife',
     target: 'es2022',
-    loader: { '.css': 'text' },
     write: false,
   }).outputFiles[0].text;
   const bytes = Buffer.from(source);

@@ -78,6 +78,11 @@ def run():
         queued = """async () => (await navigator.locks.query()).pending.some(
             lock => lock.name === 'alibi.timeline.v1')"""
         note = 'Draft typed during the restore'
+        second = json.loads(json.dumps(backup))
+        second_run = next(iter(second['save']['runs'].values()))
+        second_run['rating'] = 5
+        second_run['difficulty'] = 'tough'
+        second_run['feedback'] = 'Second file selected during the restore'
         try:
             page.evaluate("""() => {
                 const send = Worker.prototype.postMessage;
@@ -95,6 +100,8 @@ def run():
             progress.wait_for()
             assert page.get_by_role('button', name='Cancel', exact=True).count() == 0
             assert page.get_by_role('button', name='Confirm restore', exact=True).count() == 0
+            assert page.locator('[data-file]').is_disabled(), 'backup input must be disabled while restoring'
+            assert page.locator('.filebutton').evaluate('(e) => getComputedStyle(e).opacity') == '0.5'
             page.evaluate("window.releaseRestorePreparation()")
             page.wait_for_function(queued, timeout=8000)
             assert progress.is_visible()
@@ -102,6 +109,16 @@ def run():
             page.locator('[data-feedback]').fill(note)
             cell(page, p, 0, stale_hour).click()
             assert page.evaluate(queued), 'edits must happen before the waiting restore is released'
+            try:
+                page.locator('[data-file]').set_input_files({
+                    'name': 'second-backup.json',
+                    'mimeType': 'application/json',
+                    'buffer': json.dumps(second).encode(),
+                }, timeout=1500)
+            except Exception:
+                assert page.locator('[data-file]').is_disabled()
+            assert page.get_by_role('button', name='Confirm restore', exact=True).count() == 0
+            assert page.locator('[data-file]').is_disabled()
         finally:
             holder.evaluate("async () => { window.releaseTestTimelineLock(); await window.testTimelineLock; }")
             holder.close()
@@ -110,8 +127,10 @@ def run():
         restored.wait_for()
         state(page, p, 0, hour, 'placed')
         state(page, p, 0, stale_hour, 'open')
+        assert page.locator('[data-file]').is_enabled()
         assert page.locator('[data-feedback]').input_value() == note
         assert page.locator('[name="rating"][value="4"]').is_checked()
+        assert page.locator('[data-difficulty]').input_value() == 'just-right'
         page.get_by_role('button', name='Save feedback', exact=True).click()
         page.get_by_text('Feedback saved locally.', exact=True).wait_for()
 
@@ -129,6 +148,113 @@ def run():
         restored.wait_for()
         state(page, p, 0, hour, 'open')
         assert page.locator('[data-feedback]').input_value() == 'Prior shelf note'
+
+    def save_race(context, page, p):
+        open_level(page, p)
+        state(page, p, 0, 1, 'open')
+        state(page, p, 0, 2, 'open')
+        holder = context.new_page()
+        holder.goto(url + '404.html', wait_until='domcontentloaded')
+        holder.evaluate("""() => {
+            window.testTimelineLock = navigator.locks.request('alibi.timeline.v1', () =>
+                new Promise(resolve => { window.releaseTestTimelineLock = resolve; }));
+        }""")
+        holder.wait_for_function("() => typeof window.releaseTestTimelineLock === 'function'")
+        try:
+            cell(page, p, 0, 1).click()
+            saving = page.locator('.status', has_text='Saving…')
+            saving.wait_for()
+            assert saving.inner_text() == 'Saving…'
+            assert page.locator('main').get_attribute('aria-busy') == 'true'
+            assert page.locator('.cell.s1, .cell.s2').count() == 0, 'pending board write is not shown as saved'
+            cell(page, p, 0, 2).click()
+            page.get_by_text('Wait for the pending save or restore to finish.', exact=True).wait_for()
+            assert page.locator('main').get_attribute('aria-busy') == 'true'
+            state(page, p, 0, 1, 'open')
+            state(page, p, 0, 2, 'open')
+        finally:
+            holder.evaluate("async () => { window.releaseTestTimelineLock(); await window.testTimelineLock; }")
+            holder.close()
+        state(page, p, 0, 1, 'ruled out')
+        page.wait_for_function("() => !document.querySelector('#quiet-host').shadowRoot.querySelector('main').hasAttribute('aria-busy')")
+        state(page, p, 0, 2, 'open')
+        page.reload()
+        page.get_by_role('heading', name=p['title'], exact=True).wait_for(timeout=30000)
+        state(page, p, 0, 1, 'ruled out')
+        state(page, p, 0, 2, 'open')
+
+    def cache_policy(browser):
+        context = browser.new_context(viewport={'width': 390, 'height': 900})
+        page = context.new_page()
+        page.goto(url + '#/quiet/timeline', wait_until='domcontentloaded')
+        page.get_by_role('heading', name='Timeline Desk', exact=True).wait_for(timeout=30000)
+        assert page.evaluate('async () => await AlibiTimeline.cachePack()')
+        script = page.evaluate('() => ALIBI_QUIET_CONFIG.timeline.script')
+        success = page.evaluate("""async (script) => {
+            const keys = (await caches.keys()).filter((key) => key.startsWith('alibi-timeline-pack-'));
+            await Promise.all(keys.map((key) => caches.delete(key)));
+            for (const name of ['alibi-timeline-pack-old1', 'alibi-timeline-pack-old2', 'alibi-timeline-pack-old3'])
+                await caches.open(name);
+            ALIBI_QUIET_CONFIG.timeline = { build: 'batch-success', files: [script], script };
+            const ok = await AlibiTimeline.cachePack();
+            const left = (await caches.keys()).filter((key) => key.startsWith('alibi-timeline-pack-')).sort();
+            const cached = !!(await (await caches.open('alibi-timeline-pack-batch-success')).match(script));
+            return { ok, left, cached, offline: AlibiTimeline.offline() };
+        }""", script)
+        assert success == {
+            'ok': True,
+            'left': ['alibi-timeline-pack-batch-success', 'alibi-timeline-pack-old3'],
+            'cached': True,
+            'offline': True,
+        }, success
+        failure = page.evaluate("""async (script) => {
+            ALIBI_QUIET_CONFIG.timeline = {
+                build: 'batch-fail',
+                files: ['./__missing-batch-fail__.json'],
+                script: './__missing-batch-fail__.json',
+            };
+            const ok = await AlibiTimeline.cachePack();
+            const left = (await caches.keys()).filter((key) => key.startsWith('alibi-timeline-pack-')).sort();
+            const active = !!(await (await caches.open('alibi-timeline-pack-batch-success')).match(script));
+            const prior = await caches.has('alibi-timeline-pack-old3');
+            return { ok, left, active, prior, offline: AlibiTimeline.offline() };
+        }""", script)
+        assert failure == {
+            'ok': False,
+            'left': ['alibi-timeline-pack-batch-success', 'alibi-timeline-pack-old3'],
+            'active': True,
+            'prior': True,
+            'offline': False,
+        }, failure
+        context.close()
+
+    def focus_modes(browser):
+        context = browser.new_context(
+            viewport={'width': 390, 'height': 900}, forced_colors='active', color_scheme='dark'
+        )
+        page = context.new_page(); errors = []; page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto(url + '#/quiet/timeline', wait_until='domcontentloaded')
+        page.get_by_role('heading', name='Timeline Desk', exact=True).wait_for(timeout=30000)
+        page.locator('.skip-link').focus(); page.keyboard.press('Enter')
+        focus = page.evaluate("""() => {
+            const host = document.activeElement;
+            const m = host.shadowRoot?.activeElement;
+            const s = m ? getComputedStyle(m) : null;
+            return { main: !!m?.matches('main'), style: s?.outlineStyle, width: s?.outlineWidth, color: s?.outlineColor };
+        }""")
+        assert focus['main'] and focus['style'] not in (None, 'none') and focus['width'] == '3px', focus
+        assert focus['color'] not in (None, '', 'transparent', 'rgba(0, 0, 0, 0)'), focus
+        page.screenshot(path=str(out / 'forced-colors-lobby-focus.png'))
+        p = PUZZLES[0]
+        open_level(page, p)
+        cell(page, p, 0, 0).focus(); page.keyboard.press('ArrowRight')
+        cell_focus = cell(page, p, 0, 1).evaluate("""(c) => {
+            const s = getComputedStyle(c);
+            return { style: s.outlineStyle, width: s.outlineWidth, color: s.outlineColor, active: c === c.getRootNode().activeElement };
+        }""")
+        assert cell_focus['active'] and cell_focus['style'] not in (None, 'none') and cell_focus['width'] == '3px', cell_focus
+        assert not errors, errors
+        context.close()
 
     def worker_preview(page, backup):
         with page.expect_event('worker') as launched:
@@ -180,10 +306,19 @@ def run():
           if width >= 1000:
             # The desktop sidebar carries the labelled entry; it opens the lab.
             page.goto(url + '#/home', wait_until='domcontentloaded')
+            page.wait_for_load_state('load')
             nav = page.get_by_role('button', name='Timeline Desk, experimental')
             nav.wait_for(timeout=30000)
-            nav.scroll_into_view_if_needed(); page.screenshot(path=str(out / f'navigation-{width}.png'))
-            nav.click()
+            for attempt in range(5):
+                try:
+                    nav.scroll_into_view_if_needed()
+                    page.screenshot(path=str(out / f'navigation-{width}.png'))
+                    nav.click()
+                    break
+                except Exception:
+                    if attempt == 4:
+                        raise
+                    page.wait_for_load_state('load')
           else:
             # Phones have no sidebar: the Workshop link is the visible way in.
             page.goto(url + '#/workshop', wait_until='domcontentloaded')
@@ -197,7 +332,24 @@ def run():
           assert page.get_by_text('15 cases', exact=True).count() == 1
           assert 'No timer' in page.locator('.rules').inner_text() or 'no timer' in page.locator('.rules').inner_text().lower()
           page.locator('.skip-link').focus(); page.keyboard.press('Enter')
-          assert page.evaluate("document.activeElement.shadowRoot?.activeElement?.matches('main')"), 'lobby skip link reaches its content'
+          focus = page.evaluate("""() => {
+            const host = document.activeElement;
+            const m = host.shadowRoot?.activeElement;
+            const s = m ? getComputedStyle(m) : null;
+            return { main: !!m?.matches('main'), style: s?.outlineStyle, width: s?.outlineWidth, color: s?.outlineColor };
+          }""")
+          assert focus['main'], 'lobby skip link reaches its content'
+          assert focus['style'] not in (None, 'none') and focus['width'] == '3px' and focus['color'] == 'rgb(184, 120, 32)', focus
+          night = page.evaluate("""() => {
+            AlibiActivities.setPreferences({ theme: 'night' });
+            const host = document.querySelector('#quiet-host');
+            const m = host.shadowRoot.activeElement;
+            const s = m ? getComputedStyle(m) : null;
+            return { theme: host.dataset.theme, main: !!m?.matches('main'), style: s?.outlineStyle, width: s?.outlineWidth, color: s?.outlineColor };
+          }""")
+          assert night['theme'] == 'night' and night['main'] and night['style'] not in (None, 'none') and night['width'] == '3px' and night['color'] == 'rgb(184, 120, 32)', night
+          page.screenshot(path=str(out / f'lobby-focus-night-{width}.png'))
+          page.evaluate("() => AlibiActivities.setPreferences({})")
           assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'lobby overflow {width}'
           page.screenshot(path=str(out / f'lobby-{width}.png'), full_page=True)
 
@@ -213,8 +365,14 @@ def run():
           first.click(); state(page, p, 0, 1, 'placed')
           first.click(); state(page, p, 0, 1, 'open')
           # Keyboard: arrows move, X rules out, P places, Backspace clears.
+          # Keyboard cell focus keeps its visible ring.
           cell(page, p, 0, 0).focus(); page.keyboard.press('ArrowRight')
           assert cell(page, p, 0, 1).evaluate('(e) => e === e.getRootNode().activeElement')
+          cell_focus = cell(page, p, 0, 1).evaluate("""(c) => {
+            const s = getComputedStyle(c);
+            return { style: s.outlineStyle, width: s.outlineWidth, color: s.outlineColor };
+          }""")
+          assert cell_focus['style'] not in (None, 'none') and cell_focus['width'] == '3px' and cell_focus['color'] == 'rgb(166, 91, 22)', cell_focus
           page.keyboard.press('ArrowDown'); assert cell(page, p, 1, 1).evaluate('(e) => e === e.getRootNode().activeElement')
           page.keyboard.press('x'); state(page, p, 1, 1, 'ruled out')
           page.keyboard.press('p'); state(page, p, 1, 1, 'placed')
@@ -249,6 +407,14 @@ def run():
           page.get_by_role('button', name='Hint', exact=True).click()
           assert page.locator('.message').inner_text(), 'hint always answers'
           cell(page, p2, 0, p2['solution'][0]).click(); page.keyboard.press('x')
+
+          # Check explains marks that leave no consistent schedule.
+          pcheck = PUZZLES[4]; open_level(page, pcheck)
+          start_cell = cell(page, pcheck, 0, pcheck['solution'][0])
+          state(page, pcheck, 0, pcheck['solution'][0], 'open')
+          start_cell.click(); state(page, pcheck, 0, pcheck['solution'][0], 'ruled out')
+          page.get_by_role('button', name='Check', exact=True).click()
+          page.get_by_text('Your marks leave no schedule that fits every clue. Hint can point at the conflict.', exact=True).wait_for()
 
           # A later level: six events, shared hours allowed, a witness clock and a range.
           p = PUZZLES[9]; open_level(page, p)
@@ -290,6 +456,7 @@ def run():
           assert page.locator('.levels a.completed').count() == 2
           if width == 390:
               restore_race(context, page, PUZZLES[0], backup)
+              save_race(context, page, PUZZLES[14])
 
           # Continue from an original case into the expansion and solve its first case.
           open_level(page, PUZZLES[11])
@@ -324,6 +491,9 @@ def run():
           context.set_offline(False)
           assert not errors, errors
           context.close()
+
+        cache_policy(browser)
+        focus_modes(browser)
 
         # Unknown future bytes are protected, never overwritten.
         protected = browser.new_context(viewport={'width': 390, 'height': 900}, accept_downloads=True)
