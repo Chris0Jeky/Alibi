@@ -487,9 +487,10 @@ def run():
           const button = host.shadowRoot.querySelector('[data-action="restore"]');
           button.click(); button.click();
         }""")
-        second.get_by_role('button', name='Confirm restore', exact=True).wait_for(state='hidden', timeout=15000)
+        second.get_by_text('Restoring backup.', exact=True).wait_for(state='hidden', timeout=15000)
         assert len(alerts) == 1, alerts
         assert alerts[0] in second.locator('.message').inner_text()
+        second.get_by_role('button', name='Confirm restore', exact=True).wait_for(timeout=5000)
         dupe.close()
         standalone = browser.new_context(accept_downloads=True)
         page = standalone.new_page()

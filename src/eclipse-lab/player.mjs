@@ -539,16 +539,17 @@ export function mount({ root, css, preferences, store, offline }) {
       const chosen = preview;
       if (!chosen || pendingRestore) return;
       pendingRestore = chosen;
+      restoring = true;
+      render();
       await enqueue(async () => {
         try {
           if (busy || preview !== chosen) return;
           busy = true;
           try {
             flushDrafts();
-            restoring = true;
-            render();
             pending = chosen.restore();
             await pending;
+            preview = null;
             run = p ? store.getRun(p) : null;
             if (run) p = run.puzzle;
             message = 'Lab backup restored. A recovery copy was kept.';
@@ -558,11 +559,19 @@ export function mount({ root, css, preferences, store, offline }) {
           } finally {
             restoring = false;
             busy = false;
-            if (preview === chosen) preview = null;
           }
           render();
         } finally {
           pendingRestore = null;
+        }
+      }).finally(() => {
+        // The queued task is skipped after dispose or a route change; clear the
+        // pending visual state without touching a replacement route's render.
+        if (pendingRestore !== chosen) return;
+        pendingRestore = null;
+        if (restoring) {
+          restoring = false;
+          render();
         }
       });
     }

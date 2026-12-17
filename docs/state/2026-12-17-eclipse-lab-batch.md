@@ -37,10 +37,10 @@ Issues covered: #935 (feedback persistence copy), #936 (input during a pending s
     feedback save completes before the draft check.
   - Review fix (duplicate restore): Confirm restore now captures the reviewed backup and
     claims it synchronously (`pendingRestore`) before enqueueing, so a second click — even in
-    the same task — cannot queue a duplicate. Execution requires `preview === chosen`, and the
-    chosen preview is consumed on success and failure alike; a failed restore alerts once and
-    never auto-retries (the user reviews a backup again). Cancelling while a restore is queued
-    also prevents it, since the preview no longer matches.
+    the same task — cannot queue a duplicate. Execution requires `preview === chosen`; a failed
+    restore alerts once and keeps the reviewed preview so the player can retry or cancel,
+    matching the existing worker test. The restoring status renders synchronously on click
+    and is cleared if the queued task is skipped by a route change or dispose.
 - `src/eclipse-lab/entry.mjs`
   - Review fix: the global `AlibiEclipse.flush()` delegates to the mounted player's `flush()`
     when one is active, so it drains the same queued-edit chain instead of only the storage
@@ -80,8 +80,8 @@ Issues covered: #935 (feedback persistence copy), #936 (input during a pending s
     its initial value.
   - Review fix (duplicate restore): a new two-tab section previews a backup, changes the
     shelf from the other tab, dispatches Confirm restore twice in one task, and asserts
-    exactly one alert, its text in the message line, and that the preview was consumed (the
-    Confirm button disappears) instead of auto-retrying.
+    exactly one alert, its text in the message line, the restoring status clears, and the
+    reviewed preview (Confirm restore) returns so the player can retry or cancel.
   - #938: the lobby skip-link assertions now also check the computed 3px solid outline on
     `<main>` in light theme; a new night-theme section (real settings select) checks the
     night outline colour.
