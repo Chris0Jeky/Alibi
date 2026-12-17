@@ -1,6 +1,6 @@
 # Issue #976: name Timeline Desk in combined-backup guidance
 
-Refs #976. Prepared on `codex/issue-976-backup-copy-20261217` from `origin/main` `02bd42c7`.
+Refs #976. Prepared on `codex/issue-976-backup-copy-20261217` from `origin/main` `02bd42c7`, refreshed onto `e309ed18`.
 
 ## Changed
 
@@ -16,9 +16,10 @@ Refs #976. Prepared on `codex/issue-976-backup-copy-20261217` from `origin/main`
 ## Verified
 
 - `node --test tests/backup-guidance.test.cjs` — 2 passed.
-- `node --test tests/budget.test.cjs` — 17 passed after `npm run build:web` (build
-  `a808417fbcf2`); startup JS 135,648 gzip vs the unchanged 135,680 ceiling (32 bytes
-  headroom); initial code+content 207,351 vs 225,280.
+- `node --test tests/backup-guidance.test.cjs tests/budget.test.cjs` — 19 passed after
+  `npm run build:web` on the refreshed tree (build `4ac851f4d6ef`); startup JS 135,655
+  gzip vs the strict `< 135,680` ceiling (24 bytes strict headroom); initial
+  code+content 207,359 vs 225,280.
 - Prettier and `git diff --check`.
 
 ## Not verified
@@ -28,6 +29,7 @@ Refs #976. Prepared on `codex/issue-976-backup-copy-20261217` from `origin/main`
 
 ## Residual risk
 
-- Startup JS gzip headroom is tight (+9 gzip bytes measured); the wording fits the existing
-  ceiling without changing any limit. Owner decisions remain in
-  [HUMAN_TODO.md](../../HUMAN_TODO.md).
+- Startup JS gzip headroom is tight (+11 gzip bytes over refreshed main); the wording fits
+  the existing ceiling without changing any limit. Pending #939 adds about 10 bytes on main,
+  which still fits with roughly 14 strict bytes left, so integration must re-measure and
+  preserve the ceiling. Owner decisions remain in [HUMAN_TODO.md](../../HUMAN_TODO.md).
