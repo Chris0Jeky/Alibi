@@ -22,6 +22,12 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from official_fixture import OFFICIAL_COUNT
+from browser_origin_sw import (
+    CLAIM_GAP,
+    SW_SNAPSHOT_JS,
+    classify_sw_snapshot,
+    format_sw_snapshot,
+)
 from typing import Any, Callable
 from urllib.parse import urljoin
 
@@ -240,6 +246,67 @@ def wait_page(
             pass
         page.wait_for_timeout(100)
     raise AssertionError(f"{what} did not settle; last={last!r}")
+
+
+def print_sw_snapshot(page: Page, label: str, elapsed: float | None = None) -> None:
+    suffix = f" after {elapsed:.2f}s" if elapsed is not None else ""
+    try:
+        snapshot = page.evaluate(SW_SNAPSHOT_JS)
+    except Exception as error:
+        print(f"SW DEBUG {label}{suffix}: snapshot failed: {error}", flush=True)
+        return
+    print(f"SW DEBUG {label}{suffix}: {format_sw_snapshot(snapshot)}", flush=True)
+
+
+def wait_sw_controlled(page: Page, label: str) -> None:
+    """Require offline readiness and a controller, recovering one claim gap.
+
+    An active worker whose clients.claim() missed the current document is a
+    legal browser state until the next navigation. Only that diagnosed shape
+    gets one reload; the final controller wait remains strict.
+    """
+    started = time.monotonic()
+    try:
+        wait_page(
+            page,
+            "AlibiDiagnostics.getStatus().offlineReady === true",
+            what="offline-ready registration",
+            timeout_seconds=SW_TIMEOUT,
+        )
+    except AssertionError:
+        print_sw_snapshot(page, label, time.monotonic() - started)
+        raise
+    try:
+        snapshot = page.evaluate(SW_SNAPSHOT_JS)
+    except Exception as error:
+        print(
+            f"SW DEBUG {label} after {time.monotonic() - started:.2f}s: snapshot failed: {error}",
+            flush=True,
+        )
+        raise
+    classification = classify_sw_snapshot(snapshot)
+    print(
+        f"SW READY {label} offlineReady in {time.monotonic() - started:.2f}s: "
+        f"{format_sw_snapshot(snapshot)}",
+        flush=True,
+    )
+    if classification == CLAIM_GAP:
+        print(
+            f"SW RECOVERY {label}: active worker did not claim this document; reloading once",
+            flush=True,
+        )
+        page.reload(wait_until="domcontentloaded", timeout=TIMEOUT_MS)
+        wait_diag(page)
+        dismiss_dialog(page)
+    try:
+        wait_page(
+            page,
+            "() => Boolean(navigator.serviceWorker?.controller)",
+            what="service worker controller",
+        )
+    except AssertionError:
+        print_sw_snapshot(page, label, time.monotonic() - started)
+        raise
 
 
 def wait_idb(
@@ -1463,12 +1530,7 @@ def scenario_shared_paths(pw: Any, root: Path) -> None:
         route(page, "play/lightup-01@1")
         first, before, _ = move_first_cell(page, "shared-paths move seeds an in-progress puzzle")
         wait_run(page, "lightup-01@1", 1)
-        wait_page(
-            page,
-            "() => Boolean(navigator.serviceWorker?.controller)",
-            what="service worker controller",
-            timeout_seconds=SW_TIMEOUT,
-        )
+        wait_sw_controlled(page, "shared-paths-warm")
         check(True, "service worker controls the page before controlled navigation")
 
         goto_alias(page, responses, urljoin(BASE, "login/"), "controlled directory login", "#/login", {200, 304})
