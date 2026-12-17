@@ -1,9 +1,11 @@
 # Eclipse Lab batch — 2026-12-17
 
-Bounded batch on branch `codex/eclipse-batch-20261217` (base `origin/main` `e8b3f83e`,
-including PR #963 Mirror Ledger hint-path grouping and PR #966 Castle Escape persistence).
-Owner actions and decisions remain in [HUMAN_TODO.md](../../HUMAN_TODO.md); nothing in this
-batch needs an owner decision.
+Bounded batch on branch `codex/eclipse-batch-20261217`. Originally based on `origin/main`
+`e8b3f83e` (including PR #963 Mirror Ledger hint-path grouping and PR #966 Castle Escape
+persistence); the first round was committed by the driver as `1f824462` and merged with
+`origin/main` `02bd42c7` (PR #960, merge `6491aab3`) before the independent-review fixes
+below. Owner actions and decisions remain in [HUMAN_TODO.md](../../HUMAN_TODO.md); nothing
+in this batch needs an owner decision.
 
 Issues covered: #935 (feedback persistence copy), #936 (input during a pending save),
 #938 (visible lobby focus), #940 (restart and invalid solver-budget coverage),
@@ -25,13 +27,33 @@ Issues covered: #935 (feedback persistence copy), #936 (input during a pending s
     message shows "Saving…" and `<main>` carries `aria-busy`. `route()` and the exposed
     `flush()` await the chain. Existing session/conflict/export/protected behavior in
     `storage.mjs` is untouched.
+  - Review fix (route/queue race): `route()` and `flush()` drain the queue until quiescent
+    (`drainTurn()` re-checks after every settle, including across the intervening
+    `store.flush()`), and each intent captures the route generation at enqueue time. Switching
+    puzzles bumps the generation with no await between drain and bump, so an intent queued
+    against the old board either drains against the old puzzle before the switch or is dropped
+    by the generation guard — it can never apply an old cell index to the new puzzle.
+    `flush()` also drains before checking for a dirty feedback draft, so a queued
+    feedback save completes before the draft check.
+  - Review fix (duplicate restore): Confirm restore now captures the reviewed backup and
+    claims it synchronously (`pendingRestore`) before enqueueing, so a second click — even in
+    the same task — cannot queue a duplicate. Execution requires `preview === chosen`, and the
+    chosen preview is consumed on success and failure alike; a failed restore alerts once and
+    never auto-retries (the user reviews a backup again). Cancelling while a restore is queued
+    also prevents it, since the preview no longer matches.
+- `src/eclipse-lab/entry.mjs`
+  - Review fix: the global `AlibiEclipse.flush()` delegates to the mounted player's `flush()`
+    when one is active, so it drains the same queued-edit chain instead of only the storage
+    queue.
   - #975: `onKey()` returns immediately when Ctrl, Cmd/Meta or Alt is held (matching Timeline
     Desk), so modified shortcuts reach the browser/OS instead of marking cells. Unmodified
     S/M/B, arrows, Enter/Space cycling and Backspace/Delete are unchanged.
 - `src/eclipse-lab/style.css`
   - #938: `main:focus` no longer suppresses the outline. The lobby (and any no-cell focus
     fallback) now shows a 3px inset outline in the existing focus colour, `#e2be7a` in night
-    theme, and `Highlight` under forced colors. Cell `:focus-visible` styling is unchanged.
+    theme (with an explicit night+forced-colors `Highlight` rule so specificity cannot let the
+    night colour win there), and `Highlight` under forced colors. Cell `:focus-visible`
+    styling is unchanged.
 - `tests/eclipse-model.test.mjs`
   - #940: new test rejects invalid solver budgets (`0`, negative, above 50,000, fractional,
     `NaN`, infinity, non-numeric) and accepts both bounds and the default. No product change:
@@ -43,10 +65,23 @@ Issues covered: #935 (feedback persistence copy), #936 (input during a pending s
     conflict mode and asserts the same copy there, that its export carries its note, and that
     the first tab's persisted mark survives reload.
   - #936: a new section wraps `navigator.locks.request` in an init script so the first save
-    waits until the test releases it. While it is held, the test asserts "Saving…" is shown,
+    waits until the test releases it. The wrapper strips the store's 2s `AbortSignal` when the
+    real request is finally made, so slow polling can never turn the delayed save into a
+    session fallback; instead the section proves durable persistence by asserting
+    `AlibiEclipse.flush()` resolves (it throws in session mode) and that the edits survive a
+    reload under a saved status. While the save is held, the test asserts "Saving…" is shown,
     queues a cell click and a keyboard Moon mark, releases the lock(s), and asserts both edits
     land in order, keyboard focus stays on the marked cell, and two undos walk the stack back
     in order. No fixed time thresholds: releases are polled until each save completes.
+  - Review fix (navigation race): a new delayed-lock section starts a mark, changes the hash
+    to another puzzle while the save is held, clicks a second old-board cell during the wait,
+    releases, and asserts route() finishes on the new puzzle, global flush resolves, both old
+    edits are present on the old puzzle, and the same cell index on the new puzzle still has
+    its initial value.
+  - Review fix (duplicate restore): a new two-tab section previews a backup, changes the
+    shelf from the other tab, dispatches Confirm restore twice in one task, and asserts
+    exactly one alert, its text in the message line, and that the preview was consumed (the
+    Confirm button disappears) instead of auto-retrying.
   - #938: the lobby skip-link assertions now also check the computed 3px solid outline on
     `<main>` in light theme; a new night-theme section (real settings select) checks the
     night outline colour.
@@ -66,19 +101,27 @@ Issues covered: #935 (feedback persistence copy), #936 (input during a pending s
   leaves the cell Empty, "Saving…" appears, and both queued edits apply in order.
 - `npm ci`, then `npm run build:web` (pass) and
   `node --test tests/budget.test.cjs` (17 pass; startup JS gzip ceiling intact).
-  Built Eclipse asset: 63,701 bytes (gzip 18,821), under the separate 64 KiB ceiling.
+  Built Eclipse asset after the review fixes: 63,965 bytes, under the separate 64 KiB
+  ceiling (first round: 63,701 bytes).
 - `node --test tests/eclipse-model.test.mjs tests/eclipse-storage.test.mjs
 tests/eclipse-feedback.test.mjs tests/eclipse-content.test.mjs
-tests/eclipse-activity.test.cjs` — 39 pass, including the new invalid-budget test.
-- `node --test tests/eclipse-build.test.cjs` — 1 pass (optional asset emission/accounting in
-  a temp tree).
+tests/eclipse-activity.test.cjs tests/eclipse-build.test.cjs tests/budget.test.cjs` —
+  57 pass post-merge (including the new invalid-budget test; first round 39 pass for the
+  model/storage/feedback/content/activity subset plus the build test separately).
 - `python tests/browser_eclipse_lab.py` with system Chrome (`CHROMIUM_PATH`) — passed at
-  320, 390 and 1280px, including all pre-existing journeys (full solves, restore/recovery,
-  protected and session contexts, offline reload) and the new #935/#936/#938/#940/#975
-  sections.
+  320, 390 and 1280px. The per-width loop covers the pre-existing journeys (full solves,
+  restore/recovery, protected and session contexts, offline reload) and the light-theme
+  lobby outline assertion; the standalone sections added for #935 (session/conflict),
+  #936 (delayed save, navigation race), #938 (night theme), #940 (restart), #975
+  (shortcuts) and the duplicate-restore review fix each run once at 390px. Post-merge
+  (`02bd42c7`) re-verification after the review fixes: the delayed, race and
+  duplicate-restore sections were also run standalone first (all pass; race: old cells Sun
+  on Constellation, initial Empty on Eclipse, flush resolves; duplicate restore: exactly
+  one alert), then the full suite passed again.
 - Prettier: `npx prettier --check` clean on the changed JS/MJS/CSS; `git diff --check` clean.
-  Python test file parses (`ast.parse`). Working tree contains only the four intended
-  modified files plus this note; build outputs are gitignored.
+  Python test file passes `py_compile`. Working tree contains only the intended Eclipse
+  files (`player.mjs`, `entry.mjs`, `style.css`, the two test files) plus this note; build
+  outputs are gitignored.
 
 ## Not verified
 
@@ -88,8 +131,7 @@ tests/eclipse-activity.test.cjs` — 39 pass, including the new invalid-budget t
   ceiling, not in the core worker) are covered by the `build:web` output, the budget suite
   and `eclipse-build.test.cjs`; the Android manifest half should be re-run by the driver
   after committing (`npm run build:android` then the delivery test). The android build
-  summary already reports the same 63,701-byte Eclipse asset before hitting the clean-tree
-  guard.
+  summary already reports the same Eclipse asset size before hitting the clean-tree guard.
 - The full repository suite (`npm run verify` / `tests/browser_ui.py` /
   `tests/browser_origin.py`) was not run; only the focused Eclipse suites above, per the
   batch constraints.
@@ -101,12 +143,21 @@ tests/eclipse-activity.test.cjs` — 39 pass, including the new invalid-budget t
 ## Residual risk
 
 - #936 serialization: intents are queued in click order and computed at execution time, so
-  no out-of-order commits; `route()` now also awaits queued edits before re-rendering a new
-  puzzle (bounded by the existing ~2s lock wait in the worst case). Check/Hint/Preview and
-  brush changes remain immediate local actions against the pre-save run, as before; only
-  save-backed edits (mark, undo/redo, restart, feedback save, restore) are serialized.
-  Choosing a backup file while a save is executing still returns silently (pre-existing
-  guard), unchanged by this batch.
+  no out-of-order commits; `route()` drains queued edits (including any clicked during the
+  drain, on the old board) before switching puzzles, and the generation guard drops anything
+  queued after the switch point. A route awaiting a save held by another tab waits at most
+  the store's existing ~2s lock timeout before the storage layer falls back to session mode.
+  Check/Hint/Preview and brush changes remain immediate local actions against the pre-save
+  run, as before; only save-backed edits (mark, undo/redo, restart, feedback save, restore)
+  are serialized. Choosing a backup file while a save is executing still returns silently
+  (pre-existing guard), unchanged by this batch.
+- Dispose edge: `activities.js` `disposeActive()` awaits the player's `flush()` but swallows
+  its errors, then disposes. Player `flush()` now drains the queue before the dirty-draft
+  check, so queued edits still complete on that path; intents queued after disposal are
+  dropped by the disposed/generation guards, and a save already executing at dispose
+  continues in the storage queue (the rendered DOM is gone, but the storage write was
+  already issued). A dirty feedback draft still blocks update via `flushDrafts()`, as
+  before.
 - #935: `durable()` keys off store `mode`/`dirty`. A durable write that fails turns the
   store to session mode, so copy degrades to session wording rather than claiming a save —
   the safe direction. After a manual export in session mode the panel still says feedback

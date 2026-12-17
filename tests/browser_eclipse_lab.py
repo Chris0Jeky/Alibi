@@ -342,14 +342,19 @@ def run():
         assert page.locator('[data-cell="16"]').evaluate('(e) => e === e.getRootNode().activeElement'), 'plain B switches boards'
         keys.close()
         delayed = browser.new_context(viewport={'width':390,'height':900})
+        # Hold each save's lock request until the test releases it. The store's
+        # 2s AbortSignal is stripped when the real request is finally made, so
+        # slow polling can never turn the delayed save into a session fallback;
+        # the flush/reload assertions below then prove durable persistence.
         delayed.add_init_script("""(() => {
           const orig = navigator.locks.request.bind(navigator.locks);
           window.__releaseSave = null;
           navigator.locks.request = (name, options, callback) => {
             if (name !== 'alibi.eclipse.v1' || typeof callback !== 'function')
               return orig(name, options, callback);
+            const { signal, ...rest } = options || {};
             return new Promise((resolve, reject) => {
-              window.__releaseSave = () => orig(name, options, callback).then(resolve, reject);
+              window.__releaseSave = () => orig(name, rest, callback).then(resolve, reject);
             });
           };
         })();""")
@@ -378,6 +383,11 @@ def run():
         assert 'Sun' in page.locator('[data-cell="3"]').get_attribute('aria-label')
         page.get_by_role('button',name='Undo',exact=True).click()
         release_until(lambda: page.locator('[data-cell="3"]').get_attribute('aria-label').endswith('Empty') and page.locator('.message').inner_text() == 'Move undone.')
+        assert 'Sun' in page.locator('[data-cell="2"]').get_attribute('aria-label')
+        assert 'Empty' in page.locator('[data-cell="3"]').get_attribute('aria-label')
+        assert page.evaluate("async () => { await AlibiEclipse.flush(); return true; }"), 'queued edits persisted durably, not via the session fallback'
+        page.reload(); page.get_by_role('heading',name='Constellation 1',exact=True).wait_for(timeout=30000)
+        assert 'Progress is saved on this device.' in page.locator('.status').inner_text()
         assert 'Sun' in page.locator('[data-cell="2"]').get_attribute('aria-label')
         assert 'Empty' in page.locator('[data-cell="3"]').get_attribute('aria-label')
         assert not pending_errors, pending_errors
@@ -421,6 +431,66 @@ def run():
         assert page.evaluate("document.activeElement.shadowRoot.host.dataset.theme === 'night'")
         assert page.evaluate("""() => { const s = getComputedStyle(document.activeElement.shadowRoot.activeElement); return s.outlineStyle === 'solid' && s.outlineColor === 'rgb(226, 190, 122)'; }"""), 'night lobby main shows its focus'
         night.close()
+        race = browser.new_context(viewport={'width':390,'height':900})
+        race.add_init_script("""(() => {
+          const orig = navigator.locks.request.bind(navigator.locks);
+          window.__releaseSave = null;
+          navigator.locks.request = (name, options, callback) => {
+            if (name !== 'alibi.eclipse.v1' || typeof callback !== 'function')
+              return orig(name, options, callback);
+            const { signal, ...rest } = options || {};
+            return new Promise((resolve, reject) => {
+              window.__releaseSave = () => orig(name, rest, callback).then(resolve, reject);
+            });
+          };
+        })();""")
+        page = race.new_page(); race_errors = []; page.on('pageerror', lambda e: race_errors.append(str(e)))
+        page.goto(url + '#/quiet/eclipse/constellation-01')
+        page.get_by_role('heading',name='Constellation 1',exact=True).wait_for(timeout=30000)
+        target_puzzle = next(p for p in PUZZLES if p['id'] == 'eclipse-01')
+        open_cells = [i for i, given in enumerate(puzzle_one['givens']) if given == -1][:2]
+        page.locator(f'[data-cell="{open_cells[0]}"]').click()
+        page.wait_for_function("() => typeof window.__releaseSave === 'function'", timeout=10000)
+        page.get_by_text('Saving…',exact=True).wait_for()
+        page.evaluate("location.hash = '#/quiet/eclipse/eclipse-01'")
+        page.locator(f'[data-cell="{open_cells[1]}"]').click()
+        deadline = time.time() + 20
+        while time.time() < deadline:
+            page.evaluate("() => { const release = window.__releaseSave; if (typeof release === 'function') { window.__releaseSave = null; release(); } }")
+            if page.get_by_role('heading',name=target_puzzle['title'],exact=True).count():
+                break
+            time.sleep(0.1)
+        else:
+            raise AssertionError('route did not finish after releasing the delayed saves')
+        page.get_by_role('heading',name=target_puzzle['title'],exact=True).wait_for(timeout=10000)
+        assert page.evaluate("async () => { await AlibiEclipse.flush(); return true; }"), 'global flush drains and resolves after navigation'
+        page.evaluate("location.hash = '#/quiet/eclipse/constellation-01'")
+        page.get_by_role('heading',name='Constellation 1',exact=True).wait_for(timeout=30000)
+        for index in open_cells:
+            page.locator(f'[data-cell="{index}"][aria-label*="Sun"]').wait_for()
+        page.evaluate("location.hash = '#/quiet/eclipse/eclipse-01'")
+        page.get_by_role('heading',name=target_puzzle['title'],exact=True).wait_for(timeout=30000)
+        initial = {1: 'Sun', 0: 'Moon', -1: 'Empty'}[target_puzzle['givens'][open_cells[1]]]
+        assert page.locator(f'[data-cell="{open_cells[1]}"]').get_attribute('aria-label').endswith(f', {initial}'), 'no old-board edit landed on the new puzzle'
+        assert not race_errors, race_errors
+        race.close()
+        dupe = browser.new_context(viewport={'width':390,'height':900}, accept_downloads=True)
+        first = dupe.new_page(); second = dupe.new_page()
+        first.goto(url + '#/quiet/eclipse/constellation-01'); first.get_by_role('heading',name='Constellation 1',exact=True).wait_for(timeout=30000)
+        second.goto(url + '#/quiet/eclipse/constellation-01'); second.get_by_role('heading',name='Constellation 1',exact=True).wait_for(timeout=30000)
+        worker_preview(second, backup)
+        alerts = []
+        second.on('dialog', lambda d: (alerts.append(d.message), d.accept()))
+        first.locator('[data-cell="2"]').click(); first.locator('[data-cell="2"][aria-label*="Sun"]').wait_for()
+        second.evaluate("""() => {
+          const host = [...document.querySelectorAll('*')].find(e => e.shadowRoot?.querySelector('[data-action="restore"]'));
+          const button = host.shadowRoot.querySelector('[data-action="restore"]');
+          button.click(); button.click();
+        }""")
+        second.get_by_role('button', name='Confirm restore', exact=True).wait_for(state='hidden', timeout=15000)
+        assert len(alerts) == 1, alerts
+        assert alerts[0] in second.locator('.message').inner_text()
+        dupe.close()
         standalone = browser.new_context(accept_downloads=True)
         page = standalone.new_page()
         page.goto((ROOT / 'alibi-deluxe-play.html').as_uri() + '#/quiet/eclipse/' + 'mirror-01')

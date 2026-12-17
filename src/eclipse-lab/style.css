@@ -394,6 +394,9 @@ textarea {
     outline: 3px solid Highlight;
     outline-offset: -3px;
   }
+  :host([data-theme='night']) main:focus {
+    outline-color: Highlight;
+  }
 }
 @media (max-width: 700px) {
   main {

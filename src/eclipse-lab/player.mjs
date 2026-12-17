@@ -35,20 +35,35 @@ export function mount({ root, css, preferences, store, offline }) {
     message = '',
     feedbackMessage = '',
     preview = null,
+    pendingRestore = null,
     reviewGeneration = 0,
     restoring = false,
     busy = false,
     offlineReady = !!offline;
   let prefs = preferences || {},
     pending = Promise.resolve(),
-    turn = Promise.resolve();
+    turn = Promise.resolve(),
+    routeGeneration = 0;
   // Serialize edits so a save already in flight cannot silently discard, or be
   // overtaken by, a later intent: each intent is computed from the run left by
-  // the previous one, in click order.
+  // the previous one, in click order. An intent captures the route generation
+  // at enqueue time; once route() switches puzzles the generation moves on and
+  // any late intent queued against the old board is dropped rather than applied
+  // to the new puzzle.
   function enqueue(op) {
-    const task = turn.then(() => (disposed ? undefined : op()));
+    const generation = routeGeneration;
+    const task = turn.then(() => (disposed || generation !== routeGeneration ? undefined : op()));
     turn = task.catch(() => {});
     return task;
+  }
+  // Drain until quiescent: clicks landing while an earlier drain is waiting
+  // extend the chain, so route()/flush() must re-check after each settle.
+  async function drainTurn() {
+    let snapshot;
+    do {
+      snapshot = turn;
+      await Promise.allSettled([pending, snapshot]);
+    } while (turn !== snapshot);
   }
   const selectPuzzle = () => {
     try {
@@ -328,11 +343,16 @@ export function mount({ root, css, preferences, store, offline }) {
     });
   }
   async function route() {
-    await Promise.allSettled([pending, turn]);
+    await drainTurn();
     await store.flush().catch(() => {});
+    await drainTurn();
     if (disposed) return;
     const found = selectPuzzle();
     if (found?.id !== p?.id) {
+      // No await between draining and this bump: clicks queued during the
+      // flush above were drained against the old puzzle, and anything queued
+      // from now on belongs to the puzzle rendered below.
+      routeGeneration++;
       p = found;
       run = p ? store.getRun(p) : null;
       if (run) p = run.puzzle;
@@ -511,28 +531,39 @@ export function mount({ root, css, preferences, store, offline }) {
       preview = null;
       reviewGeneration++;
       render();
-    } else if (action === 'restore' && preview) {
+    } else if (action === 'restore') {
+      // Capture the reviewed backup and claim it synchronously, so a second
+      // Confirm click (even in the same task) cannot queue a duplicate. The
+      // claim is consumed on success and failure alike: a failed restore
+      // never retries automatically; the user reviews a backup again.
+      const chosen = preview;
+      if (!chosen || pendingRestore) return;
+      pendingRestore = chosen;
       await enqueue(async () => {
-        if (busy || !preview) return;
-        busy = true;
         try {
-          flushDrafts();
-          restoring = true;
+          if (busy || preview !== chosen) return;
+          busy = true;
+          try {
+            flushDrafts();
+            restoring = true;
+            render();
+            pending = chosen.restore();
+            await pending;
+            run = p ? store.getRun(p) : null;
+            if (run) p = run.puzzle;
+            message = 'Lab backup restored. A recovery copy was kept.';
+          } catch (err) {
+            message = err.message;
+            alert(err.message);
+          } finally {
+            restoring = false;
+            busy = false;
+            if (preview === chosen) preview = null;
+          }
           render();
-          pending = preview.restore();
-          await pending;
-          preview = null;
-          run = p ? store.getRun(p) : null;
-          if (run) p = run.puzzle;
-          message = 'Lab backup restored. A recovery copy was kept.';
-        } catch (err) {
-          message = err.message;
-          alert(err.message);
         } finally {
-          restoring = false;
-          busy = false;
+          pendingRestore = null;
         }
-        render();
       });
     }
   }
@@ -613,8 +644,9 @@ export function mount({ root, css, preferences, store, offline }) {
   return {
     route,
     async flush() {
+      await drainTurn();
       flushDrafts();
-      await turn.catch(() => {});
+      await drainTurn();
       await store.flush();
     },
     dispose() {
