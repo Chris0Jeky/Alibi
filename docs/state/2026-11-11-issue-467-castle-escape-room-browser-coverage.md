@@ -23,11 +23,11 @@ room/viewport completion pairs), with no page errors. The receipt is
 `test-results/castle-escape/acceptance.json`. The Castle workflow already runs this test and
 retains its acceptance JSON.
 
-After the refresh, the merged tree keeps the 17-check Tidekeeper recovery scenario added by
-#966 and adds the five-room, two-viewport coverage (10 checks; 27 total expected).
-`python -m py_compile tests/browser_castle_escape.py` passed on the merged tree. The exact-head
-Castle CI run is the browser verification for this refreshed combination; local Chromium was
-not available in this refresh environment.
+After the refresh onto `origin/main` `e309ed18`, the merged tree keeps the 17-check Tidekeeper
+recovery scenario added by #966 and adds the five-room, two-viewport coverage (10 checks; 27
+total). `python -m py_compile tests/browser_castle_escape.py` passed, and a local built-origin
+run with system Chrome completed all 27 checks with no page errors. The exact-head Castle CI
+run remains the hosted browser verification for this refreshed combination.
 
 This coverage is for Chromium on the built HTTP origin at emulated viewport sizes. Physical
 devices, assistive technology and human puzzle calibration have separate acceptance.
