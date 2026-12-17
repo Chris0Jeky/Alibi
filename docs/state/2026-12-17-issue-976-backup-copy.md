@@ -8,6 +8,7 @@ Refs #976. Prepared on `codex/issue-976-backup-copy-20261217` from `origin/main`
   Timeline Desk have their own backups and feedback exports." instead of naming only Eclipse
   Lab. It states both excluded activities beside the combined export; the existing separate
   lab backup controls remain unchanged.
+- `assets-source/library/catalogue.json`: regenerated `src/app.js` byte/hash receipts.
 - `tests/backup-guidance.test.cjs`: new dependency-free source regression asserting the new
   guidance, the absence of the old omitted-Timeline wording, and that both labs still expose
   their own backup entry points.
@@ -16,10 +17,10 @@ Refs #976. Prepared on `codex/issue-976-backup-copy-20261217` from `origin/main`
 ## Verified
 
 - `node --test tests/backup-guidance.test.cjs` — 2 passed.
-- `node --test tests/backup-guidance.test.cjs tests/budget.test.cjs` — 19 passed after
-  `npm run build:web` on the refreshed tree (build `4ac851f4d6ef`); startup JS 135,655
-  gzip vs the strict `< 135,680` ceiling (24 bytes strict headroom); initial
-  code+content 207,359 vs 225,280.
+- `node --test tests/asset-catalogue.test.cjs tests/backup-guidance.test.cjs tests/budget.test.cjs`
+  — 21 passed after `npm run build:web` and catalogue regeneration on the refreshed tree
+  (build `e2f5811adeeb`); startup JS 135,655 gzip vs the strict `< 135,680` ceiling (24 bytes
+  strict headroom); initial code+content 207,358 vs 225,280.
 - Prettier and `git diff --check`.
 
 ## Not verified
