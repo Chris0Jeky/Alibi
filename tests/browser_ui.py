@@ -148,6 +148,23 @@ with sync_playwright() as pw:
         if typ in ('sudoku','nonogram'):practise_check(typ,p,typ=='nonogram')
         else:dismiss()
         if typ in ['dossier','lightup','aquarium','network']:page.screenshot(path=str(shots/f'desktop-{typ}.png'),full_page=True)
+    # #937: crossed-out marks keep >= 4.5:1 text contrast on the cell background in every theme state.
+    p=[q for q in PUZZLES if q['type']=='nonogram'][1];open_p(p);dismiss()
+    action('brush','[data-value="0"]');cell(next(i for i,v in enumerate(p['solution']) if not v))
+    check(page.locator('.cell .cross').count()==1,'Nonogram cross renders through UI')
+    for label,theme,contrast in [('light',None,None),('night','night',None),('contrast',None,'true'),('night+contrast','night','true')]:
+        ratio=page.evaluate("""([theme,contrast])=>{
+            const root=document.documentElement;
+            if(theme) root.dataset.theme=theme; else delete root.dataset.theme;
+            if(contrast) root.dataset.contrast=contrast; else delete root.dataset.contrast;
+            const mark=document.querySelector('.cell .cross'),cell=mark.closest('.cell');
+            const rgb=s=>s.match(/[\\d.]+/g).slice(0,3).map(v=>{v=Number(v)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});
+            const lum=s=>rgb(s).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+            const ink=lum(getComputedStyle(mark).color),paper=lum(getComputedStyle(cell).backgroundColor);
+            return (Math.max(ink,paper)+.05)/(Math.min(ink,paper)+.05);
+        }""",[theme,contrast])
+        check(ratio>=4.5,f'Crossed-out cell contrast >= 4.5:1 in {label} ({ratio:.2f}:1)')
+    page.evaluate("()=>{delete document.documentElement.dataset.theme;delete document.documentElement.dataset.contrast}")
     # #947: toggles expose true/false pressed states by role; momentary tools stay ordinary buttons.
     p=[p for p in PUZZLES if p['type']=='sudoku'][1];open_p(p);dismiss()
     notes=page.get_by_role('button',name='Cell notes: off',exact=True)
