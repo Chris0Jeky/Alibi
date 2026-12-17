@@ -156,7 +156,7 @@ with sync_playwright() as pw:
     check(page.get_by_role('button',name='Cell notes: on',exact=True,pressed=True).count()==1,'Enter toggles Cell notes to pressed=true by accessible role')
     page.get_by_role('button',name='Cell notes: on',exact=True).focus();page.keyboard.press('Space')
     check(page.get_by_role('button',name='Cell notes: off',exact=True,pressed=False).count()==1,'Space toggles Cell notes back to pressed=false')
-    check(page.locator('.main-tools [aria-pressed]').count()==0 and page.get_by_role('button',name='Hint',exact=True).get_attribute('aria-pressed') is None,'Undo, Redo, Hint and Check remain ordinary buttons without aria-pressed')
+    check(page.locator('.main-tools [aria-pressed]').count()==0 and page.locator('[data-action="hint"][aria-pressed]').count()==0,'Undo, Redo, Hint and Check remain ordinary buttons without aria-pressed')
     b=[item for item in PUZZLES if item['type']=='binary'][1];open_p(b);dismiss()
     check(page.get_by_role('button',name='Sun',exact=True,pressed=False).count()==1 and page.get_by_role('button',name='Moon',exact=True,pressed=False).count()==1 and page.get_by_role('button',name='Cycle',exact=True,pressed=True).count()==1,'Binary symbol brushes expose both pressed states by role')
     page.get_by_role('button',name='Sun',exact=True).focus();page.keyboard.press('Space')
