@@ -3,7 +3,7 @@ import ast
 from pathlib import Path
 import unittest
 
-from browser_origin_sw import (
+from origin_sw_diagnostics import (
     ACTIVATING,
     CLAIM_GAP,
     CONTROLLED,

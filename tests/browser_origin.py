@@ -22,7 +22,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from official_fixture import OFFICIAL_COUNT
-from browser_origin_sw import (
+from origin_sw_diagnostics import (
     CLAIM_GAP,
     SW_SNAPSHOT_JS,
     classify_sw_snapshot,
