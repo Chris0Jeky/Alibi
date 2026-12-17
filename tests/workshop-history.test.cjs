@@ -74,6 +74,7 @@ function fixture(puzzle = initial) {
       querySelectorAll: () => [node],
     },
     $: () => node,
+    queryAll: () => [node],
   };
   const api = vm.runInNewContext(
     `(() => {
