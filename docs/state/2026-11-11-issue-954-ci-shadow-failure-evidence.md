@@ -33,6 +33,9 @@ Worktree `alibi-ci-shadow/Alibi`, base `f1329a25f1f677a2d4f87f529a242f1710699865
   browser failure stopped the next command and returned exit 37.
 - Targeted Prettier and `git diff --check` passed.
 
+Refreshed onto current `main` (branch merge keeps the same three-file diff); `node --test
+tests/ci-shadow/browser-origin.test.cjs` passed all four tests again and `git diff --check` passed.
+
 Hosted upload and download of a failed slice are still unverified. Full builds and browser
 suites were outside this local run. The required cabinet workflow was untouched. See
 [HUMAN_TODO.md](../../HUMAN_TODO.md) for owner actions.
