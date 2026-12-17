@@ -29,9 +29,13 @@ export function mount({ root, store, save, show, close }) {
     hints,
     inspecting = null,
     message = '',
-    offline = '';
+    offline = '',
+    mainKey,
+    shownInspector;
   const view = () => host.view(story());
   const $ = (selector) => root.querySelector(selector);
+  const fieldFor = (handle, scope) =>
+    scope?.querySelector(`[data-escape-answer="${CSS.escape(handle)}"]`);
   const current = () => !abort.signal.aborted && root.isConnected && location.hash === routeHash;
   const actionIndex = (handle) =>
     source.actions.findIndex((a) => handle.endsWith(`/${a.object}/${a.id}`));
@@ -129,17 +133,43 @@ export function mount({ root, store, save, show, close }) {
           )}${shown < a.hints.length ? button(`Hint ${shown + 1} of ${a.hints.length}`, 'escape-hint', a.handle, `data-escape-route="${token}"`) : '<p>All hints shown.</p>'}</section>`;
       })
       .join('');
-    return `${body}<p class="small" role="status" data-escape-status>${escape(message)}</p>${help}`;
+    return `${body}<p class="small" role="status" data-escape-status data-escape-inspect="${escape(objectId)}">${escape(message)}</p>${help}`;
   }
   function restoreDrafts() {
-    for (const input of shadow.querySelectorAll('[data-escape-answer]'))
-      input.value = drafts[actionIndex(input.dataset.escapeAnswer)] || '';
+    for (const input of shadow.querySelectorAll('[data-escape-answer]')) {
+      const value = drafts[actionIndex(input.dataset.escapeAnswer)] || '';
+      if (input.value !== value) input.value = value;
+    }
+  }
+  function putCaret(field, start, end, direction) {
+    if (start != null) field.setSelectionRange(start, end ?? start, direction || 'none');
   }
   // Redraw both representations, then put focus back on the equivalent control when it remains.
   function draw(focus) {
     if (!current()) return;
+    const active = shadow.activeElement;
+    const editing = active?.dataset?.escapeAnswer
+      ? [
+          active.dataset.escapeAnswer,
+          !!active.closest('dialog'),
+          active.selectionStart,
+          active.selectionEnd,
+          active.selectionDirection,
+        ]
+      : null;
     const v = source && view();
-    root.innerHTML = `<style>.escape-player .escape-rooms{list-style:none;padding:0}.escape-player li a,.escape-player .actions a{display:inline-flex;align-items:center;min-height:44px}.escape-room article{margin:0 0 18px}.escape-room h3 button{font:inherit}.escape-player ul ul{padding-left:18px}.escape-player label{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}.escape-player .status:empty{display:none}</style>${v ? roomPage(v) : list()}`;
+    const markup = `<style>.escape-player .escape-rooms{list-style:none;padding:0}.escape-player li a,.escape-player .actions a{display:inline-flex;align-items:center;min-height:44px}.escape-room article{margin:0 0 18px}.escape-room h3 button{font:inherit}.escape-player ul ul{padding-left:18px}.escape-player label{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}.escape-player .status:empty{display:none}</style>${v ? roomPage(v) : list()}`;
+    const key = v ? JSON.stringify([token, story(), v]) : list();
+    if (key !== mainKey) {
+      root.innerHTML = markup;
+      mainKey = key;
+    } else {
+      // Status and offline updates are applied in place so an active edit is not rebuilt.
+      for (const status of root.querySelectorAll('[data-escape-status]'))
+        status.textContent = message;
+      const offlineStatus = $('[data-escape-offline]');
+      if (offlineStatus) offlineStatus.textContent = offline;
+    }
     markNav();
     const dialog = shadow.querySelector('dialog');
     if (inspecting && v) {
@@ -150,7 +180,14 @@ export function mount({ root, store, save, show, close }) {
         inspecting = null;
         close();
       } else if (dialog?.open) {
-        show(o.n, body);
+        // Leave an unchanged inspector DOM alone so focus, caret and IME composition survive.
+        if (
+          shownInspector !== body ||
+          !dialog.querySelector(`[data-escape-inspect="${CSS.escape(inspecting)}"]`)
+        ) {
+          show(o.n, body);
+          shownInspector = body;
+        }
       }
     }
     restoreDrafts();
@@ -168,20 +205,37 @@ export function mount({ root, store, save, show, close }) {
           `[data-do="escape-object"][data-value="${CSS.escape(focus.value.split('/')[1] || '')}"]`,
         ) || $('h1')
       )?.focus({ preventScroll: true });
+    else if (!focus && editing) {
+      // An unrelated redraw rebuilt the field: return focus and its selection to the new one.
+      const field = fieldFor(editing[0], editing[1] ? (dialog?.open ? dialog : null) : root);
+      if (field && field !== active) {
+        field.focus({ preventScroll: true });
+        putCaret(field, editing[2], editing[3], editing[4]);
+      }
+    }
   }
   function act(target) {
     const { escapeRoute: route, value: handle } = target.dataset;
     const input = target.closest('li')?.querySelector('[data-escape-answer]');
+    const before = input
+      ? [input.selectionStart, input.selectionEnd, input.selectionDirection]
+      : [];
     const result = host.act(route, handle, input ? input.value : null);
     if (result.ok) {
       delete drafts[actionIndex(handle)];
       if (!retain()) return;
     }
     say(result.ok && view().won ? 'Room complete.' : result.message);
-    draw({ do: 'escape-act', value: handle });
-    // A rejected answer keeps its draft; return the keyboard to the field to correct it.
-    if (!result.ok && input)
-      $(`[data-escape-answer="${CSS.escape(handle)}"]`)?.focus({ preventScroll: true });
+    draw(result.ok ? { do: 'escape-act', value: handle } : undefined);
+    // A rejected answer keeps its draft; return the keyboard to the active dialog's field.
+    if (!result.ok && input) {
+      const dialog = shadow.querySelector('dialog');
+      const field = fieldFor(handle, inspecting && dialog?.open ? dialog : root);
+      if (field) {
+        field.focus({ preventScroll: true });
+        putCaret(field, before[0], before[1], before[2]);
+      }
+    }
   }
   function click(event) {
     const target = event.target.closest?.('[data-do]');
@@ -200,8 +254,12 @@ export function mount({ root, store, save, show, close }) {
     if (name === 'escape-object') {
       inspecting = value;
       message = '';
-      const body = inspector(view(), value);
-      if (body) show(view().objects.find((o) => o.id === value).n, body);
+      const v = view();
+      const body = inspector(v, value);
+      if (body) {
+        show(v.objects.find((o) => o.id === value).n, body);
+        shownInspector = body;
+      }
       restoreDrafts();
     } else if (name === 'escape-act') act(target);
     else if (name === 'escape-hint') {
@@ -255,7 +313,13 @@ export function mount({ root, store, save, show, close }) {
     retain();
   }
   function key(event) {
-    if (event.key !== 'Enter' || !event.target.dataset?.escapeAnswer) return;
+    if (
+      event.key !== 'Enter' ||
+      event.isComposing ||
+      event.keyCode === 229 ||
+      !event.target.dataset?.escapeAnswer
+    )
+      return;
     event.preventDefault();
     event.target.closest('li')?.querySelector('[data-do="escape-act"]')?.click();
   }
