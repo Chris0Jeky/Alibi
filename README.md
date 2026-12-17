@@ -84,7 +84,7 @@ The workshop validates a definition, checks uniqueness where that family’s con
 
 ### Timeline Desk (experimental)
 
-Timeline Desk at `#/quiet/timeline` has twelve original levels: place events in hourly slots from plain-language clues, including an uncertain witness clock. It uses a native grid with keyboard marks, undo, and hints that name the clue behind a certain cell. It is a separate lazy asset with its own local save; see [the state note](docs/state/2026-11-09-timeline-desk-lab.md).
+Timeline Desk at `#/quiet/timeline` has fifteen original levels: place events in hourly slots from plain-language clues, including an uncertain witness clock. It uses a native grid with keyboard marks, undo, and hints that name the clue behind a certain cell. It is a separate lazy asset with its own local save; see [the state note](docs/state/2026-11-09-timeline-desk-lab.md).
 
 ### Saves and offline
 
