@@ -63,6 +63,8 @@ function fixture() {
       },
       querySelector: () => ({ scrollIntoView: () => scrolls.push('editor'), focus() {} }),
     },
+    $: () => ({ scrollIntoView: () => scrolls.push('editor'), focus() {} }),
+    queryAll: () => [],
     settings: { reducedMotion: true },
   };
   const api = vm.runInNewContext(

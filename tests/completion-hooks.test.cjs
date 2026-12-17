@@ -92,7 +92,7 @@ async function complete({
     books: [],
     route: {},
     solved: (run) => !!run.completedAt,
-    nextFamilyPuzzle: () => null,
+    nextLabel: () => 'View family list',
     icon: () => '',
     esc: (text) => text,
     chapterReveal: () => '',
