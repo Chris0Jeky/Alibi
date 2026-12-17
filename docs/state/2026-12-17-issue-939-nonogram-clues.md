@@ -1,7 +1,8 @@
 # #939 Nonogram clue relationships and completed-line indication
 
 Refs #939. Worktree `wt-939-nonogram`, branch `codex/issue-939-nonogram-clues-20261217`,
-base `origin/main` `02bd42c7`. Uncommitted; driver reviews/commits.
+prepared from `origin/main` `02bd42c7` and refreshed onto `de33928e` (including #976, #978,
+#974, #979 and #972).
 
 ## Changed
 
@@ -58,21 +59,15 @@ at the top of the file is untouched), `src/app.css` `.nono-clue.met span` at lin
 
 ## Verified
 
-- `npm run build:web` passes. Budget measurements on base `02bd42c7` (ceilings unchanged;
-  the JS ceiling test asserts strictly `< 135,680`, so the maximum passing value is
-  135,679):
-  - Startup JS gzip: baseline 135,638 (41 strict bytes of headroom) → **135,648**
-    (**31 strict bytes of headroom**; +10 net vs baseline after all trims). First
-    feature-only pass was 135,832; the first trim round reached 135,665 (14 strict),
-    and this round’s additional trims (folded `clueMet` into `clueSuffixes`, reused
-    edge classes, zoomed-note and counter-label wording) reached 135,648, re-measured
-    after catalogue regeneration. Composing pending #976 (+11 bytes, per review)
-    would leave ~135,659, i.e. ~20 strict bytes before content-hash noise — tight but
-    no longer razor-thin. No ceiling was raised.
+- `npm run build:web` passes. Budget measurements on the refreshed tree including #976, #978,
+  #974 and #979 (ceilings unchanged; the JS ceiling test asserts strictly `< 135,680`, so the
+  maximum passing value is 135,679):
+  - Startup JS gzip: **135,661** (build `91a58f6a25b8`; **18 strict bytes of headroom**) vs the
+    135,644 refreshed baseline. `initialCodeAndContentGzipBytes` is 207,364 of 225,280. On the
+    earlier standalone base the feature+trim result was 135,648; no ceiling was raised.
   - Precached shell (`contentBytes.shellBytes`): **1,443,112**, below the
     `< 1.32 MiB + 60,160` (1,444,280.32) threshold.
-  - CSS asset gzip: 33,930, below the `< 34,464` threshold. Initial code+content gzip
-    207,352 of 225,280.
+  - CSS asset gzip: 33,930, below the `< 34,464` threshold.
 - `node --test tests/budget.test.cjs tests/nonogram-read-clues.test.cjs
   tests/print-sheet.test.cjs tests/asset-catalogue.test.cjs` — **37 pass** (includes the
   unchanged JS/shell ceilings, print-sheet contract, and catalogue receipts), rerun
@@ -114,8 +109,8 @@ at the top of the file is untouched), `src/app.css` `.nono-clue.met span` at lin
 - `aria-describedby` on every Nonogram cell may be verbose in real screen readers on
   15×15 boards (225 cells each describing two clue groups). Fallback if AT testing finds
   it harmful: keep the clue `role="group"` names + satisfied C-toast, drop the describedby.
-- Startup JS gzip strict headroom is 31 bytes standalone (~20 after #976’s +11, before
-  hash noise). Integration must re-measure on the composed tree; a further small trim
-  may still be needed there. No ceiling was raised here.
+- Startup JS gzip strict headroom is 18 bytes on the composed tree with #976/#978/#974
+  merged. Further #953 caption changes will need their own trim compensation; no ceiling
+  was raised here.
 - Board-legend copy was shortened in a few places for budget (listed above); wording
   review may prefer restoring any phrase, at the cost of the bytes above.
