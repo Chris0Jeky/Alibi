@@ -118,6 +118,19 @@ tests/eclipse-activity.test.cjs tests/eclipse-build.test.cjs tests/budget.test.c
   duplicate-restore sections were also run standalone first (all pass; race: old cells Sun
   on Constellation, initial Empty on Eclipse, flush resolves; duplicate restore: exactly
   one alert), then the full suite passed again.
+- Driver integration fix (2026-12-17, merged main `bad4a8ab`): the queued restore handler
+  initially rendered `Restoring backup…` only inside the queued microtask and cleared the
+  reviewed preview on failure, breaking the existing `tests/lab-backup-worker.test.mjs`
+  contract (synchronous restoring status, reviewed preview retained after a failed write).
+  The handler now renders the restoring state synchronously on click, keeps the preview on
+  failure so the player can retry or cancel, and clears the pending visual state if the
+  queued task is skipped by a route change or dispose. The batch's two-tab browser section
+  now expects Confirm restore to return after the failed restore. After
+  `npm run build:web` (startup JS 135,651 gzip) and `npm run build:android`,
+  `node --test tests/lab-backup-worker.test.mjs tests/eclipse-delivery.test.cjs
+  tests/budget.test.cjs` passed 25/25, and the full Eclipse/delivery/budget subset passed
+  65/65 before the final build. Full CI and the updated browser suite run on the pushed
+  head.
 - Prettier: `npx prettier --check` clean on the changed JS/MJS/CSS; `git diff --check` clean.
   Python test file passes `py_compile`. Working tree contains only the intended Eclipse
   files (`player.mjs`, `entry.mjs`, `style.css`, the two test files) plus this note; build
