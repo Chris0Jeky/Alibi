@@ -31,7 +31,7 @@ export function mount({ root, store, save }) {
   const focusId = () => root.getRootNode().activeElement?.id;
   function receiptMarkup() {
     if (receipt) return receipt.markup();
-    return `<section class="card case-receipt" aria-labelledby="case-receipt-title"><h2 id="case-receipt-title">Local playtest receipt</h2><p>Off until started. Counts stages, modes, hints, reveals and checks; marks prior help. No answers, citations, notes, saves, devices or timings. Memory only; nothing is sent. First use may download the module.</p><div class="actions">${button('Start local playtest receipt', 'receipt-start')}</div></section>`;
+    return `<section class="card case-receipt" aria-labelledby="case-receipt-title"><h2 id="case-receipt-title">Local playtest receipt</h2><p>Off until started. Counts stages, modes, hints, reveals and checks; flags prior help. No answers, citations, notes, saves, devices or timings. Memory only; nothing is sent. First use may download the module.</p><div class="actions">${button('Start local playtest receipt', 'receipt-start')}</div></section>`;
   }
   function status() {
     if (!current()) return;

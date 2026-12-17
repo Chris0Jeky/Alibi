@@ -330,10 +330,21 @@ def run():
                 cite = page.locator('[data-case-cite="0"][value="model"]')
                 cite.check()
                 expect(page.locator('[data-case-status]')).to_have_text('Draft saved.')
-                assert groups.first.get_attribute('aria-describedby') is None
+                for group in groups.all():
+                    assert group.get_attribute('aria-describedby') is None
                 cite.uncheck()
                 expect(page.locator('[data-case-status]')).to_have_text('Draft saved.')
                 assert set(read(page)['state']['caseStudy']['drafts'][0][0][1]) == set(wrong['drafts'][0][0][1])
+                # A wrong verdict uses the same stage-level association and keeps the draft.
+                page.locator('#case-verdict-0').select_option('contradicted')
+                expect(page.locator('#case-verdict-0')).to_be_enabled()
+                case_click(page, 'check')
+                expect(page.locator('[data-case-status]')).to_contain_text('draft is kept')
+                for group in groups.all():
+                    status_id = group.get_attribute('aria-describedby')
+                    assert status_id and 'draft is kept' in page.locator(f'#{status_id}').inner_text()
+                page.locator('#case-verdict-0').select_option('supported')
+                expect(page.locator('[data-case-status]')).to_have_text('Draft saved.')
                 case_click(page, 'hint')
                 case_click(page, 'reveal')
                 case_click(page, 'stage', SOURCE['steps'][0]['id'])
@@ -351,7 +362,7 @@ def run():
                 assert read(page)['state']['preferences']['story'] is False
                 case_click(page, 'story')
                 assert read(page)['state']['caseStudy'] == retained
-                record(width, 'complete wrong drafts, hint/reveal history and source choices survive story switches')
+                record(width, 'complete drafts after rejected checks, hint/reveal history and source choices survive story switches')
                 finish_playtest_receipt(page, requests)
                 record(width, 'receipt separates hint/reveal and reasoning counts, copies the exact edited preview, and leaves saves/network untouched')
 
