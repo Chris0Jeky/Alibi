@@ -148,6 +148,38 @@ with sync_playwright() as pw:
         if typ in ('sudoku','nonogram'):practise_check(typ,p,typ=='nonogram')
         else:dismiss()
         if typ in ['dossier','lightup','aquarium','network']:page.screenshot(path=str(shots/f'desktop-{typ}.png'),full_page=True)
+    # #937: crossed-out marks keep >= 4.5:1 text contrast on the cell background in every theme state.
+    p=[q for q in PUZZLES if q['type']=='nonogram'][1];open_p(p);dismiss()
+    action('brush','[data-value="0"]');cell(next(i for i,v in enumerate(p['solution']) if not v))
+    check(page.locator('.cell .cross').count()==1,'Nonogram cross renders through UI')
+    for label,theme,contrast in [('light',None,None),('night','night',None),('contrast',None,'true'),('night+contrast','night','true')]:
+        ratio=page.evaluate("""([theme,contrast])=>{
+            const root=document.documentElement;
+            if(theme) root.dataset.theme=theme; else delete root.dataset.theme;
+            if(contrast) root.dataset.contrast=contrast; else delete root.dataset.contrast;
+            const mark=document.querySelector('.cell .cross'),cell=mark.closest('.cell');
+            const rgb=s=>s.match(/[\\d.]+/g).slice(0,3).map(v=>{v=Number(v)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});
+            const lum=s=>rgb(s).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+            const ink=lum(getComputedStyle(mark).color),paper=lum(getComputedStyle(cell).backgroundColor);
+            return (Math.max(ink,paper)+.05)/(Math.min(ink,paper)+.05);
+        }""",[theme,contrast])
+        check(ratio>=4.5,f'Crossed-out cell contrast >= 4.5:1 in {label} ({ratio:.2f}:1)')
+    page.evaluate("()=>{delete document.documentElement.dataset.theme;delete document.documentElement.dataset.contrast}")
+    # #947: toggles expose true/false pressed states by role; momentary tools stay ordinary buttons.
+    p=[p for p in PUZZLES if p['type']=='sudoku'][1];open_p(p);dismiss()
+    notes=page.get_by_role('button',name='Cell notes: off',exact=True)
+    check(notes.get_attribute('aria-pressed')=='false' and page.get_by_role('button',name='Cell notes: off',exact=True,pressed=False).count()==1,'Cell notes starts explicitly unpressed by accessible role')
+    notes.focus();page.keyboard.press('Enter')
+    check(page.get_by_role('button',name='Cell notes: on',exact=True,pressed=True).count()==1,'Enter toggles Cell notes to pressed=true by accessible role')
+    page.get_by_role('button',name='Cell notes: on',exact=True).focus();page.keyboard.press('Space')
+    check(page.get_by_role('button',name='Cell notes: off',exact=True,pressed=False).count()==1,'Space toggles Cell notes back to pressed=false')
+    check(page.locator('.main-tools [aria-pressed]').count()==0 and page.locator('[data-action="hint"][aria-pressed]').count()==0,'Undo, Redo, Hint and Check remain ordinary buttons without aria-pressed')
+    b=[item for item in PUZZLES if item['type']=='binary'][1];open_p(b);dismiss()
+    check(page.get_by_role('button',name='Sun',exact=True,pressed=False).count()==1 and page.get_by_role('button',name='Moon',exact=True,pressed=False).count()==1 and page.get_by_role('button',name='Cycle',exact=True,pressed=True).count()==1,'Binary symbol brushes expose both pressed states by role')
+    page.get_by_role('button',name='Sun',exact=True).focus();page.keyboard.press('Space')
+    check(page.get_by_role('button',name='Sun',exact=True,pressed=True).count()==1 and page.get_by_role('button',name='Moon',exact=True,pressed=False).count()==1 and page.get_by_role('button',name='Cycle',exact=True,pressed=False).count()==1,'Space selects Sun and explicitly unpresses Moon and Cycle')
+    page.get_by_role('button',name='Moon',exact=True).focus();page.keyboard.press('Enter')
+    check(page.get_by_role('button',name='Moon',exact=True,pressed=True).count()==1 and page.get_by_role('button',name='Sun',exact=True,pressed=False).count()==1,'Enter returns the symbol brush to Moon')
     # In-progress pencil/erase/pause/hint and routing durability (same document, not reload).
     page.set_viewport_size({'width':1440,'height':1000})
     p=[p for p in PUZZLES if p['type']=='sudoku'][1];open_p(p);dismiss()
