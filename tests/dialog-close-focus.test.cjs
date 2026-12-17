@@ -47,7 +47,13 @@ function fixture({
     activeElement: { body, html, hiddenDialogControl, newer }[active],
     getElementById: () => (replacement ? replacementNode : null),
   };
-  const context = { document: doc, $: (s) => (s === '#dialog' ? dialog : main), opener, calls };
+  const context = {
+    document: doc,
+    byId: doc.getElementById,
+    $: (s) => (s === '#dialog' ? dialog : main),
+    opener,
+    calls,
+  };
   vm.createContext(context);
   vm.runInContext(
     `let stagedCabinet = 'pending', dialogOpener = opener;\n${source.slice(start, end)}\nglobalThis.inspect = () => ({stagedCabinet, dialogOpener});`,
