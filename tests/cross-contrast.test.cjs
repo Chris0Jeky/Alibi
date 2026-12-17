@@ -94,6 +94,22 @@ test('crossed-out cell marks use the muted token in every rendered form', () => 
     css,
     /@media \(forced-colors: active\) \{\s*\.board-scroll\.large-grid:not\(\.zoomed\) \.nono-cell \.cross \{\s*color:\s*CanvasText;\s*forced-color-adjust:\s*none;/,
   );
+  const club = fs.readFileSync(path.join(__dirname, '..', 'src', 'club.css'), 'utf8');
+  assert.doesNotMatch(
+    club,
+    /\.derived-mark\s+\.cross[^{}]*\{[^}]*color\s*:/,
+    'club.css does not override derived cross colour away from var(--muted)',
+  );
+  assert.match(
+    club,
+    /\.derived-mark:after\s*\{[^}]*background:/,
+    'derived marks keep the non-colour dot',
+  );
+  assert.match(
+    club,
+    /\.logic-cell\.derived-mark\s*\{[^}]*color:\s*#78a295 !important;/,
+    'logic-cell derived tint stays',
+  );
   const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.js'), 'utf8');
   assert.match(app, /content = v === 0 \? '<span class="cross">×<\/span>' : '';/);
   assert.match(app, /'crossed out'/);
