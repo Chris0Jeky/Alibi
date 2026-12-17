@@ -15,6 +15,9 @@
     deferred = globalThis.ALIBI_DEFERRED,
     books = globalThis.ALIBI_CASEBOOKS;
   const $ = (s) => document.querySelector(s),
+    queryAll = (s) => document.querySelectorAll(s),
+    byId = (s) => document.getElementById(s),
+    focusCell = (i) => byId('cell-' + i)?.focus({ preventScroll: true }),
     esc = (v) =>
       String(v ?? '').replace(
         /[&<>"']/g,
@@ -25,8 +28,8 @@
     `<button class="btn ${cls}" data-action="${action}" ${attrs}>${ic ? icon(ic) : ''}${label}</button>`;
   const round = (action, ic, label, attrs = '') =>
     `<button class="round" data-action="${action}" aria-label="${esc(label)}" title="${esc(label)}" ${attrs}>${icon(ic)}</button>`;
-  const tool = (label, action, ic = '', active = false, attrs = '') =>
-    `<button class="tool ${active ? 'active' : ''}" data-action="${action}" ${active ? 'aria-pressed="true"' : ''} ${attrs}>${ic ? icon(ic) : ''}${label}</button>`;
+  const tool = (label, action, ic = '', pressed = null, attrs = '') =>
+    `<button class="tool ${pressed ? 'active' : ''}" data-action="${action}" ${pressed === null ? '' : `aria-pressed="${!!pressed}"`} ${attrs}>${ic ? icon(ic) : ''}${label}</button>`;
   const store = await new AlibiStorage.Store().init();
   let settings = {
     theme: 'light',
@@ -419,7 +422,7 @@
       .catch((e) => toast('Preferences could not be saved: ' + e.message, true));
   }
   const staleDraft =
-    'Draft changed in another tab. Export draft keeps this version; full backup includes the saved draft. Reload to save.';
+    'Draft changed in another tab. Export draft keeps this copy; full backup has the saved draft. Reload to save.';
   channel?.addEventListener('message', async (e) => {
     if (e.data?.type === 'draft') {
       if (e.data.rev > draftRev && !draftStale) {
@@ -460,7 +463,12 @@
           records.set(r.key, r);
           revs.set(r.key, r.rev);
           acked.set(r.key, JSON.stringify(r));
-          if (!current) render();
+          if (!current || current.completedAt) {
+            render();
+            const dialogNext = $('#dialog[open] [data-action="next"]')?.lastChild;
+            if (dialogNext && current && !route.book && !current.rehearsal)
+              dialogNext.textContent = nextLabel();
+          }
         } catch {}
       }
     }
@@ -856,7 +864,7 @@
     return `<div class="setting-row"><label for="setting-${key}">${label}<small>${note}</small></label><input type="checkbox" id="setting-${key}" data-setting="${key}" ${settings[key] ? 'checked' : ''}></div>`;
   }
   function settingsPage() {
-    return `<div class="page-head"><div><div class="eyebrow">Make yourself comfortable</div><h1>Your space.</h1></div>${B('The workshop', 'navigate', 'workshop', 'secondary', 'data-page="workshop"')}</div><div class="settings-grid"><section class="panel"><h2>A comfortable desk.</h2><div class="setting-row"><label for="theme-select">Appearance<small>Choose paper, evening, or your device preference.</small></label><select id="theme-select"><option value="light" ${settings.theme === 'light' ? 'selected' : ''}>Paper</option><option value="night" ${settings.theme === 'night' ? 'selected' : ''}>Evening</option><option value="system" ${settings.theme === 'system' ? 'selected' : ''}>System</option></select></div>${toggle('contrast', 'Stronger contrast', 'Darker borders and more distinct text.')}${toggle('largeText', 'Larger clue text', 'More readable evidence and instructions.')}${toggle('reducedMotion', 'Reduce motion', 'Remove decorative transitions and animation.')}${toggle('timer', 'Show the timer', 'Optional. Time never affects a result.')}${toggle('sound', 'Soft interaction sounds', 'Synthesised locally. No audio downloads.')}${toggle('haptics', 'Light haptics', 'A small tap on supported devices.')}${AlibiClub.assistBar()}<p class="fine">Mint-dotted marks are derived, not saved as manual notes. Changing their premise removes them.</p></section><section class="panel"><h2>Beta and privacy choices.</h2><p>The Beta button reopens what the hosted site may collect.</p><div id="usage-sharing-slot"><p class="fine usage-fallback">While the Beta notice shows at the top of the page, choose there.</p></div>${B('What is collected', 'navigate', 'arrow', 'ghost small', 'data-page="privacy"')}</section><section class="panel"><h2>Cabinet, Club, Quiet Wing and castle.</h2><p>Export these four saves together; the manifest lists included sections and read failures. Restore each separately, with a recovery copy. Export challenge replays from each challenge. Eclipse Lab has its own backup and feedback export.</p><div class="row actions">${B('Export cabinet, Club, Wing & castle', 'export-all', 'download')}${B('Review combined backup', 'import-all', 'upload', 'secondary')}${B('Quiet Wing recovery', 'navigate', 'refresh', 'secondary', 'id="quiet-recovery" data-page="quiet" data-id="realm"')}</div><input id="all-backup-input" type="file" accept="application/json,.json" hidden></section><section class="panel"><h2>Games-room progress.</h2><div class="row actions">${B('Export Club save', 'club-export', 'download')}${B('Restore Club save', 'club-import', 'upload', 'secondary')}${B('Club recovery copy', 'club-recovery', 'refresh', 'secondary')}${B('Club journal', 'navigate', 'book', 'ghost', 'data-page="club"')}</div></section><section class="panel"><h2>Your progress is yours.</h2><p>Boards and notes stay on this device. Keep exported backups when moving devices.</p>${store.mode === 'local' ? `<p>${store.legacyRunEntries().length ? 'Existing Cabinet saves can be read and exported. ' : ''}Export any edit before reloading.</p>` : ''}<div class="data-list"><div><span>Save storage</span><strong>${store.mode === 'indexeddb' ? 'IndexedDB · device-local' : progressStorageLabel()}</strong></div><div><span>Saved puzzles</span><strong>${records.size}</strong></div><div><span>Favorite puzzles</span><strong>${prefs.favorites.length}</strong></div><div><span>Custom packs</span><strong>${packs.length - 1}</strong></div></div><div class="row actions">${B('Export backup', 'export', 'download')}${B('Restore backup', 'import-backup', 'upload', 'secondary')}</div><div class="row actions">${B('Protect local storage', 'persist', 'lock', 'ghost small')}${B('Recovery copy', 'recovery', 'refresh', 'ghost small')}</div><p class="fine" style="margin:16px 0 0">Clearing site data, switching profiles or website addresses, or losing the device can lose progress. Keep a backup elsewhere. Storage protection does not create a cloud backup.</p></section><section class="panel"><h2>Make it feel like an app.</h2><p>On Android, open the HTTPS site and choose Install from the browser menu.</p><div class="data-list"><div><span>Offline files</span><strong>${offlineReady ? 'Ready' : cfg.standalone ? 'Local preview only' : 'Preparing / not ready'}</strong></div><div><span>Display</span><strong>${matchMedia('(display-mode: standalone)').matches ? 'Installed app' : 'Browser tab'}</strong></div><div><span>Version</span><strong>${esc(cfg.version)} · ${esc(cfg.build.slice(0, 8))}</strong></div><div><span>Updates</span><strong>${waitingUpdate ? 'Ready to install' : 'None waiting'}</strong></div></div><div class="row actions">${B('Install Alibi', 'install', 'download')}${B('Check for updates', 'check-update', 'refresh', 'secondary')}</div><p class="fine" style="margin-top:16px">${cfg.standalone ? 'This file is a preview. Use the hosted site for installation, offline caching and updates.' : 'Wait for “Offline ready”, then try reopening in airplane mode. Your browser controls storage availability.'}</p></section><section class="panel"><h2>A cabinet that can grow.</h2><p>${starter.puzzles.length} starter puzzles, ${C.TYPES.length} families and ${books.length} casebooks, including two continuous investigations. Draft scenes, edit clues, verify solutions and share packs in the workshop.</p><div class="row actions">${B('Open the workshop', 'navigate', 'workshop', '', 'data-page="workshop"')}${B('Replay a lesson', 'choose-lesson', 'book', 'secondary')}</div><div class="divider"></div><h3>Something not behaving as expected?</h3><p style="font-size:11px;margin-top:9px">Export a report with the puzzle ID, version and board. Review it before sharing; nothing is sent automatically.</p><div class="row actions">${B('Create issue report', 'feedback-report', 'flag', 'ghost small')}${B('Privacy & credits', 'navigate', 'arrow', 'ghost small', 'data-page="privacy"')}</div></section></div>`;
+    return `<div class="page-head"><div><div class="eyebrow">Make yourself comfortable</div><h1>Your space.</h1></div>${B('The workshop', 'navigate', 'workshop', 'secondary', 'data-page="workshop"')}</div><div class="settings-grid"><section class="panel"><h2>A comfortable desk.</h2><div class="setting-row"><label for="theme-select">Appearance<small>Choose paper, evening, or your device preference.</small></label><select id="theme-select"><option value="light" ${settings.theme === 'light' ? 'selected' : ''}>Paper</option><option value="night" ${settings.theme === 'night' ? 'selected' : ''}>Evening</option><option value="system" ${settings.theme === 'system' ? 'selected' : ''}>System</option></select></div>${toggle('contrast', 'Stronger contrast', 'Darker borders and more distinct text.')}${toggle('largeText', 'Larger clue text', 'More readable evidence and instructions.')}${toggle('reducedMotion', 'Reduce motion', 'Remove decorative transitions and animation.')}${toggle('timer', 'Show the timer', 'Optional. Time never affects a result.')}${toggle('sound', 'Soft interaction sounds', 'Synthesised locally. No audio downloads.')}${toggle('haptics', 'Light haptics', 'A small tap on supported devices.')}${AlibiClub.assistBar()}<p class="fine">Mint-dotted marks are derived, not saved as manual notes. Changing their premise removes them.</p></section><section class="panel"><h2>Beta and privacy choices.</h2><p>The Beta button reopens what the hosted site may collect.</p><div id="usage-sharing-slot"><p class="fine usage-fallback">While the Beta notice shows at the top of the page, choose there.</p></div>${B('What is collected', 'navigate', 'arrow', 'ghost small', 'data-page="privacy"')}</section><section class="panel"><h2>Cabinet, Club, Quiet Wing and castle.</h2><p>Export these four saves together; the manifest lists included sections and read failures. Restore each separately, with a recovery copy. Export challenge replays from each challenge. Eclipse Lab and Timeline Desk have their own backups and feedback exports.</p><div class="row actions">${B('Export cabinet, Club, Wing & castle', 'export-all', 'download')}${B('Review combined backup', 'import-all', 'upload', 'secondary')}${B('Quiet Wing recovery', 'navigate', 'refresh', 'secondary', 'id="quiet-recovery" data-page="quiet" data-id="realm"')}</div><input id="all-backup-input" type="file" accept="application/json,.json" hidden></section><section class="panel"><h2>Games-room progress.</h2><div class="row actions">${B('Export Club save', 'club-export', 'download')}${B('Restore Club save', 'club-import', 'upload', 'secondary')}${B('Club recovery copy', 'club-recovery', 'refresh', 'secondary')}${B('Club journal', 'navigate', 'book', 'ghost', 'data-page="club"')}</div></section><section class="panel"><h2>Your progress is yours.</h2><p>Boards and notes stay on this device. Keep exported backups when moving devices.</p>${store.mode === 'local' ? `<p>${store.legacyRunEntries().length ? 'Existing Cabinet saves can be read and exported. ' : ''}Export any edit before reloading.</p>` : ''}<div class="data-list"><div><span>Save storage</span><strong>${store.mode === 'indexeddb' ? 'IndexedDB · device-local' : progressStorageLabel()}</strong></div><div><span>Saved puzzles</span><strong>${records.size}</strong></div><div><span>Favorite puzzles</span><strong>${prefs.favorites.length}</strong></div><div><span>Custom packs</span><strong>${packs.length - 1}</strong></div></div><div class="row actions">${B('Export backup', 'export', 'download')}${B('Restore backup', 'import-backup', 'upload', 'secondary')}</div><div class="row actions">${B('Protect local storage', 'persist', 'lock', 'ghost small')}${B('Recovery copy', 'recovery', 'refresh', 'ghost small')}</div><p class="fine" style="margin:16px 0 0">Clearing site data, switching profiles or website addresses, or losing the device can lose progress. Keep a backup elsewhere. Storage protection does not create a cloud backup.</p></section><section class="panel"><h2>Make it feel like an app.</h2><p>On Android, open the HTTPS site and choose Install from the browser menu.</p><div class="data-list"><div><span>Offline files</span><strong>${offlineReady ? 'Ready' : cfg.standalone ? 'Local preview only' : 'Preparing / not ready'}</strong></div><div><span>Display</span><strong>${matchMedia('(display-mode: standalone)').matches ? 'Installed app' : 'Browser tab'}</strong></div><div><span>Version</span><strong>${esc(cfg.version)} · ${esc(cfg.build.slice(0, 8))}</strong></div><div><span>Updates</span><strong>${waitingUpdate ? 'Ready to install' : 'None waiting'}</strong></div></div><div class="row actions">${B('Install Alibi', 'install', 'download')}${B('Check for updates', 'check-update', 'refresh', 'secondary')}</div><p class="fine" style="margin-top:16px">${cfg.standalone ? 'This file is a preview. Use the hosted site for installation, offline caching and updates.' : 'Wait for “Offline ready”, then try reopening in airplane mode. Your browser controls storage availability.'}</p></section><section class="panel"><h2>A cabinet that can grow.</h2><p>${starter.puzzles.length} starter puzzles, ${C.TYPES.length} families and ${books.length} casebooks, including two continuous investigations. Draft scenes, edit clues, verify solutions and share packs in the workshop.</p><div class="row actions">${B('Open the workshop', 'navigate', 'workshop', '', 'data-page="workshop"')}${B('Replay a lesson', 'choose-lesson', 'book', 'secondary')}</div><div class="divider"></div><h3>Something not behaving as expected?</h3><p style="font-size:11px;margin-top:9px">Export a report with the puzzle ID, version and board. Review it before sharing; nothing is sent automatically.</p><div class="row actions">${B('Create issue report', 'feedback-report', 'flag', 'ghost small')}${B('Privacy & credits', 'navigate', 'arrow', 'ghost small', 'data-page="privacy"')}</div></section></div>`;
   }
   // The copy is a precached chunk (#825); a failed load waits for Retry instead of looping on render.
   function privacyPage() {
@@ -887,6 +895,9 @@
   function peoplePalette(p, s) {
     return `<div class="people-palette" aria-label="Choose a person">${p.people.map((person) => `<button class="person-btn person-${person.color} ${selectedPerson === person.id ? 'active' : ''}" data-action="person" data-id="${person.id}" aria-pressed="${selectedPerson === person.id}" title="${esc(person.name)} · ${esc(person.role)}">${token(person, p)}<span class="person-name">${esc(person.name)}</span><small>${person.id === p.victim ? 'Victim' : s.placements[person.id] === undefined ? 'Not placed' : C.at(s.placements[person.id], p.size)}</small>${s.placements[person.id] !== undefined ? `<span class="placed">${icon('check')}</span>` : ''}</button>`).join('')}</div>`;
   }
+  function columnLetter(i) {
+    return String.fromCharCode(65 + i);
+  }
   function boardCell(p, s, i, errors, analysis) {
     const n = p.size,
       r = Math.floor(i / n),
@@ -902,7 +913,7 @@
     if (r === n - 1) cls += ' bottom-edge';
     if (c === n - 1) cls += ' right-edge';
     if (errors.has(i)) cls += ' error';
-    let label = `Row ${r + 1}, column ${String.fromCharCode(65 + c)}`;
+    let label = `Row ${r + 1}, column ${columnLetter(c)}`;
     if (t === 'scene') {
       const room = p.rooms[i],
         person = p.people.find((w) => s.placements[w.id] === i),
@@ -916,17 +927,15 @@
         crossed = s.crosses?.includes(i);
       cls += ' scene-cell';
       style = `background:var(--room-${room});`;
-      if (c === 0 || p.rooms[i - 1] !== room) style += 'border-left:2px solid var(--board-border);';
-      if (r === 0 || p.rooms[i - n] !== room) style += 'border-top:2px solid var(--board-border);';
-      if (c === n - 1 || p.rooms[i + 1] !== room)
-        style += 'border-right:2px solid var(--board-border);';
-      if (r === n - 1 || p.rooms[i + n] !== room)
-        style += 'border-bottom:2px solid var(--board-border);';
+      if (c === 0 || p.rooms[i - 1] !== room) cls += ' left-edge';
+      if (r === 0 || p.rooms[i - n] !== room) cls += ' top-edge';
+      if (c === n - 1 || p.rooms[i + 1] !== room) cls += ' right-edge';
+      if (r === n - 1 || p.rooms[i + n] !== room) cls += ' bottom-edge';
       if (person?.id === selectedPerson) cls += ' selected';
       label += `, ${p.roomNames[room]}, ${obj ? 'blocked by ' + obj.name : person ? person.name : ex ? 'excluded for selected person' : 'empty'}`;
-      content = `<span class="room-code">${String.fromCharCode(65 + room)}</span>${obj ? icon(obj.kind, 'furniture') : person ? token(person, p) : ex ? '<span class="excluded">×</span>' : ''}`;
+      content = `<span class="room-code">${columnLetter(room)}</span>${obj ? icon(obj.kind, 'furniture') : person ? token(person, p) : ex ? '<span class="excluded">×</span>' : ''}`;
       if (!obj && !person) {
-        content = `<span class="room-code">${String.fromCharCode(65 + room)}</span>${crossed ? '<span class="excluded">×</span>' : ''}<span class="scene-candidates">${candidates.map((person) => `<span>${esc(person.name[0])}</span>`).join('')}${exclusions.map((person) => `<span>${esc(person.name[0])}×</span>`).join('')}</span>`;
+        content = `<span class="room-code">${columnLetter(room)}</span>${crossed ? '<span class="excluded">×</span>' : ''}<span class="scene-candidates">${candidates.map((person) => `<span>${esc(person.name[0])}</span>`).join('')}${exclusions.map((person) => `<span>${esc(person.name[0])}×</span>`).join('')}</span>`;
       }
       if (crossed) label += ', board cross';
       if (candidates.length)
@@ -945,8 +954,8 @@
         if (val && val === s.cells[selectedCell] && i !== selectedCell) cls += ' same-value';
       }
       if (t === 'sudoku') {
-        if ((c + 1) % p.boxCols === 0) style += 'border-right:2px solid var(--board-border);';
-        if ((r + 1) % p.boxRows === 0) style += 'border-bottom:2px solid var(--board-border);';
+        if ((c + 1) % p.boxCols === 0) cls += ' right-edge';
+        if ((r + 1) % p.boxRows === 0) cls += ' bottom-edge';
       }
       if (t === 'trail') {
         cls += ' trail-cell';
@@ -987,8 +996,9 @@
       cls += ` nono-cell paint-cell ${v === 1 ? 'filled' : ''}`;
       content = v === 0 ? '<span class="cross">×</span>' : '';
       label += `, ${v === 1 ? 'filled' : v === 0 ? 'crossed out' : 'unknown'}`;
-      if ((c + 1) % 5 === 0) style += 'border-right:2px solid var(--board-border);';
-      if ((r + 1) % 5 === 0) style += 'border-bottom:2px solid var(--board-border);';
+      extra += ` aria-describedby="nono-r-${r + 1} nono-c-${columnLetter(c)}"`;
+      if ((c + 1) % 5 === 0) cls += ' right-edge';
+      if ((r + 1) % 5 === 0) cls += ' bottom-edge';
     } else if (t === 'lightup') {
       const w = p.walls[i],
         lit = analysis.has(i);
@@ -1026,14 +1036,12 @@
         iswet = wet[i];
       cls += ' water-cell' + (iswet ? ' wet' : '');
       if (iswet && (r === 0 || p.tanks[i - n] !== tank || !wet[i - n])) cls += ' waterline';
-      if (c === 0 || p.tanks[i - 1] !== tank) style += 'border-left:2px solid var(--board-border);';
-      if (r === 0 || p.tanks[i - n] !== tank) style += 'border-top:2px solid var(--board-border);';
-      if (c === n - 1 || p.tanks[i + 1] !== tank)
-        style += 'border-right:2px solid var(--board-border);';
-      if (r === n - 1 || p.tanks[i + n] !== tank)
-        style += 'border-bottom:2px solid var(--board-border);';
-      content = `<span class="tank-code">${String.fromCharCode(65 + tank)}</span>${iswet && i % 3 === 0 ? '<i class="bubble"></i>' : ''}`;
-      label += `, tank ${String.fromCharCode(65 + tank)}, ${iswet ? 'water' : 'dry'}`;
+      if (c === 0 || p.tanks[i - 1] !== tank) cls += ' left-edge';
+      if (r === 0 || p.tanks[i - n] !== tank) cls += ' top-edge';
+      if (c === n - 1 || p.tanks[i + 1] !== tank) cls += ' right-edge';
+      if (r === n - 1 || p.tanks[i + n] !== tank) cls += ' bottom-edge';
+      content = `<span class="tank-code">${columnLetter(tank)}</span>${iswet && i % 3 === 0 ? '<i class="bubble"></i>' : ''}`;
+      label += `, tank ${columnLetter(tank)}, ${iswet ? 'water' : 'dry'}`;
     } else if (t === 'network') {
       const info = analysis,
         mask = info.masks[i],
@@ -1088,10 +1096,12 @@
       rows = '',
       cw = 28,
       ch = 23,
-      counts = null;
+      counts = null,
+      metLines = null;
     if (p.type === 'nonogram') {
       cw = Math.max(34, Math.max(...p.rowClues.map((c) => c.length)) * 13 + 10);
       ch = Math.max(35, Math.max(...p.colClues.map((c) => c.length)) * 16 + 7);
+      metLines = clueSuffixes(p, s);
     }
     if (['tents', 'aquarium'].includes(p.type))
       counts = X.lineCounts(p, p.type === 'aquarium' ? analysis : s.cells);
@@ -1100,16 +1110,16 @@
       range(n)
         .map((c) =>
           p.type === 'nonogram'
-            ? `<div class="nono-clue col ${C.equal(C.runs(range(n).map((r) => s.cells[r * n + c])), p.colClues[c]) ? 'met' : ''}" aria-label="Column ${String.fromCharCode(65 + c)} clues ${p.colClues[c].join(', ')}">${p.colClues[c].map((v) => `<span>${v}</span>`).join('')}</div>`
+            ? `<div class="nono-clue col ${metLines[1][c] ? 'met' : ''}" role="group" id="nono-c-${columnLetter(c)}" aria-label="Column ${columnLetter(c)} clues ${p.colClues[c].join(', ')}${metLines[1][c]}">${p.colClues[c].map((v) => `<span aria-hidden=true>${v}</span>`).join('')}</div>`
             : counts
-              ? `<div class="axis target ${counts.cols[c] === p.colTargets[c] ? 'met' : counts.cols[c] > p.colTargets[c] ? 'over' : ''}" data-clue-axis="1" data-clue-line="${c}" aria-label="Column ${String.fromCharCode(65 + c)}: ${counts.cols[c]} of ${p.colTargets[c]}">${p.colTargets[c]}</div>`
-              : `<div class="axis">${String.fromCharCode(65 + c)}</div>`,
+              ? `<div class="axis target ${counts.cols[c] === p.colTargets[c] ? 'met' : counts.cols[c] > p.colTargets[c] ? 'over' : ''}" data-clue-axis="1" data-clue-line="${c}" aria-label="Column ${columnLetter(c)}: ${counts.cols[c]} of ${p.colTargets[c]}">${p.colTargets[c]}</div>`
+              : `<div class="axis">${columnLetter(c)}</div>`,
         )
         .join('');
     for (let r = 0; r < n; r++) {
       rows +=
         p.type === 'nonogram'
-          ? `<div class="nono-clue ${C.equal(C.runs(s.cells.slice(r * n, (r + 1) * n)), p.rowClues[r]) ? 'met' : ''}" aria-label="Row ${r + 1} clues ${p.rowClues[r].join(', ')}">${p.rowClues[r].map((v) => `<span>${v}</span>`).join('')}</div>`
+          ? `<div class="nono-clue ${metLines[0][r] ? 'met' : ''}" role="group" id="nono-r-${r + 1}" aria-label="Row ${r + 1} clues ${p.rowClues[r].join(', ')}${metLines[0][r]}">${p.rowClues[r].map((v) => `<span aria-hidden=true>${v}</span>`).join('')}</div>`
           : counts
             ? `<div class="axis target ${counts.rows[r] === p.rowTargets[r] ? 'met' : counts.rows[r] > p.rowTargets[r] ? 'over' : ''}" data-clue-axis="0" data-clue-line="${r}" aria-label="Row ${r + 1}: ${counts.rows[r]} of ${p.rowTargets[r]}">${p.rowTargets[r]}</div>`
             : `<div class="axis">${r + 1}</div>`;
@@ -1119,26 +1129,26 @@
       n > 9 && zoomed
         ? `<div class="toolrow" aria-label="Pan large board">${B('Left', 'board-pan', '', 'secondary small', 'data-value="-1" aria-label="Move view left"')}${B('Right', 'board-pan', '', 'secondary small', 'data-value="1" aria-label="Move view right"')}${B('Up', 'board-pan', '', 'secondary small', 'data-value="-1" data-axis="y" aria-label="Move view up"')}${B('Down', 'board-pan', '', 'secondary small', 'data-value="1" data-axis="y" aria-label="Move view down"')}</div>`
         : '';
-    return `${pan}<div class="board-scroll ${n > 9 ? 'large-grid' : ''} ${zoomed ? 'zoomed' : ''}" data-scroll-key="board"><div class="grid-shell ${p.type === 'scene' ? 'scene-shell' : p.type === 'nonogram' ? 'nono-shell' : ''}" style="--n:${n};--clue-width:${cw}px;--clue-height:${ch}px" role="group" aria-label="${esc(M[p.type].title)} puzzle board">${heads}${rows}</div></div>${zoomed ? '<p class="control-note">Larger squares. Pan from the clue margins or use the view buttons.</p>' : ''}${boardLegend(p, s, analysis)}`;
+    return `${pan}<div class="board-scroll ${n > 9 ? 'large-grid' : ''} ${zoomed ? 'zoomed' : ''}" data-scroll-key="board"><div class="grid-shell ${p.type === 'scene' ? 'scene-shell' : p.type === 'nonogram' ? 'nono-shell' : ''}" style="--n:${n};--clue-width:${cw}px;--clue-height:${ch}px" role="group" aria-label="${esc(M[p.type].title)} puzzle board">${heads}${rows}</div></div>${zoomed ? '<p class="control-note">Larger squares. Pan from margins or buttons.</p>' : ''}${boardLegend(p, s, analysis)}`;
   }
   function boardLegend(p, s, analysis) {
     if (p.type === 'scene')
-      return `<div class="room-legend">${p.roomNames.map((name, i) => `<span class="room-label"><i style="background:var(--room-${i})">${String.fromCharCode(65 + i)}</i>${esc(name)}</span>`).join('')}</div><div class="counter-line"><span><strong>${Object.keys(s.placements).length} / ${p.size}</strong> people placed</span><span>One person per row and column</span></div>`;
+      return `<div class="room-legend">${p.roomNames.map((name, i) => `<span class="room-label"><i style="background:var(--room-${i})">${columnLetter(i)}</i>${esc(name)}</span>`).join('')}</div><div class="counter-line"><span><strong>${Object.keys(s.placements).length} / ${p.size}</strong> placed</span><span>One per row/column</span></div>`;
     if (p.type === 'network') {
       const info = analysis;
-      return `<div class="counter-line"><span><strong>${info.connected.size} / ${p.size ** 2}</strong> tiles connected</span><span><strong>${info.open.length}</strong> tiles with open ends</span></div>`;
+      return `<div class="counter-line"><span><strong>${info.connected.size} / ${p.size ** 2}</strong> connected</span><span><strong>${info.open.length}</strong> open ends</span></div>`;
     }
     if (p.type === 'lightup')
-      return `<div class="counter-line"><span><strong>${analysis.size} / ${p.walls.filter((w) => w === -2).length}</strong> floor squares lit</span><span>Crossed beams are allowed</span></div>`;
+      return `<div class="counter-line"><span><strong>${analysis.size} / ${p.walls.filter((w) => w === -2).length}</strong> lit</span><span>Beams may cross</span></div>`;
     if (p.type === 'aquarium')
-      return '<div class="board-legend">Letters identify tanks · Edge numbers count water squares</div>';
+      return '<div class="board-legend">Letters are tanks · Edge numbers = water</div>';
     if (p.type === 'tents')
-      return `<div class="counter-line"><span><strong>${s.cells.filter((v) => v === 1).length} / ${p.trees.length}</strong> tents placed</span><span>No touching, even diagonally</span></div>`;
+      return `<div class="counter-line"><span><strong>${s.cells.filter((v) => v === 1).length} / ${p.trees.length}</strong> placed</span><span>No touching, even diagonally</span></div>`;
     if (p.type === 'nonogram')
-      return '<div class="board-legend"><span class="row"><i class="tiny-square"></i> Filled</span><span>× Definitely empty</span><span>Blank = undecided</span></div>';
+      return '<div class="board-legend"><span class="row"><i class="tiny-square"></i> Filled</span><span>× Empty</span><span>Blank = undecided</span></div>';
     if (p.type === 'trail')
-      return `<div class="counter-line"><span><strong>${s.cells.filter((v) => v > 0).length} / ${p.size ** 2}</strong> numbers placed</span><span>Every consecutive pair shares an edge</span></div>`;
-    return `<div class="board-legend"><span class="row"><i class="tiny-square fixed"></i> Printed clue</span><span class="row"><i class="tiny-square"></i> Your entry</span><span>${p.type === 'futoshiki' ? 'Pointed end = smaller number' : p.type === 'binary' ? 'Sun → moon → blank' : 'Pencil mode for possibilities'}</span></div>`;
+      return `<div class="counter-line"><span><strong>${s.cells.filter((v) => v > 0).length} / ${p.size ** 2}</strong> placed</span><span>Consecutive pairs share an edge</span></div>`;
+    return `<div class="board-legend"><span class="row"><i class="tiny-square fixed"></i> Printed clue</span><span class="row"><i class="tiny-square"></i> Your entry</span><span>${p.type === 'futoshiki' ? 'Pointed end = smaller' : p.type === 'binary' ? 'Sun → moon → blank' : 'Pencil mode'}</span></div>`;
   }
   function bridgesBoard(p, s) {
     const g = C.bridges.graph(p),
@@ -1190,18 +1200,32 @@
   function witnessBoard(p, s) {
     return `<div class="witness-rule"><strong>Exactly ${p.trueCount} ${p.trueCount === 1 ? 'statement is' : 'statements are'} true.</strong><span>The other ${p.statements.length - p.trueCount} ${p.statements.length - p.trueCount === 1 ? 'is' : 'are'} false. One person ${esc(X.witnessAction(p))}.</span></div><div class="statement-list">${p.statements.map((cl, i) => `<div class="statement"><div><div class="speaker">Account ${i + 1} · ${esc(cl.speaker)}</div><p>“${esc(X.witnessText(p, cl))}”</p></div><button id="mark-${i}" class="truth-mark ${s.marks[i] === 1 ? 'true' : s.marks[i] === 0 ? 'false' : ''}" data-action="mark" data-cell="${i}" aria-label="Mark account ${i + 1}, currently ${s.marks[i] === 1 ? 'true' : s.marks[i] === 0 ? 'false' : 'unknown'}" title="Cycle true, false, unknown">${s.marks[i] === 1 ? 'T' : s.marks[i] === 0 ? 'F' : '?'}</button></div>`).join('')}</div><p class="control-note">Tap ? → T → F to keep notes. Your marks are hypotheses, not verdicts.<span class="kb"> The left and right arrows move between accounts.</span></p>`;
   }
+  function clueSuffixes(p, s) {
+    const n = p.size,
+      met = (line, clue) => (C.equal(C.runs(line), clue) ? ' (satisfied)' : '');
+    return [
+      p.rowClues.map((clue, r) => met(s.cells.slice(r * n, (r + 1) * n), clue)),
+      p.colClues.map((clue, c) =>
+        met(
+          range(n).map((r) => s.cells[r * n + c]),
+          clue,
+        ),
+      ),
+    ];
+  }
   function readClues(p) {
     const r = Math.floor(selectedCell / p.size),
-      c = selectedCell % p.size;
+      c = selectedCell % p.size,
+      met = clueSuffixes(p, current.state);
     toast(
-      `Row ${r + 1} clue: ${p.rowClues[r].join(' ')}. Column ${String.fromCharCode(65 + c)} clue: ${p.colClues[c].join(' ')}.`,
+      `Row ${r + 1} clue: ${p.rowClues[r].join(' ')}${met[0][r]}. Column ${columnLetter(c)} clue: ${p.colClues[c].join(' ')}${met[1][c]}.`,
     );
   }
   function controls(p, s) {
     const t = p.type;
     let content = '';
     if (t === 'bridges')
-      return `<div class="toolrow">${tool('Clear selection', 'erase', 'close', false, bridgeAnchor === null ? 'disabled' : '')}</div><p class="control-note">Repeat a pair: one bridge → two → none.<span class="kb"> Arrow keys move between islands; Enter selects. Delete cancels the selection.</span></p>`;
+      return `<div class="toolrow">${tool('Clear selection', 'erase', 'close', null, bridgeAnchor === null ? 'disabled' : '')}</div><p class="control-note">Repeat a pair: one bridge → two → none.<span class="kb"> Arrow keys move between islands; Enter selects. Delete cancels the selection.</span></p>`;
     if (t === 'sudoku' || t === 'futoshiki') {
       content = `<div class="numberpad" style="--keys:${p.size > 6 ? 5 : p.size}">${range(p.size)
         .map((i) => {
@@ -1255,7 +1279,7 @@
         )}</div><div class="toolrow">${tool(brush === -1 ? 'Erasing' : 'Next: ' + trailValue, 'trail-mode', brush === -1 ? 'erase' : 'trail', brush !== -1)}${tool('Erase', 'brush', 'erase', brush === -1, 'data-value="-1"')}</div><p class="control-note">Choose a number and square; the next unused number is selected automatically.</p>`;
     if (t === 'nonogram') {
       const tidy = AlibiClub.assistance() === 'tidy';
-      content += `<div class="toolrow">${tool('Read clues', 'read-clues', '', false, 'aria-keyshortcuts="C"')}${tool('Auto-cross completed lines: ' + (tidy ? 'on' : 'off'), 'club-assist', 'check', tidy, `data-value="${tidy ? 'off' : 'tidy'}"`)}</div><p class="control-note">Follows Tidy mode: completed rows and columns are crossed when their runs match clues. Edit squares to clear automatic marks; manual crosses stay.</p>`;
+      content += `<div class="toolrow">${tool('Read clues', 'read-clues', '', null, 'aria-keyshortcuts="C"')}${tool('Auto-cross completed lines: ' + (tidy ? 'on' : 'off'), 'club-assist', 'check', tidy, `data-value="${tidy ? 'off' : 'tidy'}"`)}</div><p class="control-note">Follows Tidy mode: completed rows and columns are crossed when their runs match clues. Edit squares to clear automatic marks; manual crosses stay.</p>`;
     }
     return `<div class="controls">${content}</div>`;
   }
@@ -1361,7 +1385,7 @@
               ? 'Tap an editable number to erase it.'
               : `Place <strong>${trailValue}</strong> in a square. The next unused number follows automatically.`
             : esc(m.gesture);
-    return `${practiceReturnBanner(p)}<div class="play-head"><button id="play-back" class="round back-btn" data-action="back-to-collection" aria-label="${current.rehearsal ? 'Back to the editor' : route.book ? 'Back to casebook' : 'Back to collection'}">${icon('back')}</button><div class="play-title"><div class="eyebrow">${esc(m.title)} ${route.book ? '· Casebook chapter' : ''}</div><h1>${esc(p.title)}</h1><div class="row">${difficulty(p.difficulty)}<span>${p.type === 'witness' ? p.statements.length + ' accounts' : p.size + ' × ' + p.size}</span>${settings.timer ? `<span id="timer">${time(sessionSeconds)}</span>` : ''}${current.rehearsal ? '<span class="save-state">Rehearsal · not saved</span>' : saveLabel()}<span class="print-only">${esc(p.id)} · revision ${p.revision}</span></div></div>${round('lesson', 'book', 'How to play', `id="play-help" data-type="${p.type}"`)}</div><div class="player-grid"><div class="board-column"><section class="board-card">${paused ? '<div inert>' : ''}<div class="board-heading"><div class="eyebrow">${current.completedAt ? 'Nicely solved' : p.type === 'scene' ? 'Reconstruct the scene' : p.type === 'dossier' ? 'Connect the evidence' : p.type === 'witness' ? 'Compare the accounts' : 'Your puzzle board'}</div><div class="row" style="gap:5px">${!['dossier', 'witness'].includes(p.type) ? round('zoom', 'zoom', zoomed ? 'Use normal board size' : 'Enlarge board', `id="play-zoom" aria-pressed="${zoomed}"`) : ''}${round('pause', 'pause', 'Pause and hide the board', 'id="play-pause"')}</div></div>${current.completedAt ? `<div class="board-instruction">${icon('check')}<span><strong>${p.type === 'scene' || p.type === 'dossier' || p.type === 'witness' ? 'Case closed.' : 'Puzzle solved.'}</strong> Revisit your work or choose an option below.</span></div>` : `<div class="board-instruction">${icon(m.icon)}<span>${placement}</span></div>`}${p.type === 'scene' ? peoplePalette(p, s) : ''}<div class="board-wrap">${board(p, s)}</div>${current.completedAt ? '' : controls(p, s)}<div class="main-tools">${tool('Undo', 'undo', 'undo', false, current.undo.length ? '' : 'disabled')}${tool('Redo', 'redo', 'redo', false, current.redo.length ? '' : 'disabled')}${tool('Hint', 'hint', 'lightup')}${tool('Check', 'check', 'check')}</div>${feedback ? `<div class="feedback ${bad ? 'error' : ''}" role="status">${esc(feedback)}</div>` : ''}${paused ? `</div><div class="paused-cover">${icon('pause')}<h2>Take your time.</h2><p>${temporaryProgress() ? 'Your place is kept in this tab.' : 'Your place is saved on this device.'} There is no rush.</p>${B('Return to the puzzle', 'pause', 'play')}</div>` : ''}</section>${current.completedAt ? `<div class="play-end"><h2>${route.book ? 'Another piece of the story.' : 'That satisfying “aha”.'}</h2><p>${current.rehearsal ? 'Rehearsal complete. Nothing was saved.' : current.hints ? `${current.hints} reveal${current.hints === 1 ? '' : 's'} used. Curiosity counts more than perfection.` : temporaryProgress() ? 'Solved without a reveal. Export a backup to keep this session.' : 'Solved without a reveal. Your progress is saved on this device.'}</p>${B(current.rehearsal ? 'Back to the editor' : route.book ? 'Continue the casebook' : nextFamilyPuzzle() ? `Another ${m.title.toLowerCase().replace(/^([^&]*)s$/, '$1')} puzzle` : 'View family list', 'next', 'arrow')}${B('Review the record', 'review-record', 'book', 'secondary')}${B('Back to collection', 'back-to-collection', '', 'ghost')}</div>` : ''}<div class="play-secondary">${B('Restart puzzle', 'restart', 'refresh', 'ghost small')}${globalThis.AlibiCuration.get(p) ? B('Curator notes', 'curation-notes', 'book', 'ghost small') : ''}${B('How to play', 'lesson', 'book', 'ghost small', `data-type="${p.type}"`)}</div>${accusation(p, s)}</div><aside class="evidence-column"><details class="play-context" data-disclosure-key="play-context"><summary id="play-context-summary">Story, room &amp; assistance</summary>${chapterAtmosphere(p)}${AlibiClub.assistBar()}${globalThis.AlibiTheatre.bar()}</details>${evidence(p, s)}<div class="info-note">${icon('device')}<span>${current.rehearsal ? 'A rehearsal keeps nothing; your draft stays in the editor.' : store.mode === 'local' ? 'Existing saves are read-only. Export any edit before reloading.' : store.mode === 'session' ? 'This browser is keeping progress only in this tab. Export a backup before closing it.' : 'Progress saves as you play. No lives, no penalties, and no need to finish in one sitting.'}</span></div></aside></div>`;
+    return `${practiceReturnBanner(p)}<div class="play-head"><button id="play-back" class="round back-btn" data-action="back-to-collection" aria-label="${current.rehearsal ? 'Back to the editor' : route.book ? 'Back to casebook' : 'Back to collection'}">${icon('back')}</button><div class="play-title"><div class="eyebrow">${esc(m.title)} ${route.book ? '· Casebook chapter' : ''}</div><h1>${esc(p.title)}</h1><div class="row">${difficulty(p.difficulty)}<span>${p.type === 'witness' ? p.statements.length + ' accounts' : p.size + ' × ' + p.size}</span>${settings.timer ? `<span id="timer">${time(sessionSeconds)}</span>` : ''}${current.rehearsal ? '<span class="save-state">Rehearsal · not saved</span>' : saveLabel()}<span class="print-only">${esc(p.id)} · revision ${p.revision}</span></div></div>${round('lesson', 'book', 'How to play', `id="play-help" data-type="${p.type}"`)}</div><div class="player-grid"><div class="board-column"><section class="board-card">${paused ? '<div inert>' : ''}<div class="board-heading"><div class="eyebrow">${current.completedAt ? 'Nicely solved' : p.type === 'scene' ? 'Reconstruct the scene' : p.type === 'dossier' ? 'Connect the evidence' : p.type === 'witness' ? 'Compare the accounts' : 'Your puzzle board'}</div><div class="row" style="gap:5px">${!['dossier', 'witness'].includes(p.type) ? round('zoom', 'zoom', zoomed ? 'Use normal board size' : 'Enlarge board', `id="play-zoom" aria-pressed="${zoomed}"`) : ''}${round('pause', 'pause', 'Pause and hide the board', 'id="play-pause"')}</div></div>${current.completedAt ? `<div class="board-instruction">${icon('check')}<span><strong>${p.type === 'scene' || p.type === 'dossier' || p.type === 'witness' ? 'Case closed.' : 'Puzzle solved.'}</strong> Revisit your work or choose an option below.</span></div>` : `<div class="board-instruction">${icon(m.icon)}<span>${placement}</span></div>`}${p.type === 'scene' ? peoplePalette(p, s) : ''}<div class="board-wrap">${board(p, s)}</div>${current.completedAt ? '' : controls(p, s)}<div class="main-tools">${tool('Undo', 'undo', 'undo', null, current.undo.length ? '' : 'disabled')}${tool('Redo', 'redo', 'redo', null, current.redo.length ? '' : 'disabled')}${tool('Hint', 'hint', 'lightup')}${tool('Check', 'check', 'check')}</div>${feedback ? `<div class="feedback ${bad ? 'error' : ''}" role="status">${esc(feedback)}</div>` : ''}${paused ? `</div><div class="paused-cover">${icon('pause')}<h2>Take your time.</h2><p>${temporaryProgress() ? 'Your place is kept in this tab.' : 'Your place is saved on this device.'} There is no rush.</p>${B('Return to the puzzle', 'pause', 'play')}</div>` : ''}</section>${current.completedAt ? `<div class="play-end"><h2>${route.book ? 'Another piece of the story.' : 'That satisfying “aha”.'}</h2><p>${current.rehearsal ? 'Rehearsal complete. Nothing was saved.' : current.hints ? `${current.hints} reveal${current.hints === 1 ? '' : 's'} used. Curiosity counts more than perfection.` : temporaryProgress() ? 'Solved without a reveal. Export a backup to keep this session.' : 'Solved without a reveal. Progress is saved.'}</p>${B(current.rehearsal ? 'Back to the editor' : route.book ? 'Continue the casebook' : nextLabel(m.title), 'next', 'arrow')}${B('Review the record', 'review-record', 'book', 'secondary')}${B('Back to collection', 'back-to-collection', '', 'ghost')}</div>` : ''}<div class="play-secondary">${B('Restart puzzle', 'restart', 'refresh', 'ghost small')}${globalThis.AlibiCuration.get(p) ? B('Curator notes', 'curation-notes', 'book', 'ghost small') : ''}${B('How to play', 'lesson', 'book', 'ghost small', `data-type="${p.type}"`)}</div>${accusation(p, s)}</div><aside class="evidence-column"><details class="play-context" data-disclosure-key="play-context"><summary id="play-context-summary">Story, room &amp; assistance</summary>${chapterAtmosphere(p)}${AlibiClub.assistBar()}${globalThis.AlibiTheatre.bar()}</details>${evidence(p, s)}<div class="info-note">${icon('device')}<span>${current.rehearsal ? 'A rehearsal keeps nothing; your draft stays in the editor.' : store.mode === 'local' ? 'Existing saves are read-only. Export any edit before reloading.' : store.mode === 'session' ? 'This browser is keeping progress only in this tab. Export a backup before closing it.' : 'Progress saves as you play. No lives, no penalties, and no need to finish in one sitting.'}</span></div></aside></div>`;
   }
   function workshopPage() {
     return `<div class="page-head"><div><div class="eyebrow">Made to make room for more</div><h1>The workshop.</h1><p>Create scenes or import collections. Export custom content to share it. Try the experiments: <a href="#/quiet/eclipse">Eclipse Lab</a> · <a href="#/quiet/timeline">Timeline Desk</a></p></div></div><div class="chips workshop-tabs">${[
@@ -1395,7 +1419,7 @@
         ? p.roomNames
             .map(
               (name, i) =>
-                `<button class="chip ${draftPaint === i ? 'active' : ''}" data-action="draft-paint" data-value="${i}">${String.fromCharCode(65 + i)} · ${esc(name)}</button>`,
+                `<button class="chip ${draftPaint === i ? 'active' : ''}" data-action="draft-paint" data-value="${i}">${columnLetter(i)} · ${esc(name)}</button>`,
             )
             .join('')
         : `<select id="draft-object" aria-label="Furniture">${[
@@ -1418,11 +1442,11 @@
             draftShowSolution && (draftVerified || !blankSolution(p))
               ? p.people.find((x) => p.solution[x.id] === i)
               : null;
-        return `<button class="draft-cell" data-action="draft-cell" data-cell="${i}" aria-label="Edit row ${Math.floor(i / 5) + 1}, column ${String.fromCharCode(65 + (i % 5))}, room ${esc(p.roomNames[p.rooms[i]])}" style="background:var(--room-${p.rooms[i]})"><span class="draft-room">${String.fromCharCode(65 + p.rooms[i])}</span>${who ? token(who, p) : o ? icon(o.kind) : ''}</button>`;
+        return `<button class="draft-cell" data-action="draft-cell" data-cell="${i}" aria-label="Edit row ${Math.floor(i / 5) + 1}, column ${columnLetter(i % 5)}, room ${esc(p.roomNames[p.rooms[i]])}" style="background:var(--room-${p.rooms[i]})"><span class="draft-room">${columnLetter(p.rooms[i])}</span>${who ? token(who, p) : o ? icon(o.kind) : ''}</button>`;
       })
       .join(
         '',
-      )}</div><div class="row wrap">${B(draftShowSolution ? 'Hide author solution' : 'Show author solution', 'draft-solution', 'eye', 'secondary small', !draftVerified && blankSolution(p) ? 'disabled' : '')}</div><p class="fine" style="margin-top:12px">Edit squares with room letters or colours. Reverify changes; the shown solution is last verified.</p><div class="form-grid" style="margin-top:17px">${p.roomNames.map((name, i) => `<div class="field"><label for="room-name-${i}">Room ${String.fromCharCode(65 + i)}</label><input id="room-name-${i}" value="${esc(name)}" data-room-name="${i}" maxlength="40"></div>`).join('')}</div></div><div><h3 style="margin-bottom:12px">${p.clues.length} clues in this draft</h3><div class="draft-clues" data-scroll-key="draft-clues">${p.clues.map((cl, i) => `<div class="draft-clue"><span>${i + 1}. ${esc(C.clueText(p, cl))}</span>${round('remove-draft-clue', 'close', `Remove clue ${i + 1}`, `data-index="${i}"`)}</div>`).join('')}</div><form id="clue-form" class="clue-builder"><div class="eyebrow">Add a clue</div><div class="row"><select name="who" id="clue-who" aria-label="Person">${p.people.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><select name="kind" id="clue-kind" aria-label="Clue relation">${[
+      )}</div><div class="row wrap">${B(draftShowSolution ? 'Hide author solution' : 'Show author solution', 'draft-solution', 'eye', 'secondary small', !draftVerified && blankSolution(p) ? 'disabled' : '')}</div><p class="fine" style="margin-top:12px">Edit squares with room letters or colours. Reverify changes; the shown solution is last verified.</p><div class="form-grid" style="margin-top:17px">${p.roomNames.map((name, i) => `<div class="field"><label for="room-name-${i}">Room ${columnLetter(i)}</label><input id="room-name-${i}" value="${esc(name)}" data-room-name="${i}" maxlength="40"></div>`).join('')}</div></div><div><h3 style="margin-bottom:12px">${p.clues.length} clues in this draft</h3><div class="draft-clues" data-scroll-key="draft-clues">${p.clues.map((cl, i) => `<div class="draft-clue"><span>${i + 1}. ${esc(C.clueText(p, cl))}</span>${round('remove-draft-clue', 'close', `Remove clue ${i + 1}`, `data-index="${i}"`)}</div>`).join('')}</div><form id="clue-form" class="clue-builder"><div class="eyebrow">Add a clue</div><div class="row"><select name="who" id="clue-who" aria-label="Person">${p.people.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><select name="kind" id="clue-kind" aria-label="Clue relation">${[
       ['room', 'Was in room'],
       ['notRoom', 'Not in room'],
       ['row', 'Was in row'],
@@ -1455,7 +1479,7 @@
     const [a, b] = draftComparison,
       changed = (person) => a[person.id] !== b[person.id],
       position = (cell) =>
-        `row ${Math.floor(cell / 5) + 1}, column ${String.fromCharCode(65 + (cell % 5))} (${esc(draft.roomNames[draft.rooms[cell]])})`;
+        `row ${Math.floor(cell / 5) + 1}, column ${columnLetter(cell % 5)} (${esc(draft.roomNames[draft.rooms[cell]])})`;
     return `<section id="draft-comparison" class="draft-comparison" tabindex="-1" aria-labelledby="draft-comparison-title"><h3 id="draft-comparison-title">At least two arrangements fit</h3><p>Both fit the clues; more may exist. Double borders mark different positions. Revise a clue, then verify again.</p><div class="draft-editor-grid">${draftComparison
       .map(
         (solution, index) =>
@@ -1465,7 +1489,7 @@
             .map((cell) => {
               const who = draft.people.find((p) => solution[p.id] === cell),
                 object = draft.objects.find((o) => o.cell === cell);
-              return `<span class="draft-cell ${who && changed(who) ? 'draft-difference' : ''}" style="background:var(--room-${draft.rooms[cell]})"><span class="draft-room">${String.fromCharCode(65 + draft.rooms[cell])}</span>${who ? token(who, draft) : object ? icon(object.kind) : ''}</span>`;
+              return `<span class="draft-cell ${who && changed(who) ? 'draft-difference' : ''}" style="background:var(--room-${draft.rooms[cell]})"><span class="draft-room">${columnLetter(draft.rooms[cell])}</span>${who ? token(who, draft) : object ? icon(object.kind) : ''}</span>`;
             })
             .join('')}</div></figure>`,
       )
@@ -1510,9 +1534,9 @@
           '<div id="quiet-update"></div><div id="quiet-host"><p style="padding:24px">Opening activity…</p></div>';
         globalThis.AlibiDelivery.observe();
         AlibiClub.afterRender(route);
-        document.getElementById('zen-exit')?.remove();
+        byId('zen-exit')?.remove();
       }
-      document.getElementById('quiet-update').innerHTML =
+      byId('quiet-update').innerHTML =
         globalThis.AlibiTheatre.bar(true) +
         (updateRequested
           ? `<div class="banner" role="status"><span>Saving your place for the update. Controls are paused until it loads.</span></div>`
@@ -1521,7 +1545,7 @@
             : '');
       globalThis.AlibiTheatre.attach(route);
       {
-        const quietHost = document.getElementById('quiet-host');
+        const quietHost = byId('quiet-host');
         if (quietHost) quietHost.inert = updateRequested;
       }
       return;
@@ -1532,8 +1556,7 @@
       focusID = active?.closest('.paused-cover') ? 'play-pause' : active?.id,
       focusFallbackID = active?.dataset.focusFallback,
       focusAction = !focusID && active?.dataset?.action ? active.dataset.action : '',
-      focusHasValue =
-        !!focusAction && Object.prototype.hasOwnProperty.call(active.dataset, 'value'),
+      focusHasValue = !!focusAction && 'value' in active.dataset,
       focusValue = focusHasValue ? active.dataset.value : '',
       focusDataId = focusAction && active.dataset.id ? active.dataset.id : '',
       focusSelector = focusAction
@@ -1541,18 +1564,16 @@
             focusHasValue ? `[data-value="${CSS.escape(focusValue)}"]` : ''
           }${focusDataId ? `[data-id="${CSS.escape(focusDataId)}"]` : ''}`
         : '',
-      focusMatchIndex = focusSelector
-        ? [...document.querySelectorAll(focusSelector)].indexOf(active)
-        : -1,
+      focusMatchIndex = focusSelector ? [...queryAll(focusSelector)].indexOf(active) : -1,
       selection = ['INPUT', 'TEXTAREA'].includes(active?.tagName)
         ? [active.selectionStart, active.selectionEnd]
         : null,
-      scroll = [...document.querySelectorAll('[data-scroll-key]')].map((el) => [
+      scroll = [...queryAll('[data-scroll-key]')].map((el) => [
         el.dataset.scrollKey,
         el.scrollLeft,
         el.scrollTop,
       ]),
-      disclosures = [...document.querySelectorAll('details[data-disclosure-key]')].map((el) => [
+      disclosures = [...queryAll('details[data-disclosure-key]')].map((el) => [
         el.dataset.disclosureKey,
         el.open,
       ]),
@@ -1590,7 +1611,7 @@
         if (mainEl) mainEl.inert = updateRequested;
       }
       for (const [key, open] of disclosures) {
-        const el = document.querySelector(`details[data-disclosure-key="${key}"]`);
+        const el = $(`details[data-disclosure-key="${key}"]`);
         if (el) el.open = open;
       }
       theme();
@@ -1606,7 +1627,7 @@
           pencil,
         );
       for (const [key, x, y] of scroll) {
-        const el = document.querySelector(`[data-scroll-key="${key}"]`);
+        const el = $(`[data-scroll-key="${key}"]`);
         if (el) {
           el.scrollLeft = x;
           el.scrollTop = y;
@@ -1701,7 +1722,7 @@
       paused = false;
       render();
       const mystery = ['scene', 'dossier', 'witness'].includes(p.type);
-      let explanation = 'All constraints fit; your board and notes stay in the journal.';
+      let explanation = 'All constraints fit. Board and notes stay in your journal.';
       if (p.type === 'scene') {
         const id = C.murderer(p, current.state),
           who = p.people.find((x) => x.id === id),
@@ -1741,9 +1762,7 @@
                 ? left
                   ? `Next ${unit.toLowerCase()}`
                   : 'Read the ending'
-                : nextFamilyPuzzle()
-                  ? 'Another puzzle'
-                  : 'View family list',
+                : nextLabel(),
             action: 'next',
             icon: 'arrow',
           },
@@ -1829,7 +1848,7 @@
     } else {
       dialog(
         'Square actions',
-        `<p>Row ${Math.floor(selectedCell / current.puzzle.size) + 1}, column ${String.fromCharCode(65 + (selectedCell % current.puzzle.size))}. Clearing is reversible with Undo.</p>`,
+        `<p>Row ${Math.floor(selectedCell / current.puzzle.size) + 1}, column ${columnLetter(selectedCell % current.puzzle.size)}. Clearing is reversible with Undo.</p>`,
         [
           {
             label: 'Clear ' + esc(person.name) + ' here',
@@ -1877,7 +1896,7 @@
         }
       }
       render();
-      document.getElementById('cell-' + index)?.focus({ preventScroll: true });
+      focusCell(index);
       return;
     }
     if (t === 'scene') {
@@ -1888,7 +1907,7 @@
           render();
           toast(occupant.name + ' selected. Tap again to make a letter note.');
         } else act({ type: 'cycle-mark', who: selectedPerson, cell: index });
-        document.getElementById('cell-' + index)?.focus({ preventScroll: true });
+        focusCell(index);
         return;
       }
       if (occupant && (sceneMarkMode !== 'place' || pencil)) {
@@ -1922,7 +1941,7 @@
     }
     if (t === 'sudoku' || t === 'futoshiki') {
       render();
-      document.getElementById('cell-' + index)?.focus({ preventScroll: true });
+      focusCell(index);
       return;
     }
     if (t === 'binary') {
@@ -2034,9 +2053,8 @@
     if (!reasoning) return;
     const hint = reasoning.deduction(current.puzzle, current.state);
     if (current.puzzle.type === 'aquarium') {
-      document.querySelectorAll('.hint-focus').forEach((el) => el.classList.remove('hint-focus'));
-      for (const i of hint?.cells || [])
-        document.getElementById(`cell-${i}`)?.classList.add('hint-focus');
+      queryAll('.hint-focus').forEach((el) => el.classList.remove('hint-focus'));
+      for (const i of hint?.cells || []) byId(`cell-${i}`)?.classList.add('hint-focus');
       for (const { axis, line } of hint?.clues || [])
         document
           .querySelector(`[data-clue-axis="${axis}"][data-clue-line="${line}"]`)
@@ -2085,9 +2103,7 @@
             ? 'Back to the editor'
             : route.book
               ? 'Read the next page'
-              : nextFamilyPuzzle()
-                ? 'Another puzzle'
-                : 'View family list',
+              : nextLabel(),
           action: 'next',
           icon: 'arrow',
         },
@@ -2140,6 +2156,13 @@
       b.chapters.slice(b.chapters.findIndex((c) => c.id === id) + 1).find(open) ||
       b.chapters.find(open)
     );
+  }
+  function nextLabel(title) {
+    return nextFamilyPuzzle()
+      ? title
+        ? `Another ${title.toLowerCase().replace(/^([^&]*)s$/, '$1')} puzzle`
+        : 'Another puzzle'
+      : 'View family list';
   }
   function nextFamilyPuzzle() {
     const p = C.pickNext(
@@ -2280,9 +2303,7 @@
         )
         .join('')}</div>`;
     if (l.type === 'aquarium')
-      demo = `<div class="lesson-grid" style="--cols:2;gap:0;max-width:160px;border:2px solid var(--board-border)">${range(
-        6,
-      )
+      demo = `<div class="lesson-grid boxed" style="--cols:2;gap:0;max-width:160px">${range(6)
         .map((i) =>
           lc(
             i,
@@ -2821,14 +2842,14 @@
           temp = document.createElement('div');
         temp.innerHTML = packDesk();
         list.replaceWith(temp.querySelector('#pack-list'));
-        const stats = document.querySelectorAll('.library-summary .mini-stat strong');
+        const stats = queryAll('.library-summary .mini-stat strong');
         if (stats.length === 3) {
           stats[1].textContent = packs.length - 1;
           stats[2].textContent = all().length - starter.puzzles.length;
         }
         if (focused)
           (
-            [...document.querySelectorAll('#pack-list [data-action]')].find(
+            [...queryAll('#pack-list [data-action]')].find(
               (x) => x.dataset.action === action && x.dataset.id === selectedId,
             ) || $('[data-action="import-pack"]')
           )?.focus();
@@ -2986,7 +3007,7 @@
       draftBusy = false;
       render();
     }
-    document.querySelector('.draft-editor')?.scrollIntoView({
+    $('.draft-editor')?.scrollIntoView({
       behavior: settings.reducedMotion ? 'instant' : 'smooth',
       block: 'start',
     });
@@ -3045,7 +3066,7 @@
     } finally {
       draftBusy = false;
       render();
-      document.querySelector('#draft-comparison, #draft-conflict')?.focus();
+      $('#draft-comparison, #draft-conflict')?.focus();
     }
   }
   async function auditDraft() {
@@ -3066,7 +3087,7 @@
     } finally {
       draftBusy = false;
       render();
-      document.querySelector('#draft-audit')?.focus();
+      $('#draft-audit')?.focus();
     }
   }
   // Placeholder answer of an imported draft: person i on square i (keep in sync with the worker).
@@ -3108,9 +3129,9 @@
       chosen = menu?.value;
     badge.className = 'badge amber';
     badge.textContent = 'Edited draft · recheck required';
-    for (const b of document.querySelectorAll('[data-action="draft-paint"]'))
-      b.textContent = `${String.fromCharCode(65 + +b.dataset.value)} · ${n[b.dataset.value]}`;
-    for (const b of document.querySelectorAll('button.draft-cell'))
+    for (const b of queryAll('[data-action="draft-paint"]'))
+      b.textContent = `${columnLetter(+b.dataset.value)} · ${n[b.dataset.value]}`;
+    for (const b of queryAll('button.draft-cell'))
       b.setAttribute(
         'aria-label',
         b
@@ -3141,7 +3162,7 @@
         ? range(5)
             .map(
               (i) =>
-                `<option value="${i}">${kind === 'row' ? 'Row ' + (i + 1) : 'Column ' + String.fromCharCode(65 + i)}</option>`,
+                `<option value="${i}">${kind === 'row' ? 'Row ' + (i + 1) : 'Column ' + columnLetter(i)}</option>`,
             )
             .join('')
         : draft.roomNames.map((v, i) => `<option value="${i}">${esc(v)}</option>`).join('');
@@ -3281,7 +3302,7 @@
         const firstNewIndex = library.limit;
         library.limit += 24;
         render();
-        document.querySelectorAll('.puzzle-card [data-action="open"]')[firstNewIndex]?.focus();
+        queryAll('.puzzle-card [data-action="open"]')[firstNewIndex]?.focus();
         break;
       }
       case 'person':
@@ -3316,7 +3337,7 @@
         if (!blocked()) {
           closeDialog();
           act({ type: 'clear-marks', who: selectedPerson, cell: selectedCell, all: v === 'all' });
-          document.getElementById('cell-' + selectedCell)?.focus({ preventScroll: true });
+          focusCell(selectedCell);
         }
         break;
       case 'scene-mode':
@@ -3406,7 +3427,7 @@
         showHint();
         break;
       case 'release-jump': {
-        const entry = document.getElementById('release-' + v);
+        const entry = byId('release-' + v);
         entry?.focus({ preventScroll: true });
         entry?.scrollIntoView({ behavior: 'instant', block: 'start' });
         break;
@@ -3443,7 +3464,7 @@
         render();
         break;
       case 'board-pan': {
-        const scroller = document.querySelector('[data-scroll-key="board"]');
+        const scroller = $('[data-scroll-key="board"]');
         if (scroller) {
           const vertical = el.dataset.axis === 'y';
           scroller[vertical ? 'scrollTop' : 'scrollLeft'] +=
@@ -3988,11 +4009,11 @@
         const before = C.clone(draft);
         draft.roomNames[Number(el.dataset.roomName)] = value;
         if (!recordDraft(before, el)) return;
-        document.querySelector('#draft-comparison, #draft-conflict, #draft-audit')?.remove();
+        $('#draft-comparison, #draft-conflict, #draft-audit')?.remove();
         $('[data-action="undo-draft"]').disabled = !draftUndo.length;
         $('[data-action="redo-draft"]').disabled = !draftRedo.length;
         $('#draft-verification').textContent = 'The draft changed. Verify its logic again.';
-        for (const button of document.querySelectorAll(
+        for (const button of queryAll(
           '[data-action="add-draft"], [data-action="rehearse-draft"], [data-action="export-draft"], [data-action="audit-draft"]',
         ))
           button.disabled = true;
@@ -4249,7 +4270,7 @@
       }
       if (next >= 0 && next < p.size ** 2) selectedCell = next;
       render();
-      document.getElementById('cell-' + selectedCell)?.focus({ preventScroll: true });
+      focusCell(selectedCell);
       return;
     }
     if (d && ['dossier', 'witness'].includes(p.type)) {
@@ -4274,7 +4295,7 @@
         next = cell + (e.key === 'ArrowRight' ? 1 : -1);
         if (next < 0 || next >= p.statements.length) return;
       }
-      const target = document.getElementById('mark-' + next);
+      const target = byId('mark-' + next);
       if (!target) return;
       target.focus();
       return;
@@ -4336,7 +4357,7 @@
         active === document.body ||
         active === document.documentElement ||
         $('#dialog').contains(active),
-      target = dialogOpener?.isConnected ? dialogOpener : document.getElementById(dialogOpener?.id),
+      target = dialogOpener?.isConnected ? dialogOpener : byId(dialogOpener?.id),
       fallback = target?.getClientRects().length && !target.disabled ? target : $('#main');
     dialogOpener = null;
     if (needsFocus) fallback?.focus({ preventScroll: true });
@@ -4452,12 +4473,12 @@
       );
     if (route.page === 'quiet') {
       try {
-        await AlibiActivities.enter(document.getElementById('quiet-host'), {
+        await AlibiActivities.enter(byId('quiet-host'), {
           preferences: settings,
           practice,
         });
       } catch (e) {
-        const host = document.getElementById('quiet-host');
+        const host = byId('quiet-host');
         if (host)
           (host.shadowRoot || host).innerHTML =
             `<p style="padding:24px">${esc(e.message)} <a href="#/home">Return to Alibi</a></p>`;

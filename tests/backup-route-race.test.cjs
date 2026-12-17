@@ -230,6 +230,7 @@ function restoreHarness(store) {
       dialogs.push(args);
     },
     $: (selector) => (selector === '#dialog' ? modal : { focus() {} }),
+    byId: () => null,
     document: { getElementById: () => null },
     location: {
       reload() {

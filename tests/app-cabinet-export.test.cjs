@@ -436,6 +436,7 @@ function cabinetDialogFixture(onDownload) {
   const ctx = {
     C: { clone },
     $: (selector) => (selector === '#dialog' ? modal : { focus }),
+    byId: () => null,
     document: {
       activeElement: null,
       documentElement: { dataset: {} },
