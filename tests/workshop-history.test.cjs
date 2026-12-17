@@ -42,6 +42,7 @@ function fixture(puzzle = initial) {
   };
   const context = {
     C,
+    columnLetter: (i) => String.fromCharCode(65 + i),
     initial: structuredClone(puzzle),
     FormData: class {
       constructor(form) {
@@ -73,6 +74,7 @@ function fixture(puzzle = initial) {
       querySelectorAll: () => [node],
     },
     $: () => node,
+    queryAll: () => [node],
   };
   const api = vm.runInNewContext(
     `(() => {
