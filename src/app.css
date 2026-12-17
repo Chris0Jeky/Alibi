@@ -1430,7 +1430,7 @@ input[type='checkbox'] {
 .cell .cross {
   font-weight: 300;
   font-size: 23px;
-  color: #89917e;
+  color: var(--muted);
   line-height: 1;
 }
 .nono-cell .cross {
@@ -1462,7 +1462,7 @@ input[type='checkbox'] {
 .board-scroll.large-grid:not(.zoomed) .nono-cell .cross {
   position: absolute;
   inset: 23%;
-  color: #89917e;
+  color: var(--muted);
   font-size: 0;
   line-height: 0;
   pointer-events: none;
