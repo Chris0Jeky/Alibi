@@ -108,7 +108,7 @@ def exercise_recovery(page, context, main, room_url):
       }); } finally { db.close(); }
     }''', future)
     page.reload()
-    page.wait_for_function('() => AlibiCastle.diagnostics().mode === "protected"')
+    page.wait_for_function('() => globalThis.AlibiCastle?.diagnostics().mode === "protected"')
     assert read(page) == future
     assert page.evaluate('() => AlibiCastle.exportBackup()')['preservedRecord'] == future
 
