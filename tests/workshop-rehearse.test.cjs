@@ -99,6 +99,7 @@ function fixture({ verified = true, busy = false } = {}) {
     navigate: (...args) => log.nav.push(args),
     keyFor: (p) => p.id + '@' + p.revision,
     nextFamilyPuzzle: () => ({ id: 'another-puzzle' }),
+    nextLabel: () => 'Another puzzle',
     deferred: null,
   });
   vm.runInContext(host, context);
