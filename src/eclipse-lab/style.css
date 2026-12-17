@@ -20,7 +20,8 @@ main {
   padding: 28px 18px 72px;
 }
 main:focus {
-  outline: none;
+  outline: 3px solid #b87820;
+  outline-offset: -3px;
 }
 header {
   border-bottom: 1px solid var(--line);
@@ -374,6 +375,9 @@ textarea {
 :host([data-theme='night']) .notice {
   background: #394541;
 }
+:host([data-theme='night']) main:focus {
+  outline-color: #e2be7a;
+}
 :host([data-contrast='true']) {
   --line: currentColor;
   --gold: currentColor;
@@ -384,6 +388,12 @@ textarea {
 :host([data-motion='false']) * {
   animation: none !important;
   transition: none !important;
+}
+@media (forced-colors: active) {
+  main:focus {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
 }
 @media (max-width: 700px) {
   main {

@@ -40,7 +40,16 @@ export function mount({ root, css, preferences, store, offline }) {
     busy = false,
     offlineReady = !!offline;
   let prefs = preferences || {},
-    pending = Promise.resolve();
+    pending = Promise.resolve(),
+    turn = Promise.resolve();
+  // Serialize edits so a save already in flight cannot silently discard, or be
+  // overtaken by, a later intent: each intent is computed from the run left by
+  // the previous one, in click order.
+  function enqueue(op) {
+    const task = turn.then(() => (disposed ? undefined : op()));
+    turn = task.catch(() => {});
+    return task;
+  }
   const selectPuzzle = () => {
     try {
       return (
@@ -76,8 +85,14 @@ export function mount({ root, css, preferences, store, offline }) {
     const s = store.status();
     return `<p class="status" role="status">${esc(s.message || 'Progress is saved on this device.')} ${offlineReady ? 'Available offline.' : ''}</p>`;
   };
+  // Only a completed durable write may be described as saved on this device;
+  // session, conflict and protected modes keep edits in memory for export.
+  const durable = () => {
+    const s = store.status();
+    return s.mode === 'saved' && !s.dirty;
+  };
   const shell = (content) =>
-    `<style>${css}</style><main tabindex="-1"><header><a class="back" href="#/quiet">← Quiet Wing</a><span class="eyebrow">A room for trying things</span><h1>Eclipse Lab</h1><p class="intro">Five little experiments in suns, moons and the space between.</p></header>${status()}${content}${backupPanel()}</main>`;
+    `<style>${css}</style><main tabindex="-1"${busy ? ' aria-busy="true"' : ''}><header><a class="back" href="#/quiet">← Quiet Wing</a><span class="eyebrow">A room for trying things</span><h1>Eclipse Lab</h1><p class="intro">Five little experiments in suns, moons and the space between.</p></header>${status()}${content}${backupPanel()}</main>`;
   function backupPanel() {
     return `<section class="backup"><h2>Your lab notebook</h2><p>Export a Lab backup to keep your progress and saved feedback elsewhere. The regular Cabinet combined backup does not include it.</p><div class="actions"><button data-action="export">Export lab backup</button><label class="filebutton">Review lab backup<input type="file" data-file accept="application/json,.json"></label><button data-action="recovery">Download recovery copy</button></div>${restoring ? '<p class="notice" role="status">Restoring backup…</p>' : preview ? `<div class="notice"><p>Backup contains ${preview.count} experiment runs. Restoring replaces the current lab shelf and keeps a recovery copy.</p><button data-action="restore">Confirm restore</button><button data-action="cancel-restore">Cancel</button></div>` : ''}</section>`;
   }
@@ -194,7 +209,7 @@ export function mount({ root, css, preferences, store, offline }) {
       body: feedbackText(p, run),
     });
     const share = `https://github.com/Chris0Jeky/Alibi/issues/new?${params}`;
-    return `<section class="feedback"><span class="eyebrow">Your impressions</span><h2>Help shape this room</h2><p>Ratings and notes save on this device. Sharing them is optional.</p><fieldset><legend>Enjoyment</legend><div class="rating">${[1, 2, 3, 4, 5].map((x) => `<label><input type="radio" name="rating" value="${x}" ${d.rating === x ? 'checked' : ''}> ${x}</label>`).join('')}</div></fieldset><label>Difficulty <select data-difficulty><option value="">Choose an impression</option><option value="gentle" ${d.difficulty === 'gentle' ? 'selected' : ''}>Gentle</option><option value="just-right" ${d.difficulty === 'just-right' ? 'selected' : ''}>Just right</option><option value="tough" ${d.difficulty === 'tough' ? 'selected' : ''}>Tough</option></select></label><label>Notes <textarea data-feedback maxlength="2000" rows="4">${esc(d.feedback)}</textarea></label><p class="small">${d.dirty ? 'Unsaved draft. Save or discard before updating or exporting.' : 'Optional. You can change this later.'}</p><div class="actions"><button data-action="save-feedback">Save feedback</button><button data-action="discard-feedback">Discard draft</button></div><p class="small">Saved feedback stays on this device. ${canSendFeedback() ? 'Review it in the feedback composer, then press Send to share it with the maintainer.' : 'To send it, review and submit a GitHub issue (GitHub sign-in required).'}</p>${canSendFeedback() ? `<button data-action="send-feedback" ${d.dirty ? 'disabled' : ''}>Review and send saved feedback</button><p class="small">Save or discard any draft first. Sends only the experiment details, rating, difficulty impression and note shown for review, plus app version, screen and device type. No board or history.</p><p class="feedback-message" role="status" aria-live="polite">${esc(feedbackMessage)}</p>` : ''}<a href="${esc(share)}" target="_blank" rel="noopener noreferrer">Share feedback on GitHub</a></section>`;
+    return `<section class="feedback"><span class="eyebrow">Your impressions</span><h2>Help shape this room</h2><p>${durable() ? 'Ratings and notes save on this device. Sharing them is optional.' : 'Ratings and notes are not saved on this device in this session. Export a lab backup to keep them. Sharing them is optional.'}</p><fieldset><legend>Enjoyment</legend><div class="rating">${[1, 2, 3, 4, 5].map((x) => `<label><input type="radio" name="rating" value="${x}" ${d.rating === x ? 'checked' : ''}> ${x}</label>`).join('')}</div></fieldset><label>Difficulty <select data-difficulty><option value="">Choose an impression</option><option value="gentle" ${d.difficulty === 'gentle' ? 'selected' : ''}>Gentle</option><option value="just-right" ${d.difficulty === 'just-right' ? 'selected' : ''}>Just right</option><option value="tough" ${d.difficulty === 'tough' ? 'selected' : ''}>Tough</option></select></label><label>Notes <textarea data-feedback maxlength="2000" rows="4">${esc(d.feedback)}</textarea></label><p class="small">${d.dirty ? 'Unsaved draft. Save or discard before updating or exporting.' : 'Optional. You can change this later.'}</p><div class="actions"><button data-action="save-feedback">Save feedback</button><button data-action="discard-feedback">Discard draft</button></div><p class="small">${durable() ? 'Saved feedback stays on this device.' : 'Saved feedback is not stored on this device. Export a lab backup to keep it.'} ${canSendFeedback() ? 'Review it in the feedback composer, then press Send to share it with the maintainer.' : 'To send it, review and submit a GitHub issue (GitHub sign-in required).'}</p>${canSendFeedback() ? `<button data-action="send-feedback" ${d.dirty ? 'disabled' : ''}>Review and send saved feedback</button><p class="small">Save or discard any draft first. Sends only the experiment details, rating, difficulty impression and note shown for review, plus app version, screen and device type. No board or history.</p><p class="feedback-message" role="status" aria-live="polite">${esc(feedbackMessage)}</p>` : ''}<a href="${esc(share)}" target="_blank" rel="noopener noreferrer">Share feedback on GitHub</a></section>`;
   }
   function play() {
     const m = MODES[p.mode],
@@ -254,6 +269,8 @@ export function mount({ root, css, preferences, store, offline }) {
   async function save(next) {
     if (busy) return false;
     busy = true;
+    message = 'Saving…';
+    render();
     try {
       next.updatedAt = new Date().toISOString();
       pending = store.saveRun(next);
@@ -267,47 +284,51 @@ export function mount({ root, css, preferences, store, offline }) {
       busy = false;
     }
   }
-  async function mark(cell, value, linked = false) {
-    if (!p || busy) return;
-    selected = cell;
-    const result = applyMark(p, run.cells, { cell, value, linked });
-    if (!result.ok) {
-      message = result.message;
+  function mark(cell, value, linked = false) {
+    return enqueue(async () => {
+      if (!p) return;
+      selected = cell;
+      const result = applyMark(p, run.cells, { cell, value, linked });
+      if (!result.ok) {
+        message = result.message;
+        render();
+        return;
+      }
+      if (result.cells.every((x, i) => x === run.cells[i])) {
+        message = 'No change.';
+        render();
+        return;
+      }
+      const next = {
+        ...run,
+        cells: result.cells,
+        undo: [...run.undo, run.cells].slice(-40),
+        redo: [],
+      };
+      if (await save(next)) {
+        message = linked ? 'Linked group filled as one move.' : '';
+        highlight = linked ? component(p, cell).map((x) => x.cell) : [];
+      }
       render();
-      return;
-    }
-    if (result.cells.every((x, i) => x === run.cells[i])) {
-      message = 'No change.';
-      render();
-      return;
-    }
-    const next = {
-      ...run,
-      cells: result.cells,
-      undo: [...run.undo, run.cells].slice(-40),
-      redo: [],
-    };
-    if (await save(next)) {
-      message = linked ? 'Linked group filled as one move.' : '';
-      highlight = linked ? component(p, cell).map((x) => x.cell) : [];
-    }
-    render();
+    });
   }
-  async function history(kind) {
-    if (busy || !run[kind].length) return;
-    const source = run[kind],
-      other = kind === 'undo' ? 'redo' : 'undo';
-    const next = {
-      ...run,
-      cells: source.at(-1),
-      [kind]: source.slice(0, -1),
-      [other]: [...run[other], run.cells].slice(-40),
-    };
-    if (await save(next)) message = kind === 'undo' ? 'Move undone.' : 'Move restored.';
-    render();
+  function history(kind) {
+    return enqueue(async () => {
+      if (!run[kind].length) return;
+      const source = run[kind],
+        other = kind === 'undo' ? 'redo' : 'undo';
+      const next = {
+        ...run,
+        cells: source.at(-1),
+        [kind]: source.slice(0, -1),
+        [other]: [...run[other], run.cells].slice(-40),
+      };
+      if (await save(next)) message = kind === 'undo' ? 'Move undone.' : 'Move restored.';
+      render();
+    });
   }
   async function route() {
-    await pending.catch(() => {});
+    await Promise.allSettled([pending, turn]);
     await store.flush().catch(() => {});
     if (disposed) return;
     const found = selectPuzzle();
@@ -382,15 +403,18 @@ export function mount({ root, css, preferences, store, offline }) {
         render();
       }
     } else if (action === 'undo' || action === 'redo') await history(action);
-    else if (action === 'restart' && confirm('Restart this level? You can undo the restart.')) {
-      const next = {
-        ...run,
-        cells: [...p.givens],
-        undo: [...run.undo, run.cells].slice(-40),
-        redo: [],
-      };
-      if (await save(next)) message = 'Level restarted.';
-      render();
+    else if (action === 'restart') {
+      await enqueue(async () => {
+        if (!run || !confirm('Restart this level? You can undo the restart.')) return;
+        const next = {
+          ...run,
+          cells: [...p.givens],
+          undo: [...run.undo, run.cells].slice(-40),
+          redo: [],
+        };
+        if (await save(next)) message = 'Level restarted.';
+        render();
+      });
     } else if (action === 'check') {
       const result = check(p, run.cells);
       highlight = [...new Set(result.issues.flatMap((x) => x.cells))];
@@ -408,16 +432,22 @@ export function mount({ root, css, preferences, store, offline }) {
         : 'No local hint is available here. Check for conflicts or review the clues.';
       render();
     } else if (action === 'save-feedback') {
-      const d = draftFor(),
-        next = { ...run, rating: d.rating, difficulty: d.difficulty, feedback: d.feedback };
-      if (await save(next)) {
-        for (const field of d.edited) if (d[field] === next[field]) d.edited.delete(field);
-        d.dirty = d.edited.size > 0;
-        message = d.dirty
-          ? 'Earlier feedback saved; your newer edits are still a draft.'
-          : 'Feedback saved locally.';
-      }
-      render();
+      await enqueue(async () => {
+        const d = draftFor(),
+          next = { ...run, rating: d.rating, difficulty: d.difficulty, feedback: d.feedback };
+        if (await save(next)) {
+          for (const field of d.edited) if (d[field] === next[field]) d.edited.delete(field);
+          d.dirty = d.edited.size > 0;
+          message = d.dirty
+            ? durable()
+              ? 'Earlier feedback saved; your newer edits are still a draft.'
+              : 'Earlier feedback is kept in this session only; your newer edits are still a draft. Export your lab backup to keep it.'
+            : durable()
+              ? 'Feedback saved locally.'
+              : 'Feedback kept in this session only. Export your lab backup to keep it.';
+        }
+        render();
+      });
     } else if (action === 'send-feedback') {
       const draft = draftFor();
       if (draft.dirty) return;
@@ -481,26 +511,29 @@ export function mount({ root, css, preferences, store, offline }) {
       preview = null;
       reviewGeneration++;
       render();
-    } else if (action === 'restore' && preview && !busy) {
-      busy = true;
-      try {
-        flushDrafts();
-        restoring = true;
+    } else if (action === 'restore' && preview) {
+      await enqueue(async () => {
+        if (busy || !preview) return;
+        busy = true;
+        try {
+          flushDrafts();
+          restoring = true;
+          render();
+          pending = preview.restore();
+          await pending;
+          preview = null;
+          run = p ? store.getRun(p) : null;
+          if (run) p = run.puzzle;
+          message = 'Lab backup restored. A recovery copy was kept.';
+        } catch (err) {
+          message = err.message;
+          alert(err.message);
+        } finally {
+          restoring = false;
+          busy = false;
+        }
         render();
-        pending = preview.restore();
-        await pending;
-        preview = null;
-        run = p ? store.getRun(p) : null;
-        if (run) p = run.puzzle;
-        message = 'Lab backup restored. A recovery copy was kept.';
-      } catch (err) {
-        message = err.message;
-        alert(err.message);
-      } finally {
-        restoring = false;
-        busy = false;
-      }
-      render();
+      });
     }
   }
   async function onChange(e) {
@@ -534,7 +567,7 @@ export function mount({ root, css, preferences, store, offline }) {
   }
   function onKey(e) {
     const el = e.target.closest('[data-cell]');
-    if (!el) return;
+    if (!el || e.ctrlKey || e.metaKey || e.altKey) return;
     const i = Number(el.dataset.cell),
       n = p.size;
     let next = i;
@@ -581,6 +614,7 @@ export function mount({ root, css, preferences, store, offline }) {
     route,
     async flush() {
       flushDrafts();
+      await turn.catch(() => {});
       await store.flush();
     },
     dispose() {
