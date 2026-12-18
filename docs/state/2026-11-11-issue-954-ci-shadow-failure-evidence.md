@@ -35,6 +35,8 @@ Worktree `alibi-ci-shadow/Alibi`, base `f1329a25f1f677a2d4f87f529a242f1710699865
 
 Refreshed onto current `main` (branch merge keeps the same three-file diff); `node --test
 tests/ci-shadow/browser-origin.test.cjs` passed all four tests again and `git diff --check` passed.
+Refreshed again onto `origin/main` `687e5a03`: `node --test tests/ci-shadow/browser-origin.test.cjs
+tests/browser-wiring.test.cjs` passed all six checks and `git diff --check` passed.
 
 Hosted upload and download of a failed slice are still unverified. Full builds and browser
 suites were outside this local run. The required cabinet workflow was untouched. See
