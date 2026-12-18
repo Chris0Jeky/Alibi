@@ -178,6 +178,18 @@ test('bounded solver distinguishes multiple, none and exhausted', () => {
   assert.equal(solve({ ...base, givens: [1, 1, 1, ...Array(13).fill(-1)] }).solutions.length, 0);
   assert.equal(solve(base, base.givens, { maxNodes: 1 }).exhausted, true);
 });
+test('invalid solver budgets are rejected and the bounds are accepted', () => {
+  for (const maxNodes of [0, -1, 50001, 1.5, Number.NaN, Number.POSITIVE_INFINITY, '10', {}, []])
+    assert.throws(
+      () => solve(base, base.givens, { maxNodes }),
+      /Invalid solver budget/,
+      String(maxNodes),
+    );
+  assert.equal(solve(base, base.givens, { maxNodes: 1 }).exhausted, true);
+  // The upper bound is accepted; this board stops once two solutions are found.
+  assert.equal(solve(base, base.givens, { maxNodes: 50000 }).solutions.length, 2);
+  assert.equal(solve(base, base.givens, {}).solutions.length, 2);
+});
 test('component and linked marking are atomic', () => {
   const p = {
     ...base,
