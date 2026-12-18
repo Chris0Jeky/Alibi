@@ -1,9 +1,9 @@
 # Castle-origin Escape room completion coverage
 
 Prepared from `be74108be2c1a2ea7e86bd0cf27db6335e7d37ef` on
-`codex/escape-room-browser-coverage-20261111` and refreshed onto `origin/main`
-`e8b3f83e` (including durable Escape saves from #966 and the escape-room pins).
-Refs #467 and #470.
+`codex/escape-room-browser-coverage-20261111`, refreshed onto `origin/main`
+`687e5a03` (including durable Escape saves from #966, the escape-room pins, the #985
+Escape focus fixes and #962 citation feedback). Refs #467 and #470.
 
 `tests/browser_castle_escape.py` keeps the detailed Tidekeeper inspector and navigation
 scenario. Separate browser contexts at 320×740 and 844×390 open each of the other five rooms
@@ -23,10 +23,12 @@ room/viewport completion pairs), with no page errors. The receipt is
 `test-results/castle-escape/acceptance.json`. The Castle workflow already runs this test and
 retains its acceptance JSON.
 
-After the refresh onto `origin/main` `e309ed18`, the merged tree keeps the 17-check Tidekeeper
-recovery scenario added by #966 and adds the five-room, two-viewport coverage (10 checks; 27
-total). `python -m py_compile tests/browser_castle_escape.py` passed, and a local built-origin
-run with system Chrome completed all 27 checks with no page errors. The exact-head Castle CI
+After the refresh onto `origin/main` `687e5a03`, the merged tree keeps the 17-check Tidekeeper
+recovery and focus scenario added by #966 and #985, and adds the five-room, two-viewport
+coverage (10 checks; 27 total). On the refreshed tree, `npm.cmd run build:web` reported
+`javascriptGzipBytes` 135,645, `npm.cmd run build:android` exited 0 with an upload zip of
+30,659,431 bytes, Prettier passed, and 115 targeted Castle/escape/budget Node tests passed. A
+local built-origin run completed all 27 checks with no page errors. The exact-head Castle CI
 run remains the hosted browser verification for this refreshed combination.
 
 This coverage is for Chromium on the built HTTP origin at emulated viewport sizes. Physical
