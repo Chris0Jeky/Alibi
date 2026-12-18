@@ -29,9 +29,26 @@ const RULES = [
   'Some nights no two events share an hour; every level says which.',
   'There is no timer. Undo, redo and restart are always available.',
 ];
+function dirtyDrafts() {
+  return PUZZLES.filter((x) =>
+    [...drafts].some(([key, draft]) => draft.dirty && key.split('@')[0] === x.id),
+  );
+}
+function draftNotice() {
+  const dirty = dirtyDrafts();
+  return dirty.length
+    ? `<p class="notice" role="status">Unsaved feedback draft: ${dirty.map((x) => `<a href="#/quiet/timeline/${x.id}">Level ${x.level} · ${esc(x.title)}</a>`).join(', ')}. Save or discard before updating or exporting.</p>`
+    : '';
+}
 export function flushDrafts() {
-  if ([...drafts.values()].some((d) => d.dirty))
-    throw Error('Save or discard your Timeline Desk feedback draft before updating.');
+  if ([...drafts.values()].some((d) => d.dirty)) {
+    const dirty = dirtyDrafts();
+    throw Error(
+      `Save or discard your Timeline Desk feedback draft before updating${
+        dirty.length ? ` (${dirty.map((x) => `Level ${x.level} · ${x.title}`).join(', ')})` : ''
+      }.`,
+    );
+  }
 }
 function download(name, contents) {
   const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
@@ -92,12 +109,12 @@ export function mount({ root, css, preferences, store, offline }) {
   }
   const status = () => {
     const s = store.status();
-    return `<p class="status" role="status">${esc(s.message || 'Progress is saved on this device.')} ${offlineReady ? 'Available offline.' : ''}</p>`;
+    return `<p class="status" role="status">${esc(busy && !restoring ? 'Saving…' : `${s.message || 'Progress is saved on this device.'} ${offlineReady ? 'Available offline.' : ''}`)}</p>`;
   };
   const shell = (content) =>
-    `<style>${css}</style><main tabindex="-1"><header><a class="back" href="#/quiet">← Quiet Wing</a><span class="eyebrow">A room for trying things <b class="badge">Experimental</b></span><h1>Timeline Desk</h1><p class="intro">Rebuild a night hour by hour from imperfect statements, and see whether an alibi survives.</p></header>${status()}${content}${backupPanel()}</main>`;
+    `<style>${css}</style><main tabindex="-1"${busy ? ' aria-busy="true"' : ''}><header><a class="back" href="#/quiet">← Quiet Wing</a><span class="eyebrow">A room for trying things <b class="badge">Experimental</b></span><h1>Timeline Desk</h1><p class="intro">Rebuild a night hour by hour from imperfect statements, and see whether an alibi survives.</p></header>${status()}${content}${backupPanel()}</main>`;
   function backupPanel() {
-    return `<section class="backup"><h2>Your desk notebook</h2><p>Export a Timeline Desk backup to keep your progress and saved feedback elsewhere. The regular Cabinet combined backup does not include it.</p><div class="actions"><button data-action="export">Export desk backup</button><label class="filebutton">Review desk backup<input type="file" data-file accept="application/json,.json"></label><button data-action="recovery">Download recovery copy</button></div>${restoring ? '<p class="notice" role="status">Restoring backup…</p>' : preview ? `<div class="notice"><p>Backup contains ${preview.count} level runs. Restoring replaces the current desk shelf and keeps a recovery copy.</p><button data-action="restore">Confirm restore</button><button data-action="cancel-restore">Cancel</button></div>` : ''}</section>`;
+    return `<section class="backup"><h2>Your desk notebook</h2>${p ? draftNotice() : ''}<p>Export a Timeline Desk backup to keep your progress and saved feedback elsewhere. The regular Cabinet combined backup does not include it.</p><div class="actions"><button data-action="export">Export desk backup</button><label class="filebutton">Review desk backup<input type="file" data-file accept="application/json,.json"${restoring ? ' disabled' : ''}></label><button data-action="recovery">Download recovery copy</button></div>${restoring ? '<p class="notice" role="status">Restoring backup…</p>' : preview ? `<div class="notice"><p>Backup contains ${preview.count} level runs. Restoring replaces the current desk shelf and keeps a recovery copy.</p><button data-action="restore">Confirm restore</button><button data-action="cancel-restore">Cancel</button></div>` : ''}</section>`;
   }
   const solved = (puzzle, marks) => check(puzzle, marks).complete;
   const win = () => `Solved. ${p.payoff}`;
@@ -108,7 +125,7 @@ export function mount({ root, css, preferences, store, offline }) {
       const done = !!saved && solved(saved.puzzle, saved.marks);
       return `<a href="#/quiet/timeline/${x.id}" class="${done ? 'completed' : ''}" aria-label="Level ${x.level}, ${esc(x.title)}, ${x.events.length} events, ${x.slots} hours${done ? ', solved' : ''}"><b>${x.level}${done ? ' ✓' : ''}</b><span>${esc(x.title)}</span><small>${x.events.length} events · ${x.slots} hours</small></a>`;
     };
-    return `<section class="lobby"><div class="section-head"><span class="eyebrow">How it works</span><h2>Reconstruct the night</h2></div><ul class="rules">${RULES.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="section-head"><span class="eyebrow">${PUZZLES.length} cases</span><h2>Choose a night</h2><p>The first three introduce the clue kinds one at a time; later nights mix them.</p></div><nav class="levels" aria-label="Levels">${PUZZLES.map(level).join('')}</nav></section>`;
+    return `<section class="lobby">${draftNotice()}<div class="section-head"><span class="eyebrow">How it works</span><h2>Reconstruct the night</h2></div><ul class="rules">${RULES.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="section-head"><span class="eyebrow">${PUZZLES.length} cases</span><h2>Choose a night</h2><p>The first three introduce the clue kinds one at a time; later nights mix them.</p></div><nav class="levels" aria-label="Levels">${PUZZLES.map(level).join('')}</nav></section>`;
   }
   const clues = () => p.clues.map((c) => ({ rows: involved(c), text: clueText(p, c) }));
   function grid() {
@@ -191,6 +208,7 @@ export function mount({ root, css, preferences, store, offline }) {
     if (busy) return false;
     busy = true;
     try {
+      render();
       next.updatedAt = new Date().toISOString();
       pending = store.saveRun(next);
       await pending;
@@ -212,7 +230,12 @@ export function mount({ root, css, preferences, store, offline }) {
     render();
   }
   async function mark(cell, value) {
-    if (!p || busy) return;
+    if (!p) return;
+    if (busy) {
+      message = 'Wait for the pending save or restore to finish.';
+      render();
+      return;
+    }
     selected = cell;
     const marks = applyMark(p, run.marks, cell, value);
     if (marks.every((x, i) => x === run.marks[i])) {
@@ -402,7 +425,12 @@ export function mount({ root, css, preferences, store, offline }) {
         await pending;
         preview = null;
         run = p ? store.getRun(p) : null;
-        if (run) p = run.puzzle;
+        if (run) {
+          p = run.puzzle;
+          lens = Math.min(lens, p.clues.length - 1);
+          selected = 0;
+          flagged = [];
+        }
         message = 'Desk backup restored. A recovery copy was kept.';
       } catch (err) {
         message = err.message;
