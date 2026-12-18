@@ -1,6 +1,7 @@
 # Run Castle smoke when escape-room inputs change
 
-Refs #942. Prepared in `codex/issue-942-castle-paths-20261217` from `b09584f5`.
+Refs #942. Prepared in `codex/issue-942-castle-paths-20261217` from `b09584f5` and
+refreshed onto `origin/main` `687e5a03`.
 
 ## Changed
 
@@ -10,7 +11,7 @@ Refs #942. Prepared in `codex/issue-942-castle-paths-20261217` from `b09584f5`.
   `tools/escape-session.cjs` (which requires `tools/escape-state.cjs`) from
   `src/castle/escape-room.mjs`, and its Node and browser smoke read `content/escape-rooms/**`. The
   `content/escape-room-pins.json` filter also covers the durable Escape save pins introduced by
-  pending PR #966.
+  merged PR #966.
 - Added `tests/castle-workflow.test.cjs`, which parses both path filter lists, classifies
   representative escape-room files as triggering, checks an unrelated file does not match, and
   asserts the Castle workflow still invokes `node --test tests/castle*.test.mjs` and
@@ -27,6 +28,8 @@ Refs #942. Prepared in `codex/issue-942-castle-paths-20261217` from `b09584f5`.
 - `npx prettier --check "src/**/*.{js,mjs,css,html}" "tools/**/*.cjs" "tests/**/*.cjs" "optional-online/*.mjs" "tests/**/*.mjs" package.json`:
   passed (the `npm.cmd run format:check` wrapper did not resolve `prettier` on this Windows shell).
 - `git diff --check`: passed.
+- Refreshed onto `origin/main` `687e5a03`: `node --test tests/castle-workflow.test.cjs` passed
+  3 tests again; the workflow, test and handoff diff is unchanged.
 
 ## Not verified
 
