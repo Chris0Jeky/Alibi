@@ -118,6 +118,15 @@ def focused(page):
         'host=>{const e=host.shadowRoot.activeElement;return e?[e.dataset.do||e.tagName,e.dataset.value||""]:null}')
 
 
+def focused_field(page):
+    return page.locator('#quiet-host').evaluate('''host => {
+      const root = host.shadowRoot, dialog = root.querySelector('dialog'), active = root.activeElement;
+      return {tag: active?.tagName || '', inDialog: !!dialog?.open && dialog.contains(active),
+              answer: active?.dataset?.escapeAnswer || '', value: active?.value ?? null,
+              start: active?.selectionStart ?? null, end: active?.selectionEnd ?? null};
+    }''')
+
+
 def handle(obj, action):
     return f'{SCOPE}/{obj}/{action}'
 
@@ -198,14 +207,52 @@ def run():
 
                 # Inspector path: a wrong answer is a no-op that keeps the draft; help is opt-in.
                 dialog = page.locator('#castle-dialog')
+                # A rejected action without an answer field keeps focus on its own control.
+                main.locator('[data-do="escape-object"][data-value="service-gate"]').click()
+                expect(dialog).to_be_visible()
+                gate = dialog.locator(f'[data-do="escape-act"][data-value="{handle("service-gate", "raise-gate")}"]')
+                gate.click()
+                expect(dialog).to_contain_text('The mechanism did not engage. Room unchanged; inspect the current setup.')
+                assert focused(page) == ['escape-act', handle('service-gate', 'raise-gate')], focused(page)
+                dialog.locator('.close').click()
+                expect(dialog).to_be_hidden()
+                assert focused(page) == ['escape-object', 'service-gate'], focused(page)
                 main.locator('[data-do="escape-object"][data-value="locker"]').click()
                 expect(dialog).to_be_visible()
-                field = dialog.locator(f'[data-escape-answer="{handle("locker", "open-cabinet")}"]')
+                answer_handle = handle('locker', 'open-cabinet')
+                field = dialog.locator(f'[data-escape-answer="{answer_handle}"]')
                 field.fill('1111')
-                dialog.locator(f'[data-do="escape-act"][data-value="{handle("locker", "open-cabinet")}"]').click()
+                field.evaluate('el => el.setSelectionRange(1, 3)')
+                dialog.locator(f'[data-do="escape-act"][data-value="{answer_handle}"]').click()
                 expect(dialog).to_contain_text('That answer does not fit. Room unchanged; your draft is kept.')
                 expect(field).to_have_value('1111')
+                expect(main.locator(f'[data-escape-answer="{answer_handle}"]')).to_have_value('1111')
+                expect(main.locator('[data-escape-status]')).to_contain_text('That answer does not fit')
                 expect(main.locator('[data-do="escape-undo"]')).to_be_disabled()
+                assert focused_field(page) == {
+                    'tag': 'INPUT', 'inDialog': True, 'answer': answer_handle, 'value': '1111',
+                    'start': 1, 'end': 3,
+                }, focused_field(page)
+                # Enter commits IME composition rather than submitting the escape answer.
+                composing = field.evaluate('''el => {
+                  const event = new KeyboardEvent('keydown', {
+                    key: 'Enter', bubbles: true, cancelable: true, isComposing: true,
+                  });
+                  el.dispatchEvent(event);
+                  return event.defaultPrevented;
+                }''')
+                assert composing is False
+                expect(field).to_have_value('1111')
+                expect(main.locator('[data-do="escape-undo"]')).to_be_disabled()
+                # An unchanged inspector redraw keeps the field node, draft and selection.
+                field.evaluate('el => { el.dataset.kept = "yes"; el.setSelectionRange(2, 4); }')
+                dialog.locator(f'[data-do="escape-act"][data-value="{answer_handle}"]').click()
+                expect(dialog).to_contain_text('That answer does not fit. Room unchanged; your draft is kept.')
+                assert field.evaluate('el => el.dataset.kept') == 'yes'
+                assert focused_field(page) == {
+                    'tag': 'INPUT', 'inDialog': True, 'answer': answer_handle, 'value': '1111',
+                    'start': 2, 'end': 4,
+                }, focused_field(page)
                 dialog.get_by_role('button', name='Hint 1 of 3').click()
                 expect(dialog).to_contain_text('Orientation:')
                 expect(dialog.get_by_role('button', name='Hint 2 of 3')).to_be_visible()

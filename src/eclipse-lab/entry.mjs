@@ -10,6 +10,9 @@ const config = () => globalThis.ALIBI_QUIET_CONFIG?.eclipse;
 const validators = backupValidator(config, parseBackup, prepareRestore);
 const getStore = () => (store ||= createStore(validators));
 async function flush() {
+  // The mounted player owns the queued-edit chain; delegate so global flush
+  // drains queued intents exactly like the handle exposed to activities.
+  if (active) return active.flush();
   flushDrafts();
   if (store) await store.flush();
 }
