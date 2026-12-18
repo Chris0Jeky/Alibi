@@ -1,11 +1,11 @@
 {
   "format": "postern-interval-desk-browser-1",
   "sourceSha256": {
-    "prototypes/interval-desk/index.html": "d418fbb4d8cffc4da79ab06bf50c1ab65b81182c8558cb12d81b89a28e6c6ad9",
-    "prototypes/interval-desk/desk.css": "a65285d03117d061eb5fbbb6778cff17a5f542240b59c07cf2a8d192fd360dbb",
-    "prototypes/interval-desk/desk.mjs": "327216ebd6c039594ff6e97b794732dc1f0f8088e96f2193c6f2312313bc4aee",
-    "prototypes/interval-desk/model.mjs": "6f755808140223a069ef591ad54165c47ef25d8a176dcd171a600ad205ed4c51",
-    "tests/browser_interval_desk.py": "ba2bcf12362d01fdc670ff79394704dd3c85e612e6caad6d07c017bb3ab5de6a"
+    "prototypes/interval-desk/index.html": "7eb4faaa8eb633d14c968e309ce50687c5d460379b39fe6b7e09dd88e532a4eb",
+    "prototypes/interval-desk/desk.css": "a6b3c7cad00365619e22f12d2bb86fd26bf059c57712dcc158640a0b4fc79200",
+    "prototypes/interval-desk/desk.mjs": "dcd360c8fe1e8fc8c3a40716bac8c97373d1aac1ac535f42ecae3cb52f85f5e4",
+    "prototypes/interval-desk/model.mjs": "d29f85e8905c0b68b2708977307865278ed797aa29aa2a29a5caa2ea5337c5f3",
+    "tests/browser_interval_desk.py": "552a1573359d5b4cc9a184198d8f1e916f211913dfb24eb3018be75cebad1bf1"
   },
   "viewports": [
     {
@@ -28,16 +28,16 @@
   "screenshots": [
     {
       "path": "prototypes/interval-desk/evidence/interval-desk-320.png",
-      "bytes": 376279,
-      "sha256": "868144376705a28f28599b7eaa14b60e0282d0400bf3b4462f1129259a6b6bad"
+      "bytes": 225293,
+      "sha256": "86cc78fb1797185aabadbcacca82c68433324aa50aee0d623df0fd8644b6aee7"
     },
     {
       "path": "prototypes/interval-desk/evidence/interval-desk-1280.png",
-      "bytes": 424640,
-      "sha256": "78ebc4ea05fef22a405e5759c5b6be5e90b8cce2cd35b76ac190fd10362008b7"
+      "bytes": 255036,
+      "sha256": "f88f1e4faecc657cfb30d7d0619b1e5df51db3dbdfb6994b85faba9009cf919e"
     }
   ],
   "externalRequests": [],
   "pageErrors": [],
-  "chromium": "141.0.7390.37"
+  "chromium": "159.0.8154.59"
 }
