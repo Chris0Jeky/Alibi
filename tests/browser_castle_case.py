@@ -181,9 +181,9 @@ def finish_playtest_receipt(page, requests):
         'priorAssistance': False,
         'hints': 1,
         'reveals': 1,
-        'submissions': 1,
+        'submissions': 2,
         'rejectedIncomplete': 0,
-        'rejectedReasoning': 1,
+        'rejectedReasoning': 2,
         'afterCompletion': 0,
     }]
     serialized = page.locator('#case-receipt-preview').inner_text()
