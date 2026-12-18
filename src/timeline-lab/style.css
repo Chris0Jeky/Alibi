@@ -20,9 +20,6 @@ main {
   margin: auto;
   padding: 28px 18px 72px;
 }
-main:focus {
-  outline: none;
-}
 header {
   border-bottom: 1px solid var(--line);
   padding-bottom: 24px;
@@ -96,10 +93,12 @@ button[aria-pressed='true'] {
   color: #fff;
   border-color: #51452e;
 }
-button:disabled {
+button:disabled,
+.filebutton:has(input:disabled) {
   opacity: 0.5;
   cursor: default;
 }
+main:focus,
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
