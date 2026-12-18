@@ -35,6 +35,11 @@ Issues covered: #935 (feedback persistence copy), #936 (input during a pending s
     by the generation guard — it can never apply an old cell index to the new puzzle.
     `flush()` also drains before checking for a dirty feedback draft, so a queued
     feedback save completes before the draft check.
+  - Review fix (feedback snapshot): Save feedback captures the rating, difficulty and note
+    present at click time. If the player types while an earlier save is still pending, the
+    queued save persists only the captured fields; fields whose current draft value differs
+    from the snapshot stay marked as an unsaved draft, with the existing "Earlier feedback
+    saved; your newer edits are still a draft." message.
   - Review fix (duplicate restore): Confirm restore now captures the reviewed backup and
     claims it synchronously (`pendingRestore`) before enqueueing, so a second click — even in
     the same task — cannot queue a duplicate. Execution requires `preview === chosen`; a failed
@@ -72,7 +77,10 @@ Issues covered: #935 (feedback persistence copy), #936 (input during a pending s
     reload under a saved status. While the save is held, the test asserts "Saving…" is shown,
     queues a cell click and a keyboard Moon mark, releases the lock(s), and asserts both edits
     land in order, keyboard focus stays on the marked cell, and two undos walk the stack back
-    in order. No fixed time thresholds: releases are polled until each save completes.
+    in order. No fixed time thresholds: releases are polled until each save completes. The
+    same section then holds another board save, clicks Save feedback, types a newer note while
+    the save waits, and asserts the stored run keeps the click-time note and rating while the
+    newer note remains a dirty draft.
   - Review fix (navigation race): a new delayed-lock section starts a mark, changes the hash
     to another puzzle while the save is held, clicks a second old-board cell during the wait,
     releases, and asserts route() finishes on the new puzzle, global flush resolves, both old

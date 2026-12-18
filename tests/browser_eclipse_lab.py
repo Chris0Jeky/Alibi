@@ -390,6 +390,23 @@ def run():
         assert 'Progress is saved on this device.' in page.locator('.status').inner_text()
         assert 'Sun' in page.locator('[data-cell="2"]').get_attribute('aria-label')
         assert 'Empty' in page.locator('[data-cell="3"]').get_attribute('aria-label')
+        # Feedback clicked during a held board save saves the fields present at
+        # click time; edits typed while the save waits remain an unsaved draft.
+        page.locator('[data-feedback]').fill('Note at click time')
+        page.locator('[name="rating"][value="3"]').check()
+        page.locator('[data-cell="4"]').click()
+        page.wait_for_function("() => typeof window.__releaseSave === 'function'", timeout=10000)
+        page.get_by_role('button', name='Save feedback', exact=True).click()
+        page.locator('[data-feedback]').fill('Typed while the save waited')
+        release_until(lambda: page.get_by_text('Earlier feedback saved; your newer edits are still a draft.', exact=True).count() == 1)
+        assert page.locator('[data-feedback]').input_value() == 'Typed while the save waited'
+        assert page.get_by_text('Unsaved draft. Save or discard before updating or exporting.', exact=True).count() == 1
+        saved_feedback = page.evaluate("""() => {
+          const saved = JSON.parse(localStorage.getItem('alibi.eclipse.v1'));
+          return Object.values(saved.runs).find((run) => run.puzzle.id === 'constellation-01');
+        }""")
+        assert saved_feedback['feedback'] == 'Note at click time', saved_feedback
+        assert saved_feedback['rating'] == 3, saved_feedback
         assert not pending_errors, pending_errors
         delayed.close()
         restarted = browser.new_context(viewport={'width':390,'height':900})

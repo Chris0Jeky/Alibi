@@ -452,9 +452,17 @@ export function mount({ root, css, preferences, store, offline }) {
         : 'No local hint is available here. Check for conflicts or review the clues.';
       render();
     } else if (action === 'save-feedback') {
+      // Capture the fields the player asked to save now. Edits typed while an
+      // earlier save is still pending stay an unsaved draft.
+      const chosen = draftFor(),
+        snapshot = {
+          rating: chosen.rating,
+          difficulty: chosen.difficulty,
+          feedback: chosen.feedback,
+        };
       await enqueue(async () => {
         const d = draftFor(),
-          next = { ...run, rating: d.rating, difficulty: d.difficulty, feedback: d.feedback };
+          next = { ...run, ...snapshot };
         if (await save(next)) {
           for (const field of d.edited) if (d[field] === next[field]) d.edited.delete(field);
           d.dirty = d.edited.size > 0;
