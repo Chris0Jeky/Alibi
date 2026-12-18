@@ -37,7 +37,7 @@
   },
   "devDependencies": {
     "@capacitor/android": "8.5.2",
-    "@capacitor/cli": "8.5.2",
+    "@capacitor/cli": "8.7.1",
     "@capacitor/core": "8.5.2",
     "esbuild": "0.28.2",
     "prettier": "3.9.6",
