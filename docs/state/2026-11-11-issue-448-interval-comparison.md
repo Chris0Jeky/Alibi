@@ -29,7 +29,10 @@ configurations and 243 joint endpoint configurations. Chromium passed the actual
 table minute, exercise all three verdicts and the final tick, verify clearing on contradiction,
 and exercise keyboard, Undo, Restart and story controls. Both screenshots were visually inspected.
 The browser fixture writes screenshot hashes and the source-bound receipt to the directory above.
-It recorded zero external requests and page errors.
+It recorded zero external requests and page errors. Refreshed onto `origin/main` `687e5a03`
+(including the #985 Escape focus and #962 citation feedback changes); the six model tests and
+browser fixture passed again at both viewports with zero external requests or page errors, and
+the prototype, fixture and evidence diff is unchanged.
 
 The committed reference evidence under `prototypes/interval-desk/evidence/` was refreshed from the
 current comparison source with the system Chrome executable passed through `ALIBI_CHROMIUM`
