@@ -207,6 +207,16 @@ def run():
 
                 # Inspector path: a wrong answer is a no-op that keeps the draft; help is opt-in.
                 dialog = page.locator('#castle-dialog')
+                # A rejected action without an answer field keeps focus on its own control.
+                main.locator('[data-do="escape-object"][data-value="service-gate"]').click()
+                expect(dialog).to_be_visible()
+                gate = dialog.locator(f'[data-do="escape-act"][data-value="{handle("service-gate", "raise-gate")}"]')
+                gate.click()
+                expect(dialog).to_contain_text('The mechanism did not engage. Room unchanged; inspect the current setup.')
+                assert focused(page) == ['escape-act', handle('service-gate', 'raise-gate')], focused(page)
+                dialog.locator('.close').click()
+                expect(dialog).to_be_hidden()
+                assert focused(page) == ['escape-object', 'service-gate'], focused(page)
                 main.locator('[data-do="escape-object"][data-value="locker"]').click()
                 expect(dialog).to_be_visible()
                 answer_handle = handle('locker', 'open-cabinet')

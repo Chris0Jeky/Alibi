@@ -226,7 +226,7 @@ export function mount({ root, store, save, show, close }) {
       if (!retain()) return;
     }
     say(result.ok && view().won ? 'Room complete.' : result.message);
-    draw(result.ok ? { do: 'escape-act', value: handle } : undefined);
+    draw(result.ok || !input ? { do: 'escape-act', value: handle } : undefined);
     // A rejected answer keeps its draft; return the keyboard to the active dialog's field.
     if (!result.ok && input) {
       const dialog = shadow.querySelector('dialog');

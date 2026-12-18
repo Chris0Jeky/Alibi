@@ -7,6 +7,10 @@ Base: `origin/main` `7f8edfca` (includes durable Escape saves from #966). Branch
 ## Changed
 
 - `src/castle/escape-player.mjs`
+  - Review fix (Codex P2 on #985): a rejected action without an answer field keeps its own
+    explicit focus target (`{ do: 'escape-act', value: handle }`) so a rebuilt inspector returns
+    keyboard focus to the attempted control instead of the dialog's Close button. Rejected
+    actions with an answer field still restore focus and selection to that field.
   - A rejected answer now looks up `[data-escape-answer]` in the active Castle dialog when
     `inspecting` is open and the dialog is open, otherwise in the escape room root. It keeps the
     failed draft and restores focus, selection range and direction to the field; list-path wrong
@@ -29,7 +33,9 @@ Base: `origin/main` `7f8edfca` (includes durable Escape saves from #966). Branch
   - Added `focused_field(page)` helper and extended the existing wrong-answer inspector block at
     both 320x740 and 844x390: dialog-field focus, both-representation draft/status sync, selection
     retention across the rejected-answer rebuild, unchanged gameplay, synthetic composing-Enter
-    guard, and field-node retention across a second unchanged inspector redraw.
+    guard, and field-node retention across a second unchanged inspector redraw. A rejected
+    service-gate action without an answer field asserts focus stays on the same `escape-act`
+    control across the inspector rebuild and returns to the object when the dialog closes.
 - `docs/state/2026-12-17-issue-951-933-escape-focus.md`: this handoff.
 
 ### Conflict note for #965
