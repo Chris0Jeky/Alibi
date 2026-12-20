@@ -73,6 +73,20 @@ with sync_playwright() as playwright:
 
         route("/salon/blockcabinet")
         page.locator('.bc-host .bc-cell').first.wait_for(timeout=20000)
+        first_cell = page.locator('.bc-host .bc-cell[data-cell="0"]')
+        first_cell.focus()
+        for chord in ('Alt+ArrowRight', 'Control+ArrowDown', 'Meta+ArrowRight'):
+            page.keyboard.press(chord)
+        check(
+            first_cell.evaluate('el => el === document.activeElement'),
+            f"Ctrl, Cmd and Alt arrows leave Block Cabinet focus alone at {width}px",
+        )
+        page.keyboard.press('ArrowRight')
+        check(
+            page.locator('.bc-host .bc-cell[data-cell="1"]').evaluate('el => el === document.activeElement'),
+            f"Plain arrows still move Block Cabinet focus at {width}px",
+        )
+        page.keyboard.press('ArrowLeft')
         restart = page.locator('.bc-host').get_by_role('button', name='Start again', exact=True)
         check(restart.is_visible(), f"Enhanced Block Cabinet exposes Start again at {width}px")
         actions = page.locator('.bc-host .bc-controls')

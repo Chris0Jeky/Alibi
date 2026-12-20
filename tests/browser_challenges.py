@@ -293,6 +293,11 @@ try:
         # Tap the adjacent square, then walk with the keyboard from the kept focus.
         page.locator(f'[data-action="step"][data-value="{path[1]}"]').click()
         assert '2 moves so far' in page.locator('.challenge-status').inner_text()
+        # Ctrl, Cmd and Alt arrows belong to the browser (Alt+Left is Back), not the warehouse.
+        # Alt+Left is not pressed here because Chromium would leave the page.
+        for chord in ('Control+', 'Meta+') + (() if path[2] == 'left' else ('Alt+',)):
+            page.keyboard.press(chord + 'Arrow' + path[2].capitalize())
+        assert '2 moves so far' in page.locator('.challenge-status').inner_text()
         page.keyboard.press('Arrow' + path[2].capitalize())
         assert '3 moves so far' in page.locator('.challenge-status').inner_text()
 
