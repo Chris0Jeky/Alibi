@@ -60,8 +60,9 @@ esac
         self.assertEqual(
             files["alibi-ci-mirrors.txt"].splitlines(),
             [
-                "https://mirrors.edge.kernel.org/ubuntu/\tpriority:1",
-                "https://mirrors.nic.funet.fi/ubuntu/\tpriority:2",
+                "http://azure.archive.ubuntu.com/ubuntu/\tpriority:1",
+                "https://mirrors.edge.kernel.org/ubuntu/\tpriority:2",
+                "https://mirrors.nic.funet.fi/ubuntu/\tpriority:3",
             ],
         )
         self.assertEqual(files["apt-mirrors.txt"], files["alibi-ci-mirrors.txt"])
