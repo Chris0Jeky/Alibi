@@ -12,7 +12,8 @@ mirror_list=/etc/apt/alibi-ci-mirrors.txt
 runner_mirror_list=/etc/apt/apt-mirrors.txt
 # The runner's in-region archive first: a slow (not failing) mirror never triggers the
 # priority fallback, and the 2026-12-19 kernel.org slowdown timed out every APT phase.
-# Plain HTTP is safe here because APT verifies the signed indexes against the keyring.
+# Plain HTTP keeps integrity (APT verifies signed indexes); like the stock runner config it
+# accepts an in-path replay of older signed indexes.
 primary=http://azure.archive.ubuntu.com/ubuntu/
 fallback=https://mirrors.edge.kernel.org/ubuntu/
 fallback2=https://mirrors.nic.funet.fi/ubuntu/

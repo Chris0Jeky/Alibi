@@ -9,7 +9,9 @@ fallback to Funet never fired.
 
 `tools/ci-ubuntu-sources.sh` now lists the runner's in-region `azure.archive.ubuntu.com` first,
 then kernel.org and Funet as fallbacks. APT still verifies the signed indexes against the Ubuntu
-archive keyring, so plain HTTP to the Azure mirror is not a trust change. No workflow changed.
+archive keyring, so plain HTTP to the Azure mirror is not an integrity change; it does admit an
+in-path replay of older signed indexes (no `Valid-Until`), as the stock runner configuration
+already does. No workflow changed.
 
 ## Evidence
 
