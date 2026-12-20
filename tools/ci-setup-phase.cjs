@@ -244,7 +244,7 @@ function pipeRedacted(stream, destination, redact) {
 const KILL_DRAIN_MS = 2000;
 const TRACK_INTERVAL_MS = 500;
 
-// Linux /proc snapshot: pid -> { ppid, start }. Elsewhere it is empty and only the
+// Linux /proc snapshot: pid -> { ppid, pgrp, start }. Elsewhere it is empty and only the
 // direct child's process group is signalled.
 function readProcessTable() {
   const table = new Map();
@@ -260,7 +260,12 @@ function readProcessTable() {
       const stat = fs.readFileSync(`/proc/${entry}/stat`, 'utf8');
       // Fields after the parenthesised command name start at field 3 (state).
       const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
-      table.set(Number(entry), { ppid: Number(fields[1]), start: fields[19] });
+      if (fields[0] === 'Z') continue; // A zombie has already exited.
+      table.set(Number(entry), {
+        ppid: Number(fields[1]),
+        pgrp: Number(fields[2]),
+        start: fields[19],
+      });
     } catch {
       // The process exited while the table was read.
     }
@@ -295,10 +300,20 @@ function trackDescendants(known) {
 function signalTree(rootPid, known, signal) {
   const table = trackDescendants(known);
   const denied = [];
-  try {
-    process.kill(-rootPid, signal);
-  } catch {
-    // The group is gone, or this platform has no process groups.
+  // Signal the group only while a tracked member still leads or belongs to it, so a
+  // reused group id is never signalled. Without /proc the group is all there is.
+  const groupLive =
+    table.size === 0 ||
+    [...known].some(([pid, start]) => {
+      const live = table.get(pid);
+      return live && live.start === start && live.pgrp === rootPid;
+    });
+  if (groupLive) {
+    try {
+      process.kill(-rootPid, signal);
+    } catch {
+      // The group is gone, or this platform has no process groups.
+    }
   }
   for (const [pid, start] of known) {
     const live = table.get(pid);
@@ -317,7 +332,7 @@ function sudoKill(signal, pids) {
   // Non-interactive: without passwordless sudo this fails quietly and the drain bound holds.
   spawnSync('sudo', ['-n', 'kill', '-s', signal.replace(/^SIG/, ''), ...pids.map(String)], {
     stdio: 'ignore',
-    timeout: 5000,
+    timeout: 2000,
     windowsHide: true,
   });
 }
@@ -337,6 +352,8 @@ function runCommand({
     let timedOut = false;
     let settled = false;
     let deniedCount = 0;
+    let killSent = false;
+    let closed = null;
     const known = new Map();
     const timers = [];
     const elapsedSeconds = () => Number(process.hrtime.bigint() - started) / 1e9;
@@ -391,7 +408,12 @@ function runCommand({
       launchError = error.code || 'unknown';
       finish(null, null);
     });
-    child.on('close', finish);
+    child.on('close', (code, signal) => {
+      // After SIGTERM, descendants that ignored it still get SIGKILL, even if the
+      // installer already exited and closed its pipes.
+      if (timedOut && !killSent) closed = [code, signal];
+      else finish(code, signal);
+    });
 
     // The deadline runs until both pipes close: an exited child whose descendants
     // still hold its output is not finished.
@@ -402,12 +424,18 @@ function runCommand({
         deniedCount = signalTree(child.pid, known, 'SIGTERM');
         timers.push(
           setTimeout(() => {
+            killSent = true;
             deniedCount = Math.max(deniedCount, signalTree(child.pid, known, 'SIGKILL'));
-            // Whatever could not be killed must not hold the phase open.
+            if (closed) {
+              finish(...closed);
+              return;
+            }
+            // Whatever could not be killed must not hold the phase (or Node) open.
             timers.push(
               setTimeout(() => {
                 child.stdout.destroy();
                 child.stderr.destroy();
+                child.unref();
                 finish(null, 'SIGKILL');
               }, KILL_DRAIN_MS),
             );

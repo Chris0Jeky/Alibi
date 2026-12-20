@@ -133,13 +133,21 @@ test(
   },
 );
 
+// kill(pid, 0) also succeeds for an unreaped zombie, so read the state and give an
+// orphan's new parent a moment to reap it.
 function alive(pid) {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    let state;
+    try {
+      const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+      state = stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3);
+    } catch {
+      return false;
+    }
+    if (state !== 'Z') return true;
+    spawnSync('sleep', ['0.05']);
   }
+  return false;
 }
 
 function spawnedPid(output) {

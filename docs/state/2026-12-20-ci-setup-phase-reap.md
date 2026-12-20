@@ -14,8 +14,12 @@ in another session), so TERM/KILL never reached it and it held the phase's outpu
   still reach processes that left the group or were orphaned, and never signals a reused pid;
 - at the deadline it sends SIGTERM to the group and every recorded descendant, then SIGKILL after
   the grace period; descendants that refuse with EPERM (root under sudo) get `sudo -n kill`;
-- 2 s after SIGKILL it stops waiting for output pipes, so the phase returns within
-  budget + grace + 2 s with exit 124 even if something survives;
+- SIGKILL follows even when the installer exits during the grace period, so descendants that
+  ignored SIGTERM do not outlive the phase; the group is signalled only while a tracked member
+  still belongs to it, so a reused group id is never hit;
+- 2 s after SIGKILL it stops waiting for output pipes and releases the child handle, so the
+  phase returns with exit 124 within budget + grace + 2 s, plus at most 2 s for each of the two
+  `sudo -n kill` calls if sudo stalls;
 - SIGINT/SIGTERM to the wrapper (step cancellation) kills the installer tree first.
 
 Workflow invocations and the usage/diagnostic/redaction behaviour are unchanged.
@@ -24,9 +28,13 @@ Workflow invocations and the usage/diagnostic/redaction behaviour are unchanged.
 
 - Reproducer on WSL Ubuntu (`td-ci-linux`, Node 24): `--timeout-seconds 1 --grace-seconds 1 --
   bash -c "setsid sleep 8 & wait"` took `elapsed=8.2s` before, `1.0s` after, no survivor.
-- `node --test tests/ci-setup-phase.test.cjs` on that host: 7/7, three runs. The two new
+- `node --test tests/ci-setup-phase.test.cjs` on that host: 7/7, three runs (and again after the
+  review fixes). The two new
   escape/orphan tests fail against main's helper (4 pass, 2 fail). Windows: 7 skipped (Linux-only).
 - Prettier check on both files.
+- Review: fresh-context Claude reviewer (3 LOW) and Codex Astra lens (2 high, 3 medium); all
+  five distinct findings fixed in one round (unref at drain, SIGKILL after an early close,
+  group-id liveness, 2 s sudo bound, zombie-aware test `alive`).
 
 ## NOT verified
 
