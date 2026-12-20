@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const test = require('node:test');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -18,7 +18,13 @@ const SAFE_APT_CONFIG = [
   'Authorization::Token "must-never-be-logged";',
 ].join('\n');
 
-function runPhase({ timeoutSeconds = 2, graceSeconds = 0.1, childSource, env = {} }) {
+function runPhase({
+  timeoutSeconds = 2,
+  graceSeconds = 0.1,
+  childSource,
+  env = {},
+  limitMs = 4000,
+}) {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'alibi-ci-setup-'));
   const sourcesFile = path.join(fixture, 'ubuntu.sources');
   const aptConfigScript = path.join(fixture, 'apt-config.cjs');
@@ -65,7 +71,7 @@ function runPhase({ timeoutSeconds = 2, graceSeconds = 0.1, childSource, env = {
       https_proxy: '',
       ...env,
     },
-    timeout: 4000,
+    timeout: limitMs,
   });
   return { fixture, result, output: `${result.stdout || ''}${result.stderr || ''}` };
 }
@@ -75,7 +81,7 @@ function removeFixture(fixture) {
 }
 
 test(
-  'zero or sub-millisecond bounds cannot disable GNU timeout',
+  'zero or sub-millisecond bounds cannot disable the phase deadline',
   { skip: process.platform !== 'linux' },
   () => {
     for (const bounds of [
@@ -123,6 +129,125 @@ test(
       assert.match(output, /installer started/);
     } finally {
       removeFixture(fixture);
+    }
+  },
+);
+
+function alive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function spawnedPid(output) {
+  const match = output.match(/escaped pid=(\d+)/);
+  assert.ok(match, output);
+  return Number(match[1]);
+}
+
+// Like root apt-get under sudo: the installer's own child leaves its session and
+// process group but keeps the phase's output pipes open.
+test(
+  'a descendant that leaves the process group is stopped with the phase',
+  { skip: process.platform !== 'linux' },
+  () => {
+    const { fixture, result, output } = runPhase({
+      timeoutSeconds: 1,
+      graceSeconds: 0.1,
+      childSource: [
+        "const { spawn } = require('node:child_process');",
+        "const escaped = spawn('setsid', ['sleep', '30'], { stdio: 'inherit' });",
+        "process.stdout.write('escaped pid=' + escaped.pid + '\\n');",
+        'setInterval(() => {}, 1000);',
+      ].join('\n'),
+    });
+    const pid = spawnedPid(output);
+    try {
+      assert.equal(result.error, undefined, output);
+      assert.equal(result.status, 124, output);
+      const elapsed = Number(output.match(/elapsed=(\d+\.\d+)s timed out/)[1]);
+      assert.ok(elapsed < 2, output);
+      assert.equal(alive(pid), false, 'escaped descendant survived the phase');
+    } finally {
+      if (alive(pid)) process.kill(pid, 'SIGKILL');
+      removeFixture(fixture);
+    }
+  },
+);
+
+test(
+  'an orphan that holds the output pipes cannot hold the phase past its drain bound',
+  { skip: process.platform !== 'linux' },
+  () => {
+    const { fixture, result, output } = runPhase({
+      timeoutSeconds: 1,
+      graceSeconds: 0.1,
+      limitMs: 8000,
+      // The intermediate shell exits at once, so the orphan is never seen as a descendant.
+      childSource: [
+        "const { execFileSync } = require('node:child_process');",
+        "const pid = execFileSync('setsid', ['sh', '-c', 'sleep 30 >&2 & echo $!'], {",
+        "  stdio: ['ignore', 'pipe', 'inherit'],",
+        '}).toString().trim();',
+        "process.stdout.write('escaped pid=' + pid + '\\n');",
+        "process.on('SIGTERM', () => process.exit(143));",
+        'setInterval(() => {}, 1000);',
+      ].join('\n'),
+    });
+    const pid = spawnedPid(output);
+    try {
+      assert.equal(result.error, undefined, output);
+      assert.equal(result.status, 124, output);
+      const elapsed = Number(output.match(/elapsed=(\d+\.\d+)s timed out/)[1]);
+      assert.ok(elapsed < 4.5, output);
+    } finally {
+      if (alive(pid)) process.kill(pid, 'SIGKILL');
+      removeFixture(fixture);
+    }
+  },
+);
+
+test(
+  'cancelling the phase stops the installer in its separate process group',
+  { skip: process.platform !== 'linux' },
+  async () => {
+    const helper = spawn(
+      process.execPath,
+      [
+        HELPER,
+        '--phase',
+        'cancelled-install',
+        '--timeout-seconds',
+        '30',
+        '--apt-sources-file',
+        '/nonexistent',
+        '--',
+        'sh',
+        '-c',
+        'echo "installer pid=$$"; exec sleep 30',
+      ],
+      { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] },
+    );
+    let output = '';
+    const pid = await new Promise((resolve, reject) => {
+      helper.stdout.on('data', (chunk) => {
+        output += chunk;
+        const match = output.match(/installer pid=(\d+)/);
+        if (match) resolve(Number(match[1]));
+      });
+      helper.on('exit', () => reject(Error(output)));
+    });
+    const exited = new Promise((resolve) => helper.on('exit', (code) => resolve(code)));
+    helper.kill('SIGTERM');
+    try {
+      assert.equal(await exited, 143);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      assert.equal(alive(pid), false, 'installer survived the cancelled phase');
+    } finally {
+      if (alive(pid)) process.kill(pid, 'SIGKILL');
     }
   },
 );
