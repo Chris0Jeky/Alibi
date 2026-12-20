@@ -10,13 +10,18 @@ sources=/etc/apt/sources.list.d/ubuntu.sources
 keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
 mirror_list=/etc/apt/alibi-ci-mirrors.txt
 runner_mirror_list=/etc/apt/apt-mirrors.txt
-primary=https://mirrors.edge.kernel.org/ubuntu/
-fallback=https://mirrors.nic.funet.fi/ubuntu/
+# The runner's in-region archive first: a slow (not failing) mirror never triggers the
+# priority fallback, and the 2026-12-19 kernel.org slowdown timed out every APT phase.
+# Plain HTTP keeps integrity (APT verifies signed indexes); like the stock runner config it
+# accepts an in-path replay of older signed indexes.
+primary=http://azure.archive.ubuntu.com/ubuntu/
+fallback=https://mirrors.edge.kernel.org/ubuntu/
+fallback2=https://mirrors.nic.funet.fi/ubuntu/
 
 sudo test -s "$sources"
 sudo test -r "$keyring"
 # Unqualified APT can also read the runner's stock mirror list.
-printf '%s\tpriority:%s\n' "$primary" 1 "$fallback" 2 |
+printf '%s\tpriority:%s\n' "$primary" 1 "$fallback" 2 "$fallback2" 3 |
   sudo tee "$mirror_list" "$runner_mirror_list" >/dev/null
 
 # Native explicitly uses this file and Playwright invokes APT itself.
@@ -38,4 +43,4 @@ Acquire::https::Timeout "15";
 APT::Update::Error-Mode "any";
 CONFIG
 
-printf 'Ubuntu APT mirrors (in order): %s %s\n' "$primary" "$fallback"
+printf 'Ubuntu APT mirrors (in order): %s %s %s\n' "$primary" "$fallback" "$fallback2"
