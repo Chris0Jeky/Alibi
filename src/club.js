@@ -2202,6 +2202,13 @@
       return;
     }
     if (route.page === 'salon' && route.id === 'archive') {
+      if (e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        action({ dataset: { action: 'club-undo', id: 'archive' } });
+        return;
+      }
+      // Walk shortcuts must not swallow Ctrl, Cmd, or Alt (Ctrl+S, Ctrl+D, Alt+Left).
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const d = {
         ArrowUp: 'up',
         ArrowRight: 'right',
@@ -2215,10 +2222,6 @@
       if (d) {
         e.preventDefault();
         action({ dataset: { action: 'club-walk', value: d } });
-      }
-      if (e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        action({ dataset: { action: 'club-undo', id: 'archive' } });
       }
     }
   });
