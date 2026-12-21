@@ -254,8 +254,14 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       // #884 Club controls refuse after a save conflict (one requireSavable() guard), merged with
       // main after #896/#889: 135,556 -> 135,612 (+56). 87 x 64 would leave 4, so 127 KiB + 5,632
       // (88 x 64) leaves 68 for identity/hash noise. No feature room.
-      info.javascriptGzipBytes < 127 * 1024 + 5632,
-      'Application bundle stays under 127 KiB + 5,632 bytes gzip',
+      // Seeded cover art (src/covers.js): the drawings are an optional chunk outside startup
+      // and the precache; startup carries only the hook in AlibiUI.art (use the chunk when
+      // present, data-cover for redrawing what is already shown, a script tag after load) and
+      // the chunk URL in the config. Measured 135,663 -> 135,775 (+112) on main after #995,
+      // after dropping a delay and an attribute branch. Excess 95; 127 KiB + 5,760 (90 x 64)
+      // leaves 33 for identity/hash noise. No feature room.
+      info.javascriptGzipBytes < 127 * 1024 + 5760,
+      'Application bundle stays under 127 KiB + 5,760 bytes gzip',
     );
   });
   await t.test('Privacy copy is deferred, precached and inline only in standalone', () => {
@@ -308,6 +314,38 @@ test('shell and content stay inside the existing ceilings', async (t) => {
     // Measured 19,704 bytes, 8,543 gzip.
     assert.ok(info.voicesChunkBytes < 20 * 1024, 'The Voices chunk stays under 20 KiB');
     assert.ok(info.voicesChunkGzipBytes < 9 * 1024, 'The Voices chunk stays under 9 KiB gzip');
+  });
+  await t.test('cover art is optional, outside startup, the core shell and standalone', () => {
+    const matches = assetNames.filter((name) => /^covers\.[a-f0-9]{12}\.js$/.test(name));
+    assert.equal(matches.length, 1, 'One hashed cover-art chunk is emitted');
+    const url = `./assets/${matches[0]}`,
+      chunk = fs.readFileSync(path.join(root, 'dist', url));
+    assert.equal(chunk.length, info.coversChunkBytes, 'Cover-art chunk bytes are reported');
+    assert.equal(zlib.gzipSync(chunk).length, info.coversChunkGzipBytes);
+    assert.ok(
+      !serviceWorker.includes(url),
+      'The chunk is not precached; offline keeps the static art',
+    );
+    assert.ok(
+      !fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8').includes(matches[0]),
+      'The chunk is not a startup script',
+    );
+    const app = fs.readFileSync(
+      path.join(
+        root,
+        'dist/assets',
+        assetNames.find((n) => /^alibi\.[a-f0-9]{12}\.js$/.test(n)),
+      ),
+      'utf8',
+    );
+    assert.ok(app.includes(`"covers":"${url}"`), 'The app config names the chunk');
+    assert.doesNotMatch(app, /cv-turn/, 'The drawings stay out of the application bundle');
+    const standalone = fs.readFileSync(path.join(root, 'alibi-deluxe-play.html'), 'utf8');
+    assert.match(standalone, /"covers":null/, 'The standalone file keeps the static drawings');
+    assert.doesNotMatch(standalone, /cv-turn/);
+    // Measured 22,466 bytes / 9,674 gzip for thirteen generators, the plate and the motion styles.
+    assert.ok(info.coversChunkBytes < 24 * 1024, 'The cover-art chunk stays under 24 KiB');
+    assert.ok(info.coversChunkGzipBytes < 10 * 1024, 'The cover-art chunk stays under 10 KiB gzip');
   });
   await t.test('platform and identity stay within their gzip budget', () => {
     assert.ok(info.platformGzipBytes < 6 * 1024, 'Platform and identity stay under 6 KiB gzip');
