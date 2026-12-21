@@ -36,10 +36,10 @@ asked for more procedurally generated art, more kinds of it and a more premium f
 
 ## Budgets
 
-- Application JS gzip: 135,663 on main after #995 -> 135,772 (+109). The ceiling moves from
+- Application JS gzip: 135,663 on main after #995 -> 135,775 (+112). The ceiling moves from
   127 KiB + 5,632 to 127 KiB + 5,760 with the measurement recorded in `tests/budget.test.cjs`.
 - Precached shell: unchanged apart from the hook (+~300 bytes, inside the existing ceiling).
-- New chunk: 22,521 bytes / 9,700 gzip, under new 24 KiB / 10 KiB ceilings. Not precached: offline
+- New chunk: 22,466 bytes / 9,674 gzip, under new 24 KiB / 10 KiB ceilings. Not precached: offline
   or before it loads, the static drawings show. Each cover is under 12 KiB of SVG.
 
 ## Evidence

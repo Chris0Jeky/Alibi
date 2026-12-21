@@ -481,7 +481,7 @@
         rose += trace(pts, 1);
       }
       let out = circle(cx, cy, to + 12, 'none', ` stroke="${wash}" stroke-width="5"`);
-      out += `<g class="cv-turn" style="transform-origin:${cx}px ${cy}px">${path(rose, 'none', ink, 0.7, ' opacity=".8"')}</g>`;
+      out += `<g class="cv-turn">${path(rose, 'none', ink, 0.7, ' opacity=".8"')}</g>`;
       out +=
         circle(cx, cy, from * 0.6, gold, ` stroke="${ink}" stroke-width=".8"`) +
         text(cx, cy + 5, r.int(1, 9), ink, 14);
@@ -622,7 +622,7 @@
         rays += line(sx + 19 * cos(a), sy + 19 * sin(a), sx + q * cos(a), sy + q * sin(a));
       }
       out +=
-        `<g class="cv-turn" style="transform-origin:${N(sx)}px ${N(sy)}px">${path(rays, 'none', gold, 1.4)}</g>` +
+        `<g class="cv-turn">${path(rays, 'none', gold, 1.4)}</g>` +
         circle(sx, sy, 16, gold, ` stroke="${ink}" stroke-width=".8"`);
       for (let k = 1; k < 4; k++)
         out += circle(
@@ -1023,9 +1023,11 @@
 
   // Motion that answers a hand: still until the card is hovered or focused, and never with
   // reduced motion (the device setting or Alibi's own).
+  // Turning groups are drawn symmetric about their centre, so with fill-box the centre of their
+  // own box is the pivot.
   const STYLE = `.cv-in{animation:cv-in .45s ease-out both}.cv-art>*{transition:transform .6s cubic-bezier(.2,.7,.2,1)}
 .cv-turn,.cv-glow,.cv-drift,.cv-sway,.cv-flow{animation:12s linear infinite paused;transform-box:fill-box}
-.cv-turn{animation-name:cv-turn;animation-duration:40s}.cv-glow{animation:cv-glow 3.2s ease-in-out infinite alternate paused}
+.cv-turn{animation-name:cv-turn;animation-duration:40s;transform-origin:50% 50%}.cv-glow{animation:cv-glow 3.2s ease-in-out infinite alternate paused}
 .cv-drift{animation:cv-drift 4s ease-in-out infinite alternate paused}.cv-sway{animation:cv-sway 3.4s ease-in-out infinite alternate paused;transform-origin:50% 100%}
 .cv-flow{animation:cv-flow 1.6s linear infinite paused}
 :is(.card-open,.club-category,.book-card):is(:hover,:focus-visible) .cv :is(.cv-turn,.cv-glow,.cv-drift,.cv-sway,.cv-flow){animation-play-state:running}

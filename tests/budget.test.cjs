@@ -257,9 +257,9 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       // Seeded cover art (src/covers.js): the drawings are an optional chunk outside startup
       // and the precache; startup carries only the hook in AlibiUI.art (use the chunk when
       // present, data-cover for redrawing what is already shown, a script tag after load) and
-      // the chunk URL in the config. Measured 135,663 -> 135,772 (+109) on main after #995,
-      // after dropping a delay and an attribute branch. Excess 92; 127 KiB + 5,760 (90 x 64)
-      // leaves 36 for identity/hash noise. No feature room.
+      // the chunk URL in the config. Measured 135,663 -> 135,775 (+112) on main after #995,
+      // after dropping a delay and an attribute branch. Excess 95; 127 KiB + 5,760 (90 x 64)
+      // leaves 33 for identity/hash noise. No feature room.
       info.javascriptGzipBytes < 127 * 1024 + 5760,
       'Application bundle stays under 127 KiB + 5,760 bytes gzip',
     );
@@ -343,7 +343,7 @@ test('shell and content stay inside the existing ceilings', async (t) => {
     const standalone = fs.readFileSync(path.join(root, 'alibi-deluxe-play.html'), 'utf8');
     assert.match(standalone, /"covers":null/, 'The standalone file keeps the static drawings');
     assert.doesNotMatch(standalone, /cv-turn/);
-    // Measured 22,521 bytes / 9,700 gzip for thirteen generators, the plate and the motion styles.
+    // Measured 22,466 bytes / 9,674 gzip for thirteen generators, the plate and the motion styles.
     assert.ok(info.coversChunkBytes < 24 * 1024, 'The cover-art chunk stays under 24 KiB');
     assert.ok(info.coversChunkGzipBytes < 10 * 1024, 'The cover-art chunk stays under 10 KiB gzip');
   });
