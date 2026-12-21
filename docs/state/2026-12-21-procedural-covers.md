@@ -22,9 +22,12 @@ asked for more procedurally generated art, more kinds of it and a more premium f
 - A shared plate: ground, a soft light, ruled grain, a vignette, an inner border and a serial.
 - Motion only answers a hand: animations are paused until the card is hovered or focused, and
   are removed by `prefers-reduced-motion` and by Alibi's own Reduce motion setting.
-- `src/presentation.js`: `art()` uses the chunk when present (except run previews, which keep
-  the saved marks), stamps `data-cover="family|id"` so the chunk can redraw drawings already on
+- `src/presentation.js`: `art()` uses the chunk when present (except Picture logic run
+  previews, which keep the saved marks), stamps `data-cover="family|id"` so the chunk can redraw drawings already on
   screen, and appends the chunk's script after `load`.
+- Byte accounting: `coversChunkBytes` joins the optional parts of `uncompressedBytes` in the
+  experience, house and workshop accounting tests; `tests/sw.test.cjs` lists it as optional. The
+  gallery exporter strips `data-cover` so `assets-source` card exports are unchanged.
 - `tools/build.cjs`: emits `assets/covers.<hash>.js`, names it in the config, keeps it out of the
   service-worker precache and `coreOfflineBytes`, reports `coversChunkBytes`/`GzipBytes`. The
   standalone file sets `covers: null` and keeps the static drawings.
@@ -33,10 +36,10 @@ asked for more procedurally generated art, more kinds of it and a more premium f
 
 ## Budgets
 
-- Application JS gzip: 135,663 on main after #995 -> 135,764 (+101). The ceiling moves from
+- Application JS gzip: 135,663 on main after #995 -> 135,772 (+109). The ceiling moves from
   127 KiB + 5,632 to 127 KiB + 5,760 with the measurement recorded in `tests/budget.test.cjs`.
 - Precached shell: unchanged apart from the hook (+~300 bytes, inside the existing ceiling).
-- New chunk: 22,479 bytes / 9,689 gzip, under new 24 KiB / 10 KiB ceilings. Not precached: offline
+- New chunk: 22,521 bytes / 9,700 gzip, under new 24 KiB / 10 KiB ceilings. Not precached: offline
   or before it loads, the static drawings show. Each cover is under 12 KiB of SVG.
 
 ## Evidence
