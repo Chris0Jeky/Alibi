@@ -349,7 +349,13 @@ async function main() {
       .replace('currentColor', P.petrol);
     put(source, body);
     const card = `assets-source/library/visuals/card-${type}.svg`;
-    put(card, ctx.AlibiUI.art(type).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+    // data-cover only tells the optional cover chunk what to redraw in the app.
+    put(
+      card,
+      ctx.AlibiUI.art(type)
+        .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
+        .replace(/ data-cover="[^"]*"/, ''),
+    );
     entries.push({
       id: 'family-' + type,
       title: m.title,

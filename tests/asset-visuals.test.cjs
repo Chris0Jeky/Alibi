@@ -42,10 +42,9 @@ test('Sudoku and Bridges gallery cards exactly export their current live diagram
   );
   for (const type of ['sudoku', 'bridges']) {
     const cardPath = `assets-source/library/visuals/card-${type}.svg`;
-    const expected = ui.AlibiUI.art(type).replace(
-      '<svg ',
-      '<svg xmlns="http://www.w3.org/2000/svg" ',
-    );
+    const expected = ui.AlibiUI.art(type)
+      .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
+      .replace(/ data-cover="[^"]*"/, '');
     const actual = fs.readFileSync(path.join(root, cardPath), 'utf8');
     assert.equal(actual, expected, `${type} card export tracks the live diagram`);
     assert.equal(

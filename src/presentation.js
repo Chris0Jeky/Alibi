@@ -358,8 +358,9 @@
   // Seeded cover art (src/covers.js) replaces these drawings once its optional chunk arrives;
   // run previews keep the saved marks. data-cover lets the chunk redraw what is already shown.
   function art(type, p = null, variant = 0, state = null) {
-    const seed = p?.id ?? variant;
-    if (!state && root.AlibiCovers) return root.AlibiCovers(type, seed);
+    const seed = p?.id ?? variant,
+      run = type === 'nonogram' && state;
+    if (!run && root.AlibiCovers) return root.AlibiCovers(type, seed);
     const d = data[type] || data.scene,
       col = palettes[d.color],
       fg = col[2];
@@ -368,7 +369,7 @@
         `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`,
       txt = (x, y, t, c = fg, size = 14) =>
         `<text x="${x}" y="${y}" font-size="${size}" font-family="system-ui,sans-serif" font-weight="500" text-anchor="middle" fill="${c}">${t}</text>`;
-    if (type === 'nonogram' && state) {
+    if (run) {
       const n = p.size;
       parts += `<g transform="translate(95 24) scale(${130 / n})"><rect width="${n}" height="${n}" fill="#f4f0e8"/><path fill="${fg}" d="${state.cells.map((v, i) => (v === 1 ? `M${i % n} ${Math.floor(i / n)}h1v1h-1z` : '')).join('')}"/></g>`;
     } else if (type === 'sudoku') {
@@ -526,7 +527,7 @@
       if (type === 'futoshiki') parts += txt(51, 44, '&lt;', fg, 16);
       parts += '</g>';
     }
-    return `<svg viewBox="0 0 320 180" aria-hidden="true" focusable="false" class="puzzle-art" data-cover="${state ? '' : type + '|' + seed}">${parts}</svg>`;
+    return `<svg viewBox="0 0 320 180" aria-hidden="true" focusable="false" class="puzzle-art" data-cover="${run ? '' : type + '|' + seed}">${parts}</svg>`;
   }
   root.AlibiUI = { data, icon, art };
   const covers = root.ALIBI_CONFIG?.covers;

@@ -57,7 +57,7 @@ test('covers read only the puzzle id, so they cannot show a solution', () => {
   }
 });
 
-test('run previews and the fallback keep the static drawing with or without the chunk', () => {
+test('picture-logic run previews keep their saved marks with or without the chunk', () => {
   const withCovers = load().AlibiUI,
     fallback = load({ covers: false }).AlibiUI;
   const p = { id: 'tiny-star', size: 5 },
