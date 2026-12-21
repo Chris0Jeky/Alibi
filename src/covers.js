@@ -671,18 +671,22 @@
         gx = 172,
         gy = 34;
       out += `<rect x="${gx - 8}" y="${gy - 8}" width="${n * s + 4 + 8}" height="${n * s + 4 + 8}" rx="6" fill="${CREAM}" stroke="${ink}" stroke-width="1"/>`;
+      // A Latin square (each number once per row and column) so the shown numbers and signs agree.
+      const order = r.shuffle([1, 2, 3, 4]),
+        step = r.pick([1, 3]),
+        value = (k) => order[((k % n) * step + floor(k / n)) % n];
       for (let i = 0; i < n * n; i++) {
         const x = gx + (i % n) * s,
           y = gy + floor(i / n) * s;
-        out += `<rect x="${x}" y="${y}" width="${s - 8}" height="${s - 8}" rx="3" fill="${ground(r, wash)}" stroke="${ink}" stroke-width=".7"/>`;
-        if (r() < 0.25) out += text(x + 10, y + 14.5, r.int(1, n), ink, 12);
+        out += `<rect x="${x}" y="${y}" width="${s - 8}" height="${s - 8}" rx="3" fill="${r() < 0.5 ? CREAM : wash}" stroke="${ink}" stroke-width=".7"/>`;
+        if (r() < 0.25) out += text(x + 10, y + 14.5, value(i), ink, 12);
         if (i % n < n - 1 && r() < 0.35) {
-          const w = r() < 0.5 ? 3 : -3,
+          const w = value(i) < value(i + 1) ? 3 : -3,
             mx = x + s - 4;
           out += path(`M${mx + w} ${y + 6}l${-2 * w} 4l${2 * w} 4`, 'none', gold, 1.8);
         }
         if (floor(i / n) < n - 1 && r() < 0.3) {
-          const w = r() < 0.5 ? 3 : -3,
+          const w = value(i) < value(i + n) ? 3 : -3,
             my = y + s - 4;
           out += path(`M${x + 6} ${my + w}l4 ${-2 * w}l4 ${2 * w}`, 'none', gold, 1.8);
         }
@@ -986,11 +990,6 @@
       return out;
     },
   };
-
-  // futoshiki's cells read one of two soft fills; kept outside so the table stays declarative.
-  function ground(r, wash) {
-    return r() < 0.5 ? CREAM : wash;
-  }
 
   // The shared plate: ground, a soft light, an engraved grain, an inner border and a serial.
   function cover(type, seed) {
