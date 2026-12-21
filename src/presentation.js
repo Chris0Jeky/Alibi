@@ -355,7 +355,11 @@
     rose: ['#eee1dc', '#e3ccc4', '#805d55', '#d4a960'],
     amber: ['#f2e8d0', '#e4d4af', '#80693c', '#d99756'],
   };
+  // Seeded cover art (src/covers.js) replaces these drawings once its optional chunk arrives;
+  // run previews keep the saved marks. data-cover lets the chunk redraw what is already shown.
   function art(type, p = null, variant = 0, state = null) {
+    const seed = p?.id ?? variant;
+    if (!state && root.AlibiCovers) return root.AlibiCovers(type, seed);
     const d = data[type] || data.scene,
       col = palettes[d.color],
       fg = col[2];
@@ -522,7 +526,12 @@
       if (type === 'futoshiki') parts += txt(51, 44, '&lt;', fg, 16);
       parts += '</g>';
     }
-    return `<svg viewBox="0 0 320 180" aria-hidden="true" focusable="false" class="puzzle-art">${parts}</svg>`;
+    return `<svg viewBox="0 0 320 180" aria-hidden="true" focusable="false" class="puzzle-art" data-cover="${state ? '' : type + '|' + seed}">${parts}</svg>`;
   }
   root.AlibiUI = { data, icon, art };
+  const covers = root.ALIBI_CONFIG?.covers;
+  covers &&
+    addEventListener('load', () =>
+      document.head.append(Object.assign(document.createElement('script'), { src: covers })),
+    );
 })(globalThis);

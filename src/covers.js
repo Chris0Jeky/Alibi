@@ -54,12 +54,21 @@
     }
     return d + (close ? 'z' : '');
   }
+  // A closed curve through the midpoints of a polygon: softer silhouettes from few points.
+  function smooth(points) {
+    const m = (a, b) => [N((a[0] + b[0]) / 2), N((a[1] + b[1]) / 2)],
+      n = points.length;
+    let d = `M${m(points[n - 1], points[0]).join(' ')}`;
+    for (let i = 0; i < n; i++)
+      d += `Q${N(points[i][0])} ${N(points[i][1])} ${m(points[i], points[(i + 1) % n]).join(' ')}`;
+    return d + 'z';
+  }
   const path = (d, fill = 'none', stroke = '', width = 1, more = '') =>
     `<path d="${d}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${width}"` : ''}${more}/>`;
   const circle = (x, y, r, fill, more = '') =>
     `<circle cx="${N(x)}" cy="${N(y)}" r="${N(r)}" fill="${fill}"${more}/>`;
-  const text = (x, y, value, fill, size = 12, more = '') =>
-    `<text x="${N(x)}" y="${N(y)}" font-size="${size}" font-family="Georgia,serif" text-anchor="middle" fill="${fill}"${more}>${value}</text>`;
+  const text = (x, y, value, fill, size = 12, more = '', anchor = 'middle') =>
+    `<text x="${N(x)}" y="${N(y)}" font-size="${size}" font-family="Georgia,serif" text-anchor="${anchor}" fill="${fill}"${more}>${value}</text>`;
   const line = (x1, y1, x2, y2) => `M${N(x1)} ${N(y1)}L${N(x2)} ${N(y2)}`;
   // A wave drawn with one curve and its repeats: an engraved sea or water line.
   const wave = (x, y, amp, span, count) =>
@@ -83,10 +92,11 @@
      unique id for gradients. Each returns SVG drawn into a 320 x 180 plate. */
   const families = {
     // An island chart: islands with depth rings, a planked bridge network and a compass.
-    bridges(r, [, wash, ink, gold], id) {
-      let out = '';
+    bridges(r, [, wash, ink, gold]) {
+      let sea = '';
       for (let y = 14, i = 0; y < 180; y += 10, i++)
-        out += path(wave(-20 + (i % 2) * 8, y, r.range(0.8, 2.2), 16, 22), 'none', wash, 0.9);
+        sea += wave(-24 + (i % 2) * 11, y, r.range(0.8, 2.2), 22, 15);
+      let out = path(sea, 'none', wash, 0.9);
       const cols = 4,
         rows = 3,
         cells = r.shuffle([...Array(cols * rows).keys()]).slice(0, r.int(5, 7)),
@@ -143,9 +153,15 @@
         }
       }
       for (const isle of isles) {
-        isle.shape = blob(r, isle.x, isle.y, r.range(15, 19));
-        for (const k of [1.9, 1.5])
-          out += path(trace(scale(isle.shape, isle.x, isle.y, k), 1), 'none', ink, 0.6, ' opacity=".28" stroke-dasharray="2 3"');
+        isle.shape = blob(r, isle.x, isle.y, r.range(15, 19), 0.18, 20);
+        for (const k of [1.7])
+          out += path(
+            trace(scale(isle.shape, isle.x, isle.y, k), 1),
+            'none',
+            ink,
+            0.6,
+            ' opacity=".28" stroke-dasharray="2 3"',
+          );
       }
       for (const [a, b, horizontal, count] of edges) {
         const A = isles[a],
@@ -154,13 +170,21 @@
         B.n += count;
         const offsets = count === 2 ? [-3, 3] : [0];
         for (const o of offsets) {
-          const d = horizontal ? line(A.x, A.y + o, B.x, B.y + o) : line(A.x + o, A.y, B.x + o, B.y);
+          const d = horizontal
+            ? line(A.x, A.y + o, B.x, B.y + o)
+            : line(A.x + o, A.y, B.x + o, B.y);
           out += path(d, 'none', gold, 3.4) + path(d, 'none', ink, 1, ' stroke-dasharray="1 4"');
         }
       }
       for (const isle of isles) {
         out += path(trace(isle.shape, 1), '#efe3c6', ink, 1.4);
-        out += path(trace(scale(isle.shape, isle.x, isle.y, 0.72), 1), 'none', '#9db58f', 1.2, ' opacity=".7"');
+        out += path(
+          trace(scale(isle.shape, isle.x, isle.y, 0.72), 1),
+          'none',
+          '#9db58f',
+          1.2,
+          ' opacity=".7"',
+        );
         out += circle(isle.x, isle.y, 9, CREAM, ` stroke="${ink}" stroke-width="1.2"`);
         out += text(isle.x, isle.y + 4, isle.n || 1, ink, 11);
       }
@@ -173,7 +197,7 @@
       }
       out += circle(cx, cy, 11, 'none', ` stroke="${ink}" stroke-width=".6" opacity=".5"`);
       out += path(trace(star, 1), ink, '', 1, ' opacity=".75"');
-      return out + `<radialGradient id="${id}s"/>`;
+      return out;
     },
 
     // A floor plan on drafting paper: rooms split in turn, doors left in the walls,
@@ -205,7 +229,10 @@
       })(0, 0, W, H, 0);
       const tints = ['#e9dfcc', '#d4e0d0', '#e4d4c9', '#d3dfe4', '#ece3d3'];
       let plan = rooms
-        .map(([x, y, w, h], i) => `<rect x="${N(x)}" y="${N(y)}" width="${N(w)}" height="${N(h)}" fill="${tints[i % 5]}"/>`)
+        .map(
+          ([x, y, w, h], i) =>
+            `<rect x="${N(x)}" y="${N(y)}" width="${N(w)}" height="${N(h)}" fill="${tints[i % 5]}"/>`,
+        )
         .join('');
       let grid = '';
       for (let g = 17; g < W; g += 17) grid += line(g, 0, g, H);
@@ -219,7 +246,14 @@
             fh = min(h * 0.3, 16);
           plan += `<rect x="${N(x + r.range(6, w - fw - 6))}" y="${N(y + r.range(6, h - fh - 6))}" width="${N(fw)}" height="${N(fh)}" rx="3" fill="${ink}" opacity=".22"/>`;
         }
-        if (r() < 0.3) plan += circle(x + w / 2, y + h / 2, min(w, h) * 0.18, 'none', ` stroke="${ink}" stroke-width=".8" stroke-dasharray="2 2" opacity=".4"`);
+        if (r() < 0.3)
+          plan += circle(
+            x + w / 2,
+            y + h / 2,
+            min(w, h) * 0.18,
+            'none',
+            ` stroke="${ink}" stroke-width=".8" stroke-dasharray="2 2" opacity=".4"`,
+          );
       }
       let wallPath = `M0 0H${W}V${H}H0Z`;
       for (const [x1, y1, x2, y2] of walls) {
@@ -250,25 +284,29 @@
       marks.forEach(([x, y, w, h], i) => {
         const mx = x + w * 0.7,
           my = y + h * 0.3;
-        plan += path(`M${N(mx - 6)} ${N(my + 5)}l6 -11l6 11z`, gold, ink, 0.8) + text(mx, my + 3.6, i + 1, ink, 6.5);
+        plan +=
+          path(`M${N(mx - 6)} ${N(my + 5)}l6 -11l6 11z`, gold, ink, 0.8) +
+          text(mx, my + 3.6, i + 1, ink, 6.5);
       });
       return `<g transform="translate(62 22) rotate(${tilt} ${W / 2} ${H / 2})"><rect x="4" y="6" width="${W}" height="${H}" rx="3" fill="${ink}" opacity=".16"/><rect width="${W}" height="${H}" fill="#faf8ef"/>${plan}</g>${path(wave(0, 166, 0.6, 12, 28), 'none', wash, 1)}`;
     },
 
     // A pinboard: scattered cards and photographs, a fingerprint, and red thread between pins.
-    dossier(r, [, wash, ink, gold], id) {
+    dossier(r, [, wash, ink]) {
       let out = '';
       for (let y = 18; y < 180; y += 11) out += path(line(0, y, 320, y), 'none', wash, 0.7);
       const count = r.int(4, 5),
-        slots = r.shuffle([
-          [60, 52],
-          [128, 42],
-          [196, 54],
-          [262, 46],
-          [92, 118],
-          [166, 124],
-          [236, 116],
-        ]).slice(0, count),
+        slots = r
+          .shuffle([
+            [60, 52],
+            [128, 42],
+            [196, 54],
+            [262, 46],
+            [92, 118],
+            [166, 124],
+            [236, 116],
+          ])
+          .slice(0, count),
         pins = [];
       slots.forEach(([x, y], i) => {
         const kind = i === 0 ? 'print' : r.pick(['photo', 'note', 'note', 'photo', 'map']),
@@ -279,7 +317,9 @@
         if (kind === 'photo') {
           body += `<rect x="5" y="5" width="${w - 10}" height="${h - 18}" fill="${ink}" opacity=".78"/>`;
           const hx = r.range(16, w - 16);
-          body += circle(hx, 21, 7, wash, ' opacity=".9"') + path(`M${N(hx - 14)} ${h - 13}q14 -22 28 0z`, wash, '', 1, ' opacity=".9"');
+          body +=
+            circle(hx, 21, 7, wash, ' opacity=".9"') +
+            path(`M${N(hx - 14)} ${h - 13}q14 -22 28 0z`, wash, '', 1, ' opacity=".9"');
           body += path(line(8, h - 7, w - 16, h - 7), 'none', ink, 1.2, ' opacity=".5"');
         } else if (kind === 'print') {
           const fx = w / 2,
@@ -287,10 +327,29 @@
           for (let k = 1; k <= 7; k++)
             body += `<ellipse cx="${N(fx + k * 0.25)}" cy="${N(fy - k * 0.2)}" rx="${N(2.2 * k)}" ry="${N(2.8 * k)}" fill="none" stroke="${ink}" stroke-width=".7" stroke-dasharray="${r.int(4, 9)} ${r.int(1, 2)}" transform="rotate(${N(r.range(-8, 8))} ${fx} ${fy})" opacity=".7"/>`;
         } else if (kind === 'map') {
-          body += path(wave(5, 14, 3, 8, 5) + wave(5, 26, 2, 8, 5), 'none', ink, 0.8, ' opacity=".55"');
-          body += circle(r.range(12, w - 12), r.range(10, h - 10), 3, 'none', ` stroke="#b5534a" stroke-width="1.2"`);
+          body += path(
+            wave(5, 14, 3, 8, 5) + wave(5, 26, 2, 8, 5),
+            'none',
+            ink,
+            0.8,
+            ' opacity=".55"',
+          );
+          body += circle(
+            r.range(12, w - 12),
+            r.range(10, h - 10),
+            3,
+            'none',
+            ` stroke="#b5534a" stroke-width="1.2"`,
+          );
         } else {
-          for (let k = 0; k < 4; k++) body += path(line(7, 11 + k * 8, 7 + r.range(20, w - 14), 11 + k * 8), 'none', ink, 1.3, ' opacity=".55"');
+          for (let k = 0; k < 4; k++)
+            body += path(
+              line(7, 11 + k * 8, 7 + r.range(20, w - 14), 11 + k * 8),
+              'none',
+              ink,
+              1.3,
+              ' opacity=".55"',
+            );
         }
         out += `<g transform="translate(${N(x - w / 2)} ${N(y - h / 2)}) rotate(${rot} ${w / 2} ${h / 2})">${body}</g>`;
         pins.push([x + r.range(-4, 4), y - h / 2 + 4]);
@@ -303,8 +362,9 @@
         thread += `Q${N((x + px) / 2)} ${N(max(y, py) + 12 + hypot(x - px, y - py) * 0.08)} ${N(x)} ${N(y)}`;
       }
       out += path(thread, 'none', '#b5534a', 1.3, ' opacity=".9"');
-      for (const [x, y] of pins) out += circle(x, y, 3.4, '#b5534a') + circle(x - 1, y - 1, 1.1, '#f5d6cf');
-      return out + `<g opacity=".0" id="${id}d"/>`;
+      for (const [x, y] of pins)
+        out += circle(x, y, 3.4, '#b5534a') + circle(x - 1, y - 1, 1.1, '#f5d6cf');
+      return out;
     },
 
     // Three cameo portraits engraved in ruled lines; the one in the middle tells the truth.
@@ -319,7 +379,7 @@
           facing = r() < 0.5 ? 1 : -1;
         let rules = '';
         for (let y = cy - ry; y <= cy + ry; y += 3.2) rules += line(cx - rx, y, cx + rx, y);
-        const nose = r.range(2, 6),
+        const nose = r.range(4, 9),
           chin = r.range(-2, 3),
           brow = r.range(-1, 2),
           pts = [
@@ -341,19 +401,59 @@
             [7, 25],
             [8, 30],
             [30, 46],
-          ].map(([x, y]) => [x * facing, y]);
+          ]
+            // Doubled points keep the profile sharp where the curve would round it away.
+            .flatMap((p, k) => (k > 6 && k < 15 ? [p, p] : [p]))
+            .map(([x, y]) => [x * facing, y]);
         const hair = r.pick(['bun', 'hat', 'long', 'short']);
         let extra = '';
         if (hair === 'bun') extra = circle(-17 * facing, -20, 8, ink);
         else if (hair === 'hat')
-          extra = path(trace([[-24, -18], [24, -18], [24, -15], [-24, -15]].map(([x, y]) => [x * facing, y]), 1), ink) +
-            path(trace([[-14, -16], [-12, -36], [12, -36], [14, -16]].map(([x, y]) => [x * facing, y]), 1), ink);
-        else if (hair === 'long') extra = path(trace([[-9, -24], [-24, -6], [-26, 30], [-12, 34], [-10, 10]].map(([x, y]) => [x * facing, y]), 1), ink);
+          extra =
+            path(
+              trace(
+                [
+                  [-24, -18],
+                  [24, -18],
+                  [24, -15],
+                  [-24, -15],
+                ].map(([x, y]) => [x * facing, y]),
+                1,
+              ),
+              ink,
+            ) +
+            path(
+              trace(
+                [
+                  [-14, -16],
+                  [-12, -36],
+                  [12, -36],
+                  [14, -16],
+                ].map(([x, y]) => [x * facing, y]),
+                1,
+              ),
+              ink,
+            );
+        else if (hair === 'long')
+          extra = path(
+            smooth(
+              [
+                [-9, -24],
+                [-24, -6],
+                [-26, 30],
+                [-12, 34],
+                [-10, 10],
+              ].map(([x, y]) => [x * facing, y]),
+            ),
+            ink,
+          );
         out += `<clipPath id="${clip}"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath>`;
         out += `<ellipse cx="${cx + 2}" cy="${cy + 3}" rx="${rx + 6}" ry="${ry + 6}" fill="${ink}" opacity=".14"/><ellipse cx="${cx}" cy="${cy}" rx="${rx + 5}" ry="${ry + 5}" fill="${i === 1 ? gold : wash}" stroke="${ink}" stroke-width="1"/>`;
-        out += `<g clip-path="url(#${clip})"><rect x="${cx - rx}" y="${cy - ry}" width="${rx * 2}" height="${ry * 2}" fill="${CREAM}"/>${path(rules, 'none', wash, 1.1)}<g transform="translate(${cx} ${cy + 8})">${path(trace(pts, 1), ink)}${extra}</g></g>`;
+        out += `<g clip-path="url(#${clip})"><rect x="${cx - rx}" y="${cy - ry}" width="${rx * 2}" height="${ry * 2}" fill="${CREAM}"/>${path(rules, 'none', wash, 1.1)}<g transform="translate(${cx} ${cy + 8})">${path(smooth(pts), ink)}${extra}</g></g>`;
         out += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="${ink}" stroke-width=".8"/>`;
-        out += `<rect x="${cx - 13}" y="${cy + ry + 9}" width="26" height="15" rx="3" fill="${CREAM}" stroke="${ink}" stroke-width=".7"/>` + text(cx, cy + ry + 20.5, i === 1 ? '✓' : '?', ink, 11);
+        out +=
+          `<rect x="${cx - 13}" y="${cy + ry + 9}" width="26" height="15" rx="3" fill="${CREAM}" stroke="${ink}" stroke-width=".7"/>` +
+          text(cx, cy + ry + 20.5, i === 1 ? '✓' : '?', ink, 11);
       }
       return out;
     },
@@ -382,20 +482,43 @@
       }
       let out = circle(cx, cy, to + 12, 'none', ` stroke="${wash}" stroke-width="5"`);
       out += `<g class="cv-turn" style="transform-origin:${cx}px ${cy}px">${path(rose, 'none', ink, 0.7, ' opacity=".8"')}</g>`;
-      out += circle(cx, cy, from * 0.6, gold, ` stroke="${ink}" stroke-width=".8"`) + text(cx, cy + 5, r.int(1, 9), ink, 14);
+      out +=
+        circle(cx, cy, from * 0.6, gold, ` stroke="${ink}" stroke-width=".8"`) +
+        text(cx, cy + 5, r.int(1, 9), ink, 14);
       const gx = 172,
         gy = 22,
         s = 15;
       let thin = '',
         bold = '',
         digits = '';
-      for (let k = 0; k <= 9; k++) (k % 3 ? (thin += line(gx + k * s, gy, gx + k * s, gy + 9 * s) + line(gx, gy + k * s, gx + 9 * s, gy + k * s)) : (bold += line(gx + k * s, gy, gx + k * s, gy + 9 * s) + line(gx, gy + k * s, gx + 9 * s, gy + k * s)));
+      for (let k = 0; k <= 9; k++)
+        k % 3
+          ? (thin +=
+              line(gx + k * s, gy, gx + k * s, gy + 9 * s) +
+              line(gx, gy + k * s, gx + 9 * s, gy + k * s))
+          : (bold +=
+              line(gx + k * s, gy, gx + k * s, gy + 9 * s) +
+              line(gx, gy + k * s, gx + 9 * s, gy + k * s));
+      // A valid filled grid from the classic pattern, with its digits, rows and columns
+      // shuffled inside bands; it is decoration, unrelated to any puzzle's answer.
+      const digit = r.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]),
+        band = () =>
+          r.shuffle([0, 1, 2]).flatMap((b) => r.shuffle([0, 1, 2]).map((k) => b * 3 + k)),
+        rows = band(),
+        cols = band();
       for (let c = 0; c < 41; c++)
-        if (r() < 0.32) {
-          const v = r.int(1, 9);
-          for (const cell of c === 40 ? [40] : [c, 80 - c])
-            digits += text(gx + (cell % 9) * s + s / 2, gy + floor(cell / 9) * s + 11, cell === c ? v : 10 - v, ink, 9.5);
-        }
+        if (r() < 0.3)
+          for (const cell of c === 40 ? [40] : [c, 80 - c]) {
+            const y = rows[floor(cell / 9)],
+              x = cols[cell % 9];
+            digits += text(
+              gx + (cell % 9) * s + s / 2,
+              gy + floor(cell / 9) * s + 11,
+              digit[(y * 3 + floor(y / 3) + x) % 9],
+              ink,
+              9.5,
+            );
+          }
       out += `<rect x="${gx}" y="${gy}" width="${9 * s}" height="${9 * s}" fill="${CREAM}"/>`;
       out += path(thin, 'none', wash, 0.7) + path(bold, 'none', ink, 1.6) + digits;
       return out;
@@ -403,12 +526,12 @@
 
     // A mirrored picture in a lattice with its own run clues, painted or cross-stitched.
     nonogram(r, [, wash, ink, gold]) {
-      const n = 10,
+      const n = 8,
         cells = [],
         stitched = r() < 0.4;
       for (let y = 0; y < n; y++)
-        for (let x = 0; x < 5; x++) {
-          const edge = hypot(x - 4.5, y - 4.5) / 6.4;
+        for (let x = 0; x < n / 2; x++) {
+          const edge = hypot(x - 3.5, y - 3.5) / 5;
           cells[y * n + x] = cells[y * n + (n - 1 - x)] = r() < 0.78 - edge * 0.55 ? 1 : 0;
         }
       const runs = (line) => {
@@ -417,12 +540,15 @@
           for (const v of line.concat(0)) v ? k++ : k && (out.push(k), (k = 0));
           return out.length ? out : [0];
         },
-        s = 12,
-        gx = 150,
-        gy = 44;
+        s = 13,
+        gx = 168,
+        gy = 60;
       let out = `<rect x="${gx - 2}" y="${gy - 2}" width="${n * s + 4}" height="${n * s + 4}" fill="${CREAM}" stroke="${ink}" stroke-width="1.2"/>`;
       let grid = '';
-      for (let k = 1; k < n; k++) grid += line(gx + k * s, gy, gx + k * s, gy + n * s) + line(gx, gy + k * s, gx + n * s, gy + k * s);
+      for (let k = 1; k < n; k++)
+        grid +=
+          line(gx + k * s, gy, gx + k * s, gy + n * s) +
+          line(gx, gy + k * s, gx + n * s, gy + k * s);
       out += path(grid, 'none', wash, 0.6);
       let fill = '',
         shine = '';
@@ -430,31 +556,63 @@
         if (!v) return;
         const x = gx + (i % n) * s,
           y = gy + floor(i / n) * s;
-        if (stitched) fill += line(x + 2.5, y + 2.5, x + s - 2.5, y + s - 2.5) + line(x + s - 2.5, y + 2.5, x + 2.5, y + s - 2.5);
+        if (stitched)
+          fill +=
+            line(x + 2.5, y + 2.5, x + s - 2.5, y + s - 2.5) +
+            line(x + s - 2.5, y + 2.5, x + 2.5, y + s - 2.5);
         else {
           fill += `M${x + 1} ${y + 1}h${s - 2}v${s - 2}h${2 - s}z`;
           shine += `M${x + 2} ${y + s - 3}V${y + 2}H${x + s - 3}`;
         }
       });
-      out += stitched ? path(fill, 'none', ink, 2) : path(fill, ink) + path(shine, 'none', gold, 0.8, ' opacity=".55"');
+      out += stitched
+        ? path(fill, 'none', ink, 2)
+        : path(fill, ink) + path(shine, 'none', gold, 0.8, ' opacity=".55"');
       for (let k = 0; k < n; k++) {
         const row = runs(cells.slice(k * n, k * n + n)),
           col = runs(cells.filter((_, i) => i % n === k));
-        out += text(gx - 6, gy + k * s + 9, row.join(' '), ink, 7.5, ' text-anchor="end"');
-        col.forEach((v, j) => (out += text(gx + k * s + s / 2, gy - 6 - (col.length - 1 - j) * 8, v, ink, 7.5)));
+        out += text(gx - 6, gy + k * s + 9, row.join(' '), ink, 7.5, '', 'end');
+        col.forEach(
+          (v, j) =>
+            (out += text(gx + k * s + s / 2, gy - 6 - (col.length - 1 - j) * 8, v, ink, 7.5)),
+        );
       }
-      out += path(trace([[24, 150], [52, 112], [74, 136], [96, 104], [126, 150]], 1), wash, '', 1, ' opacity=".9"') + circle(r.range(30, 110), r.range(46, 70), 9, gold, ' opacity=".8"');
+      out +=
+        path(
+          trace(
+            [
+              [24, 150],
+              [52, 112],
+              [74, 136],
+              [96, 104],
+              [126, 150],
+            ],
+            1,
+          ),
+          wash,
+          '',
+          1,
+          ' opacity=".9"',
+        ) + circle(r.range(30, 110), r.range(46, 70), 9, gold, ' opacity=".8"');
       return out;
     },
 
     // Day and night meet on a wave: sun rays, a crescent moon and a band of tokens.
-    binary(r, [ground, wash, ink, gold], id) {
+    binary(r, [, wash, ink, gold]) {
       const mid = r.range(140, 180),
         amp = r.range(10, 22),
         edge = [];
-      for (let y = -4; y <= 184; y += 12) edge.push([mid + amp * sin(y / 28 + r.range(-0.2, 0.2)), y]);
+      for (let y = -4; y <= 184; y += 12)
+        edge.push([mid + amp * sin(y / 28 + r.range(-0.2, 0.2)), y]);
       let out = path(trace([[320, -4], ...edge, [320, 184]], 1), '#3b3a4a');
-      for (let k = 0; k < 18; k++) out += circle(r.range(mid + 30, 312), r.range(8, 172), r.range(0.5, 1.3), '#f3ead2', ' opacity=".8"');
+      for (let k = 0; k < 18; k++)
+        out += circle(
+          r.range(mid + 30, 312),
+          r.range(8, 172),
+          r.range(0.5, 1.3),
+          '#f3ead2',
+          ' opacity=".8"',
+        );
       const sx = r.range(52, 92),
         sy = r.range(52, 80);
       let rays = '';
@@ -463,11 +621,20 @@
           q = k % 2 ? 30 : 38;
         rays += line(sx + 19 * cos(a), sy + 19 * sin(a), sx + q * cos(a), sy + q * sin(a));
       }
-      out += `<g class="cv-turn" style="transform-origin:${N(sx)}px ${N(sy)}px">${path(rays, 'none', gold, 1.4)}</g>` + circle(sx, sy, 16, gold, ` stroke="${ink}" stroke-width=".8"`);
-      for (let k = 1; k < 4; k++) out += circle(sx, sy, 16 + k * 26, 'none', ` stroke="${wash}" stroke-width=".8" stroke-dasharray="1 5"`);
+      out +=
+        `<g class="cv-turn" style="transform-origin:${N(sx)}px ${N(sy)}px">${path(rays, 'none', gold, 1.4)}</g>` +
+        circle(sx, sy, 16, gold, ` stroke="${ink}" stroke-width=".8"`);
+      for (let k = 1; k < 4; k++)
+        out += circle(
+          sx,
+          sy,
+          16 + k * 26,
+          'none',
+          ` stroke="${wash}" stroke-width=".8" stroke-dasharray="1 5"`,
+        );
       const mx = r.range(mid + 60, 270),
         my = r.range(46, 76);
-      out += path(`M${N(mx)} ${N(my - 17)}a17 17 0 1 0 0 34a13 13 0 1 1 0-34z`, '#f3ead2');
+      out += path(`M${N(mx)} ${N(my - 17)}a17 17 0 1 0 0 34a22 22 0 0 1 0-34z`, '#f3ead2');
       const tokens = [];
       for (let i = 0; i < 8; i++) {
         let v = r() < 0.5 ? 1 : 0;
@@ -478,9 +645,11 @@
         const x = 52 + i * 31,
           y = 142;
         out += `<rect x="${x - 12}" y="${y - 12}" width="24" height="24" rx="5" fill="${CREAM}" stroke="${ink}" stroke-width=".8" opacity=".95"/>`;
-        out += v ? circle(x, y, 6, gold) : path(`M${x + 1} ${y - 7}a7 7 0 1 0 0 14a5.4 5.4 0 1 1 0-14z`, ink);
+        out += v
+          ? circle(x, y, 6, gold)
+          : path(`M${x + 1} ${y - 7}a7 7 0 1 0 0 14a9 9 0 0 1 0-14z`, ink);
       });
-      return out + `<g id="${id}b"/>`.replace(/<g id="[^"]+"\/>/, '');
+      return out;
     },
 
     // Inequality chevrons woven into a field, with a small board of signs.
@@ -494,8 +663,9 @@
         }
       let out = path(field, 'none', wash, 1.3);
       const big = [];
-      for (let k = 0; k < 5; k++) big.push(`M${92 - k * 6} ${50 + k * 4}L${42 + k * 2} 90L${92 - k * 6} ${130 - k * 4}`);
-      out += path(big.join(''), 'none', ink, 1.6, ' opacity=".85"');
+      for (let k = 0; k < 6; k++)
+        big.push(`M${104 + k * 5} 46L${48 + k * 5} 90L${104 + k * 5} 134`);
+      out += path(big.join(''), 'none', ink, 2.2, ' opacity=".8"');
       const n = 4,
         s = 28,
         gx = 172,
@@ -569,21 +739,37 @@
           walls += box;
           if (r() < 0.6) {
             let k = 0;
-            for (const j of [i - C, i + C, i % C ? i - 1 : -1, i % C < C - 1 ? i + 1 : -1]) if (j >= 0 && j < C * R && lamp[j]) k++;
+            for (const j of [i - C, i + C, i % C ? i - 1 : -1, i % C < C - 1 ? i + 1 : -1])
+              if (j >= 0 && j < C * R && lamp[j]) k++;
             labels += text(x + s / 2, y + 16, k, '#f3ead2', 11);
           }
-        } else (lit[i] ? (cellsLit += box) : (cellsDark += box));
+        } else lit[i] ? (cellsLit += box) : (cellsDark += box);
         if (lamp[i]) {
           glow += circle(x + s / 2, y + s / 2, s * 1.05, `url(#${id}g)`);
-          beam(i, (j, k, dx, dy) => k === 1 && (beams += line(x + s / 2, y + s / 2, x + s / 2 + dx * s * 0.9, y + s / 2 + dy * s * 0.9)));
+          beam(
+            i,
+            (j, k, dx, dy) =>
+              k === 1 &&
+              (beams += line(
+                x + s / 2,
+                y + s / 2,
+                x + s / 2 + dx * s * 0.9,
+                y + s / 2 + dy * s * 0.9,
+              )),
+          );
         }
       }
-      out += path(cellsDark, '#4a463d') + path(cellsLit, '#f1d995', '', 1, ' opacity=".92"') + `<g class="cv-glow">${path(beams, 'none', '#fff6d8', 3, ' opacity=".55"')}${glow}</g>`;
+      out +=
+        path(cellsDark, '#4a463d') +
+        path(cellsLit, '#f1d995', '', 1, ' opacity=".92"') +
+        `<g class="cv-glow">${path(beams, 'none', '#fff6d8', 3, ' opacity=".55"')}${glow}</g>`;
       for (let i = 0; i < C * R; i++)
         if (lamp[i]) {
           const x = gx + (i % C) * s + s / 2,
             y = gy + floor(i / C) * s + s / 2;
-          out += path(`M${x - 4} ${y + 3}h8l-1.4 3h-5.2z`, ink) + circle(x, y - 1, 4.4, '#fff8de', ` stroke="${ink}" stroke-width=".9"`);
+          out +=
+            path(`M${x - 4} ${y + 3}h8l-1.4 3h-5.2z`, ink) +
+            circle(x, y - 1, 4.4, '#fff8de', ` stroke="${ink}" stroke-width=".9"`);
         }
       return out + path(walls, '#191815') + labels;
     },
@@ -594,7 +780,8 @@
       const sx = r.range(60, 260),
         sy = r.range(28, 52);
       out += circle(sx, sy, 24, '#fff7dd', ' opacity=".5"') + circle(sx, sy, 13, '#f6e6b5');
-      for (let k = 0; k < 14; k++) out += circle(r.range(8, 312), r.range(6, 70), r.range(0.4, 1), CREAM, ' opacity=".9"');
+      for (let k = 0; k < 14; k++)
+        out += circle(r.range(8, 312), r.range(6, 70), r.range(0.4, 1), CREAM, ' opacity=".9"');
       const layers = [
           [96, 12, '#b7c8b4'],
           [118, 10, '#8fa98e'],
@@ -606,26 +793,33 @@
         const a = r.range(0, TAU),
           b = r.range(0, TAU),
           pts = [[-4, 184]];
-        for (let x = -4; x <= 324; x += 16) pts.push([x, base + amp * sin(x / 41 + a) + amp * 0.6 * sin(x / 17 + b)]);
+        for (let x = -4; x <= 324; x += 16)
+          pts.push([x, base + amp * sin(x / 41 + a) + amp * 0.6 * sin(x / 17 + b)]);
         pts.push([324, 184]);
         out += path(trace(pts, 1), fill);
-        if (li) for (let k = 0; k < 7 + li * 3; k++) {
-          const x = r.range(6, 314),
-            y = base + amp * sin(x / 41 + a) + amp * 0.6 * sin(x / 17 + b) + r.range(4, 14);
-          (r() < 0.12 * li ? tents : trees).push([x, y, li]);
-        }
+        if (li)
+          for (let k = 0; k < 7 + li * 3; k++) {
+            const x = r.range(14, 306),
+              y = base + amp * sin(x / 41 + a) + amp * 0.6 * sin(x / 17 + b) + r.range(4, 14);
+            (r() < 0.12 * li ? tents : trees).push([x, y, li]);
+          }
       });
       trees.sort((p, q) => p[1] - q[1]);
       for (const [x, y, li] of trees) {
         const h = (li === 1 ? 14 : 22) * r.range(0.8, 1.25),
           w = h * 0.42,
           shade = li === 1 ? '#4f6b55' : ink;
-        out += path(`M${N(x)} ${N(y - h)}l${N(w * 0.6)} ${N(h * 0.42)}h${N(-w * 0.25)}l${N(w * 0.6)} ${N(h * 0.4)}h${N(-w * 0.3)}l${N(w * 0.55)} ${N(h * 0.36)}h${N(-w * 2.4)}l${N(w * 0.55)} ${N(-h * 0.36)}h${N(-w * 0.3)}l${N(w * 0.6)} ${N(-h * 0.4)}h${N(-w * 0.25)}z`, shade);
+        out += path(
+          `M${N(x)} ${N(y - h)}l${N(w * 0.6)} ${N(h * 0.42)}h${N(-w * 0.25)}l${N(w * 0.6)} ${N(h * 0.4)}h${N(-w * 0.3)}l${N(w * 0.55)} ${N(h * 0.36)}h${N(-w * 2.4)}l${N(w * 0.55)} ${N(-h * 0.36)}h${N(-w * 0.3)}l${N(w * 0.6)} ${N(-h * 0.4)}h${N(-w * 0.25)}z`,
+          shade,
+        );
       }
       if (!tents.length) tents.push([r.range(40, 280), 162, 2]);
-      for (const [x, y] of tents.slice(0, 3)) {
-        out += path(`M${N(x - 13)} ${N(y)}L${N(x)} ${N(y - 16)}L${N(x + 13)} ${N(y)}z`, gold, ink, 0.9) + path(`M${N(x)} ${N(y - 16)}L${N(x - 2.5)} ${N(y)}h5z`, ink, '', 1, ' opacity=".7"');
-        out += circle(x + 20, y - 2, 6, gold, ' class="cv-glow" opacity=".45"');
+      for (const [x, y] of tents.slice(0, 3).map(([x, y]) => [min(max(x, 30), 270), y])) {
+        out +=
+          path(`M${N(x - 13)} ${N(y)}L${N(x)} ${N(y - 16)}L${N(x + 13)} ${N(y)}z`, gold, ink, 0.9) +
+          path(`M${N(x)} ${N(y - 16)}L${N(x - 2.5)} ${N(y)}h5z`, ink, '', 1, ' opacity=".7"');
+        out += circle(x + 18, y - 1.5, 2.6, gold, ' class="cv-glow"');
       }
       return out;
     },
@@ -640,7 +834,7 @@
       for (let x = r.range(40, 70); x < W - 34; x += r.range(38, 64)) splits.push(N(x));
       splits.push(W);
       let out = `<linearGradient id="${id}w" x2="0" y2="1"><stop offset="0" stop-color="#9cc5d4"/><stop offset="1" stop-color="#4f8aa2"/></linearGradient>`;
-      out += `<rect x="${x0 - 6}" y="${y0 - 6}" width="${W + 12}" height="${H + 12}" rx="8" fill="${ink}" opacity=".16"/><rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="#f6fbfd"/>`;
+      out += `<rect x="${x0 - 6}" y="${y0 - 6}" width="${W + 12}" height="${H + 12}" rx="8" fill="${ink}" opacity=".16"/><rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="#f6fbfd"/><clipPath id="${id}t"><rect x="${x0}" y="${y0}" width="${W}" height="${H}"/></clipPath><g clip-path="url(#${id}t)">`;
       let walls = '',
         weed = '',
         bubbles = '';
@@ -658,17 +852,28 @@
             h = r.range(16, min(46, y0 + H - level - 6));
           weed += `M${N(wx)} ${y0 + H}q${N(r.range(-8, 8))} ${N(-h / 2)} 0 ${N(-h)}`;
         }
-        for (let k = 0; k < r.int(2, 4); k++) bubbles += circle(r.range(a + 6, b - 6), r.range(level + 8, y0 + H - 8), r.range(1.2, 3), 'none', ' stroke="#f4fbfd" stroke-width=".8"');
+        for (let k = 0; k < r.int(2, 4); k++)
+          bubbles += circle(
+            r.range(a + 6, b - 6),
+            r.range(level + 8, y0 + H - 8),
+            r.range(1.2, 3),
+            'none',
+            ' stroke="#f4fbfd" stroke-width=".8"',
+          );
         if (i) walls += line(a, y0, a, y0 + H);
       }
-      out += `<g class="cv-sway">${path(weed, 'none', '#4f7d5f', 2.2)}</g>${bubbles}`;
+      out += `<g class="cv-sway">${path(weed, 'none', '#4f7d5f', 2.2)}</g>${bubbles}</g>`;
       if (r() < 0.7) {
         const fx = r.range(x0 + 30, x0 + W - 30),
           fy = y0 + H - r.range(14, 30),
           f = r() < 0.5 ? 1 : -1;
         out += `<g transform="translate(${N(fx)} ${N(fy)}) scale(${f} 1)"><ellipse rx="8" ry="4.4" fill="${gold}"/>${path('M7 0l7 -5v10z', gold)}${circle(-4, -1, 1, ink)}</g>`;
       }
-      return out + path(walls, 'none', ink, 3) + `<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="none" stroke="${ink}" stroke-width="3"/>`;
+      return (
+        out +
+        path(walls, 'none', ink, 3) +
+        `<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="none" stroke="${ink}" stroke-width="3"/>`
+      );
     },
 
     // A maze of signal lines: a random spanning tree grown from the source, lit as it flows.
@@ -686,7 +891,9 @@
       seen[start] = 1;
       while (stack.length) {
         const i = stack[stack.length - 1],
-          next = [i - C, i + C, i % C ? i - 1 : -1, i % C < C - 1 ? i + 1 : -1].filter((j) => j >= 0 && j < C * R && !seen[j]);
+          next = [i - C, i + C, i % C ? i - 1 : -1, i % C < C - 1 ? i + 1 : -1].filter(
+            (j) => j >= 0 && j < C * R && !seen[j],
+          );
         if (!next.length) {
           stack.pop();
           continue;
@@ -708,11 +915,18 @@
       }
       out += path(tiles, '#365d4d');
       const d = links.map(([i, j]) => line(...at(i), ...at(j))).join('');
-      out += path(d, 'none', gold, 7, ' opacity=".25"') + path(d, 'none', '#e4c891', 3) + path(d, 'none', '#fff4d6', 1, ' class="cv-flow" stroke-dasharray="2 7"');
+      out +=
+        path(d, 'none', gold, 7, ' opacity=".25"') +
+        path(d, 'none', '#e4c891', 3) +
+        path(d, 'none', '#fff4d6', 1, ' class="cv-flow" stroke-dasharray="2 7"');
       for (let i = 0; i < C * R; i++) {
         const [x, y] = at(i);
-        if (i === start) out += circle(x, y, 8, gold, ` stroke="#fff4d6" stroke-width="1.5"`) + circle(x, y, 3, '#fff4d6');
-        else if (degree[i] === 1) out += circle(x, y, 5, '#d6e3d5', ` stroke="${gold}" stroke-width="1.6"`);
+        if (i === start)
+          out +=
+            circle(x, y, 8, gold, ` stroke="#fff4d6" stroke-width="1.5"`) +
+            circle(x, y, 3, '#fff4d6');
+        else if (degree[i] === 1)
+          out += circle(x, y, 5, '#d6e3d5', ` stroke="${gold}" stroke-width="1.6"`);
         else out += circle(x, y, 2.2, '#d6e3d5');
       }
       return out;
@@ -726,7 +940,14 @@
         [r.range(180, 290), r.range(40, 140)],
       ];
       for (const [px, py] of peaks)
-        for (let k = 1; k <= 5; k++) out += path(trace(blob(r, px, py, k * 15, 0.12, 30), 1), 'none', ink, 0.6, ` opacity="${N(0.12 + k * 0.04)}"`);
+        for (let k = 1; k <= 5; k++)
+          out += path(
+            trace(blob(r, px, py, k * 15, 0.12, 30), 1),
+            'none',
+            ink,
+            0.6,
+            ` opacity="${N(0.12 + k * 0.04)}"`,
+          );
       const C = 6,
         R = 4,
         s = 34,
@@ -756,7 +977,9 @@
       const marks = [0, floor(pts.length / 3), floor((2 * pts.length) / 3), pts.length - 1];
       marks.forEach((k, i) => {
         const [x, y] = pts[k];
-        out += circle(x, y, 9, i === 3 ? gold : CREAM, ` stroke="${ink}" stroke-width="1.2"`) + text(x, y + 3.8, k + 1, ink, 10);
+        out +=
+          circle(x, y, 9, i === 3 ? gold : CREAM, ` stroke="${ink}" stroke-width="1.2"`) +
+          text(x, y + 3.8, k + 1, ink, 10);
       });
       const [fx, fy] = pts[pts.length - 1];
       out += path(`M${N(fx + 6)} ${N(fy - 8)}v-16l11 4l-11 4`, gold, ink, 0.9);
@@ -820,7 +1043,7 @@ html[data-reduced='true'] .cv,html[data-reduced='true'] .cv *{animation:none!imp
     style.id = 'alibi-covers';
     style.textContent = STYLE;
     doc.head.append(style);
-    for (const svg of doc.querySelectorAll('svg.puzzle-art[data-cover]')) {
+    for (const svg of doc.querySelectorAll('svg.puzzle-art[data-cover*="|"]')) {
       const [type, seed] = svg.dataset.cover.split('|'),
         next = cover(type, seed);
       if (next) svg.outerHTML = next;
