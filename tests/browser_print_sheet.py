@@ -81,7 +81,8 @@ def check_no_solution(page, puzzle, label):
 
 
 def computed(page, selector, prop):
-    return page.locator(selector).first.evaluate('(e, p) => getComputedStyle(e)[p]', prop)
+    # A redraw can detach a located node mid-call, and a detached node has no style: find and read in one step.
+    return page.evaluate('([q, p]) => getComputedStyle(document.querySelector(q))[p]', [selector, prop])
 
 
 def check_other_families(browser):
