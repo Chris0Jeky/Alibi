@@ -185,6 +185,10 @@ dialog.ev {
 .ev-wax + .ev-wax {
   clip-path: polygon(58% -20%, 120% -20%, 120% 120%, 52% 120%, 44% 66%, 57% 44%, 47% 22%);
 }
+/* Whole until it is broken, so no hairline shows between the halves. */
+.ev:not(.ev-broken) .ev-wax {
+  clip-path: none;
+}
 .ev-wax b {
   font: 600 calc(var(--d) * 0.5) / 1 var(--tb-serif);
   translate: 0 -6%;
