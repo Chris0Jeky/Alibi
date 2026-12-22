@@ -4706,10 +4706,14 @@
         registration = await navigator.serviceWorker.register('./sw.js', {
           updateViaCache: 'none',
         });
+        // Drawing again takes the square from under a finger, and a first visit finishes this setup
+        // while someone is already playing. A puzzle shows it with its next move.
         function inspect() {
-          waitingUpdate = !!registration.waiting;
+          const was = waitingUpdate;
+          // The first version to arrive waits for a moment too, and is not an update.
+          waitingUpdate = !!(registration.waiting && registration.active);
           offlineReady = !!registration.active || !!navigator.serviceWorker.controller;
-          render();
+          if (route.page !== 'play' || was !== waitingUpdate) render();
         }
         registration.addEventListener('updatefound', () => {
           const w = registration.installing;
@@ -4735,10 +4739,7 @@
               pauseForUpdate(false);
               toast(e.message || 'The update could not finish. Your progress is preserved.', true);
             }
-          } else {
-            waitingUpdate = false;
-            render();
-          }
+          } else inspect();
         });
         await navigator.serviceWorker.ready;
         inspect();

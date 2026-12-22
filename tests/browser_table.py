@@ -735,6 +735,19 @@ def notice_above(browser):
     context.close()
 
 
+def first_visit(browser):
+    # A first visit finishes its offline setup while someone plays. Drawing the page again then took the
+    # square from under a finger between lifting it and the click, and the tap was lost.
+    context, page = new_page(browser, 390, 844)
+    page.goto(f'{URL}/#/play/{SCENE}')
+    page.wait_for_selector('.tb-cell')
+    page.evaluate("document.querySelector('.tb').dataset.kept = 'yes'")
+    page.wait_for_function('() => navigator.serviceWorker.controller && AlibiDiagnostics.getStatus().offlineReady')
+    page.wait_for_timeout(500)
+    check(page.evaluate("document.querySelector('.tb').dataset.kept") == 'yes', 'finishing offline setup leaves the table alone')
+    context.close()
+
+
 def rating_row(browser):
     # Only the primary address adds the rating row, so serve this build there. Nothing leaves the browser.
     origin = 'https://alibi-after-hours-preview.commit-atlas.workers.dev'
@@ -851,6 +864,7 @@ with sync_playwright() as playwright:
         clue_sheet(browser)
         small_windows(browser)
         notice_above(browser)
+        first_visit(browser)
         rating_row(browser)
         two_loads(browser)
         unusual_records(browser)
