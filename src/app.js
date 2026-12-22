@@ -2033,6 +2033,7 @@
       feedback =
         'No current rule conflicts found. This does not guarantee every entry is correct; the puzzle is not complete yet.';
     render();
+    $('.feedback')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }
   async function loadReasoning() {
     if (!current || paused) return null;
@@ -3435,7 +3436,6 @@
         break;
       case 'check':
         checkBoard();
-        $('.feedback')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
         break;
       case 'hint':
         showHint();

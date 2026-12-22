@@ -181,6 +181,8 @@ def witness_plural(page, width):
         f"{width}: one true statement is singular (p1)",
     )
     dismiss(page)
+    fits = page.locator('.main-tools [data-action="next"]').evaluate("e => e.scrollWidth <= e.clientWidth")
+    check(fits, f"{width}: the longest way on fits its button")
 
 
 def finished_family_label(page, width):
@@ -321,6 +323,19 @@ def play_order_checks(page, width):
         return {n: all.length, seen: r.top >= 0 && r.bottom <= innerHeight && all[0].contains(
             document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))}; }""")
     check(way == {"n": 1, "seen": True}, f"{width}: one way on, visible after solving {way}")
+    if width <= 800:
+        page.evaluate("document.body.classList.add('club-zen'); scrollTo(0, 1e6)")
+        clear = page.evaluate("""() => document.querySelector('#main').getBoundingClientRect().bottom
+            - parseFloat(getComputedStyle(document.querySelector('#main')).paddingBottom)
+            <= document.querySelector('.main-tools').getBoundingClientRect().top""")
+        check(clear, f"{width}: Zen keeps the end of the page clear of the tools")
+        page.evaluate("document.body.classList.remove('club-zen'); document.documentElement.dataset.theme = 'night'")
+        ink = page.locator('.main-tools [data-action="next"]').evaluate(
+            "e => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor].map(c => c.match(/\\d+/g).slice(0, 3)"
+            ".reduce((sum, v, i) => { v /= 255; return sum + [0.2126, 0.7152, 0.0722][i] * (v <= 0.03928 ? v / 12.92"
+            " : ((v + 0.055) / 1.055) ** 2.4); }, 0)).sort((a, b) => b - a)")
+        check((ink[0] + 0.05) / (ink[1] + 0.05) >= 4.5, f"{width}: the way on reads at night {ink}")
+        page.evaluate("document.documentElement.dataset.theme = 'light'")
 
 
 def journal_checks(page, width):

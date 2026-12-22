@@ -1799,7 +1799,7 @@ input[type='checkbox'] {
   display: none;
 }
 /* The tools and the way on stay with the board while any of its card is on screen. */
-@media (min-width: 801px) and (min-height: 600px) {
+@media screen and (min-width: 801px) and (min-height: 600px) {
   html:has(.playing) {
     scroll-padding-bottom: 80px;
   }
@@ -1811,8 +1811,11 @@ input[type='checkbox'] {
     background: var(--paper);
   }
   /* On a short window the whole board clears the tools. An enlarged board already scrolls. */
-  .board-wrap:has(.grid-shell, .bridge-map):not(:has(.zoomed)) {
+  .board-wrap:has(.grid-shell, .bridge-map):not(:has(.zoomed, .large-grid)) {
     max-width: clamp(320px, 100dvh - 380px, 480px);
+  }
+  .board-wrap:has(.nono-shell):not(:has(.zoomed, .large-grid)) {
+    max-width: clamp(320px, 100dvh - 380px, 540px);
   }
 }
 .main-tools .tool {
@@ -4542,11 +4545,16 @@ html[data-reduced='true'] *:after {
     min-height: 46px;
     padding: 4px 8px;
     font-size: 13px;
-    color: #fff;
+    line-height: 1.2;
+    white-space: normal;
+    color: var(--paper);
     background: var(--green);
   }
   [inert] > .main-tools {
     opacity: 0.35;
+  }
+  .club-zen .playing .main {
+    padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important;
   }
 }
 .mobile-nav button:disabled {
