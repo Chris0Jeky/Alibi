@@ -14,12 +14,19 @@ Branch `feat/table-look-tokens`, from `6d781ca6`. Prepares the table for a secon
 - `tests/table-tokens.test.cjs`: a rule may name only black and white (shadow and shine), and every
   token used has a value in the first block.
 - Table chunk: 45,744 bytes, 16,037 gzip, 347 bytes under its ceiling. Nothing added at startup.
+- A tap lost on a first visit, found by the hosted run of `tests/browser_september_feedback.py` and
+  repeated here in one run of three. When the offline setup finished, `src/app.js` drew the page
+  again up to three times; a drawing between lifting the finger and the click took the square away.
+  A puzzle in play is now left alone unless a real update arrives. A first install also no longer
+  counts as an update.
 
 ## Verified
 
 - `tests/browser_table.py`: all checks pass at 390 and 1280 px and the small sizes.
 - Its 14 pictures compared with those from `6d781ca6`: the same, apart from rounding and frames
   caught mid-animation, which differ in the same way between two runs of one build.
+- After the fix that suite passed six times out of six. `tests/browser_table.py` keeps a check that
+  fails without it.
 - The token test fails when a rule gets a hex, `oklch()` or named colour, and when a token is removed
   or left empty.
 
