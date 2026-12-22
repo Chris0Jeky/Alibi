@@ -8,6 +8,7 @@ html {
   --tb-dark: rgba(8, 11, 14, 0.78);
   --tb-shade: rgba(16, 20, 26, 0.5);
   --tb-pool: rgba(255, 208, 112, 0.36);
+  --tb-stripe: rgba(35, 88, 97, 0.62);
   --tb-glass: rgba(40, 44, 43, 0.86);
   --tb-edge: rgba(255, 240, 210, 0.16);
   --tb-well: linear-gradient(rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.2));
@@ -328,6 +329,15 @@ body:has(.tb) > #tb-room {
 .tb-room-7 {
   fill: var(--tb-room-7);
 }
+/* The squares a chosen clue leaves. */
+#tb-may {
+  fill: url(#tb-lines);
+  stroke: none;
+}
+#tb-lines path {
+  stroke: var(--tb-stripe);
+  stroke-width: 5;
+}
 .tb-tone {
   fill: transparent;
   transition: fill var(--tb-t) var(--tb-ease);
@@ -540,12 +550,24 @@ body:has(.tb) > #tb-room {
   font: 16px/1.36 var(--tb-serif);
   transform: rotate(-0.7deg);
 }
-.tb-slip p {
+.tb .tb-slip button {
   display: flex;
   gap: 6px;
+  align-items: baseline;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 0;
+  font: inherit;
 }
-.tb-slip p + p {
-  margin-top: 2px;
+.tb-slip button:focus-visible {
+  outline-color: var(--tb-stripe) !important;
+  outline-offset: -2px !important;
+}
+.tb-slip small {
+  display: block;
+  padding-left: 24px;
+  color: var(--tb-ink-2);
+  font: 13px/1.35 var(--font-ui);
 }
 .tb-slip i {
   flex: none;
@@ -724,24 +746,32 @@ body:has(.tb) > #tb-room {
   margin: 2px 0 10px;
   font: italic 16px/1.5 var(--tb-serif);
 }
-.tb .tb-clue {
+.tb-clue {
   display: flex;
-  gap: 10px;
-  align-items: baseline;
-  width: 100%;
-  min-height: 48px;
-  padding: 11px 4px;
   border-top: 1px solid rgba(31, 42, 44, 0.15);
   font: 17px/1.35 var(--tb-serif);
 }
-.tb-clue > i {
-  flex: none;
-  width: 18px;
-  color: var(--tb-ink-2);
-  font: 600 13px var(--font-ui);
-}
-.tb-clue > span {
+.tb .tb-clue button {
+  display: flex;
   flex: 1;
+  gap: 10px;
+  align-items: baseline;
+  min-height: 48px;
+  padding: 11px 4px;
+  font: inherit;
+}
+.tb .tb-clue .tb-tick {
+  flex: none;
+  justify-content: center;
+  width: 44px;
+  color: var(--tb-ink-2);
+  font: 600 13px/23px var(--font-ui);
+}
+.tb-clue span {
+  flex: 1;
+}
+.tb-clue:has([data-pick][aria-pressed='true']) {
+  box-shadow: inset 4px 0 var(--tb-stripe);
 }
 .tb-clue em {
   color: var(--tb-ink-2);
@@ -754,7 +784,7 @@ body:has(.tb) > #tb-room {
 .tb-clue.tb-no em {
   color: var(--tb-no);
 }
-.tb-kept > span {
+.tb-kept span {
   text-decoration: line-through;
   text-decoration-color: rgba(31, 42, 44, 0.4);
 }
@@ -1049,10 +1079,9 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
     position: static;
     background: none;
   }
-  .tb .tb-clue {
+  .tb-clue {
     position: relative;
     margin-top: -1px;
-    padding: 13px 14px;
     border: 0;
     border-radius: 2px;
     background: var(--tb-slip);
@@ -1068,12 +1097,18 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
   .tb-clue:nth-of-type(even) {
     transform: rotate(0.5deg) translateX(4px);
   }
-  .tb .tb-clue.tb-mine {
+  .tb-clue:is(.tb-mine, :has([data-pick][aria-pressed='true'])) {
     z-index: 1;
     box-shadow:
       0 0 0 2px var(--tb-glow),
       0 14px 22px -6px rgba(0, 0, 0, 0.6);
     transform: translateX(-10px);
+  }
+  .tb-clue:has([data-pick][aria-pressed='true']) {
+    box-shadow:
+      inset 5px 0 var(--tb-stripe),
+      0 0 0 2px var(--tb-glow),
+      0 14px 22px -6px rgba(0, 0, 0, 0.6);
   }
   .tb-ask {
     grid-area: 2 / 3;

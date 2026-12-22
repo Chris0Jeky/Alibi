@@ -321,6 +321,67 @@ def printing(browser):
     context.close()
 
 
+def clue_squares(browser):
+    for width, height in ((390, 844), (1280, 800)):
+        context, page = new_page(browser, width, height)
+        puzzle = open_scene(page)
+        size, phone = f'{width}px clues', width < 900
+
+        def striped():
+            d = page.locator('#tb-may').get_attribute('d') or ''
+            return {int(x) // 100 + int(y) // 100 * puzzle['size'] for x, y in (m.split('h')[0].split() for m in d.split('M')[1:])}
+
+        def choose(i):
+            if phone:
+                page.locator('#tb-clues').click()
+                page.wait_for_selector('.tb-evidence.tb-up')
+            page.locator(f'#tb-clue-{i}').click()
+
+        def expected(i, placements):
+            # Written out again from the clue kinds, so it does not lean on the code under test.
+            clue, n = puzzle['clues'][i], puzzle['size']
+            free = [c for c in range(n * n) if c not in {o['cell'] for o in puzzle['objects']}]
+            if clue['kind'] == 'edge':
+                return {c for c in free if c // n in (0, n - 1) or c % n in (0, n - 1)}
+            assert clue['kind'] == 'above', clue
+            if clue['other'] in placements:
+                return {c for c in free if c // n < placements[clue['other']] // n}
+            if clue['who'] in placements:
+                return {c for c in free if c // n > placements[clue['who']] // n}
+            return {c for c in free if any(d // n > c // n and d % n != c % n for d in free)}
+
+        edge = next(i for i, c in enumerate(puzzle['clues']) if c['kind'] == 'edge')
+        above = next(i for i, c in enumerate(puzzle['clues']) if c['kind'] == 'above')
+        clue, solution = puzzle['clues'][above], puzzle['solution']
+        before = state(page)
+        choose(edge)
+        check(striped() == expected(edge, {}), f'{size}: a chosen clue stripes the squares it allows')
+        check(not page.locator('.tb-evidence.tb-up').count() and plan_on_screen(page), f'{size}: the plan is in view')
+        check(page.evaluate('document.activeElement.id') == ('tb-said-' if phone else 'tb-clue-') + str(edge), f'{size}: focus stays on the clue')
+        check(state(page) == before, f'{size}: looking changes nothing that is saved')
+        page.keyboard.press('Escape')
+        check(not striped(), f'{size}: Escape puts the clue away')
+        choose(above)
+        check(striped() == expected(above, {}), f'{size}: a clue about two people counts both')
+        page.screenshot(path=str(OUT / f'clue-{width}.png'))
+        page.locator(f"#who-{clue['who']}").click()
+        check(striped() and lit(page) == open_squares(puzzle, {}, clue['who']), f'{size}: picking up someone it names keeps the stripes')
+        page.locator(f"#cell-{solution[clue['who']]}").click()
+        wait_state(page, '(s, w) => s.placements[w] !== undefined', clue['who'])
+        check(not striped(), f'{size}: placing them puts the clue away')
+        choose(above)
+        check(striped() == expected(above, {clue['who']: solution[clue['who']]}), f'{size}: then it speaks about the other one')
+        stranger = next(p['id'] for p in puzzle['people'] if p['id'] not in (clue['who'], clue['other']))
+        page.locator(f'#who-{stranger}').click()
+        check(not striped(), f'{size}: picking up anyone else puts the clue away')
+        if phone:
+            page.locator('#tb-clues').click()
+        page.locator(f'#clue-{edge}').click()
+        wait_state(page, '(s, i) => s.clueMarks.includes(i)', edge)
+        check(not striped(), f'{size}: the number ticks a clue off without choosing it')
+        context.close()
+
+
 def held_keys(browser):
     context, page = new_page(browser, 1280, 800)
     puzzle = open_scene(page)
@@ -479,6 +540,7 @@ with sync_playwright() as playwright:
         light(browser)
         offline(browser)
         printing(browser)
+        clue_squares(browser)
         held_keys(browser)
         clue_sheet(browser)
         small_windows(browser)
