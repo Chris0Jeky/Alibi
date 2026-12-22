@@ -1372,7 +1372,7 @@
   }
   function playPageInner() {
     if (!current)
-      return `<h1 role="status">Opening puzzle…</h1>${B('Back to puzzles', 'back-to-collection', '', 'secondary')}`;
+      return `<h1 role="status">Opening puzzle…</h1>${B('Back', 'back-to-collection', '', 'secondary')}`;
     const p = current.puzzle,
       s = AlibiClub.projected(p, current.state).state,
       m = M[p.type],
@@ -1673,7 +1673,7 @@
       if (paused) document.querySelector('.paused-cover button')?.focus({ preventScroll: true });
       if (!usedFocusFallback && window.scrollY !== sy)
         window.scrollTo({ top: sy, behavior: 'instant' });
-      if (paused)
+      if (paused && !active?.closest('.evidence-column'))
         $('.paused-cover button')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     } finally {
       rendering = false;
@@ -4315,6 +4315,7 @@
       const target = byId('mark-' + next);
       if (!target) return;
       target.focus();
+      target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
       return;
     }
     if (['Backspace', 'Delete'].includes(e.key)) {

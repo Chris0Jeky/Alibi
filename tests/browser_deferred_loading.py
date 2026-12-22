@@ -74,7 +74,7 @@ def run():
                         page.screenshot(path=str(OUT / f'{label}-pending-{width}.png'), full_page=True)
 
                         if scenario == 'leave-and-resume':
-                            page.get_by_role('button', name='Back to puzzles', exact=True).press('Enter')
+                            page.get_by_role('button', name='Back', exact=True).press('Enter')
                             expect(page.locator(f'[id="library-card-{puzzle["id"]}@{puzzle["revision"]}"]')).to_be_visible()
                             assert page.evaluate('location.hash') == '#/library/' + puzzle['type']
                             assert page.locator('input[type="search"]').first.input_value() == puzzle['title'], 'the shelf keeps its search'

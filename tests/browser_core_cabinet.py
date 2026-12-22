@@ -364,6 +364,9 @@ def play_order_checks(page, width):
         return {focus: document.activeElement === b, seen: r.top >= 0 && r.bottom <= innerHeight,
             left: document.querySelectorAll('.feedback, .accusation').length}; }""")
     check(paused == {"focus": True, "seen": True, "left": 0}, f"{width}: a pause hides the reply and shows the way back {paused}")
+    page.locator('.evidence-tab[data-value="notes"]').click()
+    notes = page.evaluate("(() => { const r = document.querySelector('.evidence-tab').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()")
+    check(notes, f"{width}: a tab used during a pause stays in view")
     page.keyboard.press("Escape")
     page.set_viewport_size(size)
 

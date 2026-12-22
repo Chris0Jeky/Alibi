@@ -4524,7 +4524,7 @@ html[data-reduced='true'] *:after {
 /* In a puzzle, the mobile dock becomes tools rather than distant navigation. */
 @media (max-width: 800px) {
   html:has(.playing) {
-    scroll-padding-bottom: 85px;
+    scroll-padding-bottom: calc(85px + env(safe-area-inset-bottom));
   }
   .main-tools.mobile-nav {
     gap: 2px;
