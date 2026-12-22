@@ -307,10 +307,13 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     const all = frames(),
       s = all[past],
       was = all[past - 1];
-    // Eighty moves are kept, so a full line may have lost its first ones.
-    if (!was) return all.length < 81 ? 'The start.' : 'As far back as is kept.';
-    const who = p.people.find((w) => s.placements[w.id] !== was.placements[w.id]);
-    if (!who) {
+    // Eighty moves are kept, so the first one left may not be the start.
+    if (!was)
+      return JSON.stringify(s) === JSON.stringify(C.registry.scene.initial(p))
+        ? 'The start.'
+        : 'As far back as is kept.';
+    const moved = p.people.filter((w) => s.placements[w.id] !== was.placements[w.id]);
+    if (!moved.length) {
       const tick = p.clues.findIndex(
         (_, i) => s.clueMarks.includes(i) !== was.clueMarks.includes(i),
       );
@@ -318,8 +321,15 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
         return `Clue ${tick + 1} ${s.clueMarks.includes(tick) ? '' : 'no longer '}ticked off.`;
       return s.accused === was.accused ? 'A note.' : 'An answer.';
     }
-    const cell = s.placements[who.id];
-    return `${first(p, who)} ${cell === undefined ? 'back in the tray' : 'to ' + at(p, cell)}.`;
+    // Taking someone's square moves two people at once.
+    return (
+      moved
+        .map((w) => {
+          const cell = s.placements[w.id];
+          return `${first(p, w)} ${cell === undefined ? 'back in the tray' : 'to ' + at(p, cell)}`;
+        })
+        .join(', ') + '.'
+    );
   }
   function back(p) {
     const last = frames().length - 1,
@@ -436,7 +446,10 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       (el) => (el.inert = open === 'clues'),
     );
     // Marks made now would not belong to the move in view.
-    all('.tb-evidence').forEach((el) => (el.inert = open === 'back'));
+    if (open === 'back') {
+      all('.tb-clue button').forEach((el) => (el.disabled = true));
+      $('.tb .play-context').inert = true;
+    }
     dark.toggle('tb-plain', plainNow());
     dark.toggle('tb-daylight', look.day);
     all('.tb-seat[data-hold]').forEach((el) =>
@@ -708,8 +721,9 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       const undoing = (e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key);
       if (e.repeat && (undoing || (e.key === 'Enter' && e.target.closest('.tb button'))))
         return take();
-      // The board does not answer to a key under the clue sheet or while looking back.
-      if (open === 'clues' || open === 'back') return e.stopPropagation();
+      // The board does not answer to a key under the clue sheet. While looking back it can be read.
+      if (open === 'clues' || (open === 'back' && !/^Arrow/.test(e.key)))
+        return e.stopPropagation();
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const p = run.puzzle,
         n = p.size,

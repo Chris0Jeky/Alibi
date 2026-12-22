@@ -451,6 +451,13 @@ def look_back(browser):
         check(standing() == [], f'{size}: back to the empty plan')
         check(state(page) == now and page.evaluate('AlibiDiagnostics.getCurrent().moves') == writes, f'{size}: looking changes nothing that is saved')
         check(plan_on_screen(page), f'{size}: the plan stays whole')
+        page.locator('.tb-cell[tabindex="0"]').focus()
+        spot = page.evaluate('document.activeElement.id')
+        page.keyboard.press('ArrowDown')
+        check(page.evaluate('document.activeElement.id') == f"cell-{int(spot[5:]) + puzzle['size']}", f'{size}: arrows still walk the plan')
+        if width > 900:
+            clue = page.locator('#tb-clue-0')
+            check(clue.is_disabled() and page.get_by_role('button', name=clue.inner_text()).count() == 1, f'{size}: the clues can be read and not changed')
         page.locator(f'#cell-{spare}').click()
         page.locator('#tb-past').focus()
         page.keyboard.press('Control+z')
@@ -539,6 +546,23 @@ def look_back_ends(browser):
     page.locator('#tb-look-back').click()
     page.keyboard.press('Home')
     check(page.locator('#tb-told').inner_text() == 'Move 0 of 80. As far back as is kept.', 'look back: a full line does not claim the start')
+    # Playing on from there leaves a short line that still has no start.
+    page.locator('#tb-from').click()
+    page.locator('#clue-1').click()
+    page.locator('#tb-menu').click()
+    page.locator('#tb-look-back').click()
+    page.keyboard.press('Home')
+    check(page.locator('#tb-told').inner_text() == 'Move 0 of 1. As far back as is kept.', 'look back: nor does a short line cut from it')
+    page.keyboard.press('Escape')
+    # Taking a square sends one person back and seats another.
+    free = [i for i in range(25) if not page.locator(f'#cell-{i}').get_attribute('aria-disabled')][0]
+    for who in ('june', 'miles'):
+        page.locator(f'#who-{who}').click()
+        page.locator(f'#cell-{free}').click()
+    page.locator('#tb-menu').click()
+    page.locator('#tb-look-back').click()
+    told = page.locator('#tb-told').inner_text()
+    check('June back in the tray' in told and 'Miles to' in told, f'look back: a taken square names both people {told}')
     context.close()
 
 

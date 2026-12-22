@@ -824,6 +824,10 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
 .tb-back-row > p {
   font: 17px/1.35 var(--tb-serif);
 }
+/* The clues can still be read while looking back. */
+.tb .tb-clue button:disabled {
+  opacity: 1;
+}
 #tb-past {
   width: 100%;
   height: 44px;

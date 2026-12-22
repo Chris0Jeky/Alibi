@@ -5,12 +5,13 @@ The second of two ideas borrowed from the directions not picked: from the Open b
 ## How it works
 
 - "Look back through moves" is in the "..." menu once there is a move. A slider takes the place of the people and the tools, so the plan keeps its size on a phone.
-- Sliding, or the arrow, Home and End keys, shows each kept move and says what it was. A piece that moved travels to its square. With reduced motion it is simply there.
+- Sliding, or the arrow, Home and End keys on the slider, shows each kept move and says what it was. A piece that moved travels to its square. With reduced motion it is simply there.
 - Looking changes nothing that is saved. "Back to now" or Escape returns. "Play on from here" is the same as pressing Undo or Redo that many times, so the later moves can still be reached.
+- The plan and the clues can still be read with the keyboard or a screen reader; nothing on them can be changed.
 - It works on a solved scene and leaves it solved.
 - It reads the undo and redo history a save already has, which keeps the last 80 moves. `undo()` in `src/app.js` takes a number of steps; no save format changed.
 
-The table file grows to 15,798 bytes gzip, inside its 16 KiB limit.
+The table file grows to 15,852 bytes gzip, inside its 16 KiB limit.
 
 ## When it ends by itself
 
