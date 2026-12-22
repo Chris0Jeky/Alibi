@@ -116,6 +116,8 @@
     routeSerial = 0,
     rendering = false;
   let caseReturn = null,
+    origin = null,
+    returning = null,
     makerFields = {
       title: 'An unexpected guest',
       setting: 'A house after dark',
@@ -307,7 +309,10 @@
     const card = $('.board-card'),
       board = $('.board-wrap'),
       nav = $('.mobile-nav'),
-      bottom = nav?.getClientRects().length ? nav.getBoundingClientRect().top : innerHeight;
+      bottom =
+        nav && getComputedStyle(nav).position === 'fixed'
+          ? nav.getBoundingClientRect().top
+          : innerHeight;
     if (card && board && board.getBoundingClientRect().bottom > bottom)
       window.scrollTo({ top: scrollY + card.getBoundingClientRect().top - 8, behavior: 'instant' });
   }
@@ -560,8 +565,8 @@
     return `<aside class="sidebar"><button class="brand" data-action="navigate" data-page="home" aria-label="Alibi home"><span class="wordmark">alibi<i>:</i></span><small>A little room to think</small></button><nav aria-label="Main navigation">${navItem('Your desk', 'home', 'home')}${navItem('The puzzle collection', 'library', 'library', '', all().length)}${navItem('Mystery casebooks', 'book', 'casebooks', '', books.length)}${navItem('The games room', 'table', 'salon')}${navItem('Club journal', 'heart', 'club')}${navItem('The quiet wing', 'quiet', 'quiet')}${navItem('Wrenmere Castle', 'castle', 'quiet', 'castle')}<div class="nav-section">Find your kind of puzzle</div><div class="nav-types">${['bridges', 'scene', 'dossier', 'witness', 'nonogram', 'lightup', 'tents', 'aquarium', 'network', 'trail', 'sudoku', 'binary', 'futoshiki'].map((t) => navItem(M[t].title, M[t].icon, 'library', t, all().filter((p) => p.type === t).length)).join('')}</div></nav><div class="sidebar-bottom">${navItem('Your journal', 'journal', 'journal')}${navItem('The workshop', 'workshop', 'workshop')}${navItem('Eclipse Lab', 'binary', 'quiet', 'eclipse')}${navItem('Timeline Desk', 'search', 'quiet', 'timeline', 'Experimental')}${navItem('Settings & saves', 'settings', 'settings')}<div class="sidebar-foot"><div class="row"><span class="dot"></span>${offlineReady ? 'Ready to play offline' : 'No account. No hurry.'}</div>Original puzzles. Yours to explore.</div></div></aside>`;
   }
   function mobileNav() {
-    if (route.page === 'play' && current)
-      return `<nav class="mobile-nav play-nav" aria-label="Puzzle tools"><button data-action="back-to-collection">${icon('back')}<span>${current.rehearsal ? 'Editor' : route.book ? 'Casebook' : 'Collection'}</span></button><button data-action="quick-panel" data-value="clues">${icon('dossier')}<span>${['scene', 'dossier'].includes(current.puzzle.type) ? 'Evidence' : 'Guide'}</span></button><button data-action="quick-panel" data-value="notes">${icon('pencil')}<span>My notes</span></button><button data-action="undo" ${current.undo.length ? '' : 'disabled'}>${icon('undo')}<span>Undo</span></button><button data-action="hint">${icon('lightup')}<span>Hint</span></button></nav>`;
+    // The play screen docks its own tools instead (playPageInner).
+    if (route.page === 'play' && current) return '';
     return `<nav class="mobile-nav" aria-label="Mobile navigation">${[
       ['home', 'home', 'Your desk'],
       ['library', 'library', 'Puzzles'],
@@ -1255,7 +1260,7 @@
         )
         .join(
           '',
-        )}${tool('Remove selected', 'erase', 'erase')}${tool('Square actions', 'scene-cell-menu', 'pencil')}${tool('Person actions', 'scene-person-menu', 'scene')}</div><p class="control-note">${sceneMarkMode === 'cycle' ? 'Repeat taps: person → note → exclusion → X → person. Selection stays fixed.' : sceneMarkMode === 'board-cross' ? 'Tap empty squares to toggle a board X; no person is needed.' : sceneMarkMode === 'candidate' ? 'Select a person, then tap empty squares to toggle their initial as a possibility.' : sceneMarkMode === 'exclude' ? 'Select a person, then tap empty squares to mark their initial ×; other marks remain.' : 'Select a person, then an empty square to place them. Tap placed people to select or remove them.'} Notes return when a person moves. Hold a square or name for tools, or use the buttons.</p>`;
+        )}${tool('Remove selected', 'erase', 'erase')}${tool('Square actions', 'scene-cell-menu', 'pencil')}${tool('Person actions', 'scene-person-menu', 'scene')}</div><p class="control-note">Notes return when a person moves. Hold a square or name for tools, or use the buttons.</p>`;
     else if (t === 'binary')
       content = `<div class="toolrow">${tool('Sun', 'symbol', 'sun', brush === 0, 'data-value="0"')}${tool('Moon', 'symbol', 'moon', brush === 1, 'data-value="1"')}${tool('Cycle', 'symbol', 'refresh', brush === 'cycle', 'data-value="cycle"')}${tool('Erase', 'symbol', 'erase', brush === -1, 'data-value="-1"')}</div><p class="control-note">${brush === 'cycle' ? 'Tap a square: sun → moon → blank.' : 'The selected symbol is a brush. Tap a square to place it.'} Printed symbols cannot change.</p>`;
     else if (['nonogram', 'tents', 'lightup'].includes(t)) {
@@ -1350,7 +1355,6 @@
   }
   function accusation(p, s) {
     if (!['scene', 'dossier', 'witness'].includes(p.type)) return '';
-    if (current.completedAt) return '';
     if (p.type === 'dossier' && !p.question)
       p = { ...p, question: 'Who carried the missing object?' };
     if (p.type !== 'witness' && !concluding(p, s))
@@ -1360,6 +1364,11 @@
         ? p.people.filter((x) => x.id !== p.victim).map((x) => ({ id: x.id, name: x.name }))
         : p.people.map((name, id) => ({ name, id }));
     return `<section class="accusation"><div class="eyebrow">${p.type === 'witness' ? 'Test your conclusion' : 'The final deduction'}</div><h3>${esc(p.question || (p.type === 'scene' ? 'Who was alone with the victim?' : p.type === 'witness' ? `Who ${X.witnessAction(p)}?` : 'Who took the missing object?'))}</h3><p>${p.questionContext ? esc(p.questionContext) : p.type === 'scene' ? 'Only one suspect shares the victim’s room. Select them, then make your accusation.' : p.type === 'dossier' ? `The evidence links the theft to whoever carried the ${esc(p.categories[1].values[p.targetItem])}.` : typeof p.action === 'string' && p.action.trim() ? `Choose the only candidate who ${esc(X.witnessAction(p))}; your T/F notes do not affect your answer.` : 'Choose the only suspect who makes the truth count work. Your T/F notes do not affect your answer.'}</p><div class="accuse-options">${people.map((person) => B(esc(person.name), 'choose-accuse', '', 'secondary ' + (String(accuseChoice) === String(person.id) ? 'active' : ''), `data-id="${esc(person.id)}" aria-pressed="${String(accuseChoice) === String(person.id)}"`)).join('')}</div><div style="margin-top:13px">${B(p.type === 'witness' || p.questionContext ? 'Submit conclusion' : 'Make accusation', 'submit-accuse', 'check', '', accuseChoice === null ? 'disabled' : '')}</div></section>`;
+  }
+  // One way back: every control names and opens the place this puzzle was opened from.
+  function backLabel() {
+    const places = { home: 'your desk', journal: 'your journal', workshop: 'the workshop' };
+    return `Back to ${current.rehearsal ? 'the editor' : caseReturn ? 'Wrenmere' : route.book ? 'casebook' : places[origin?.page] || 'collection'}`;
   }
   function playPageInner() {
     if (!current)
@@ -1385,7 +1394,12 @@
               ? 'Tap an editable number to erase it.'
               : `Place <strong>${trailValue}</strong> in a square. The next unused number follows automatically.`
             : esc(m.gesture);
-    return `${practiceReturnBanner(p)}<div class="play-head"><button id="play-back" class="round back-btn" data-action="back-to-collection" aria-label="${current.rehearsal ? 'Back to the editor' : route.book ? 'Back to casebook' : 'Back to collection'}">${icon('back')}</button><div class="play-title"><div class="eyebrow">${esc(m.title)} ${route.book ? '· Casebook chapter' : ''}</div><h1>${esc(p.title)}</h1><div class="row">${difficulty(p.difficulty)}<span>${p.type === 'witness' ? p.statements.length + ' accounts' : p.size + ' × ' + p.size}</span>${settings.timer ? `<span id="timer">${time(sessionSeconds)}</span>` : ''}${current.rehearsal ? '<span class="save-state">Rehearsal · not saved</span>' : saveLabel()}<span class="print-only">${esc(p.id)} · revision ${p.revision}</span></div></div>${round('lesson', 'book', 'How to play', `id="play-help" data-type="${p.type}"`)}</div><div class="player-grid"><div class="board-column"><section class="board-card">${paused ? '<div inert>' : ''}<div class="board-heading"><div class="eyebrow">${current.completedAt ? 'Nicely solved' : p.type === 'scene' ? 'Reconstruct the scene' : p.type === 'dossier' ? 'Connect the evidence' : p.type === 'witness' ? 'Compare the accounts' : 'Your puzzle board'}</div><div class="row" style="gap:5px">${!['dossier', 'witness'].includes(p.type) ? round('zoom', 'zoom', zoomed ? 'Use normal board size' : 'Enlarge board', `id="play-zoom" aria-pressed="${zoomed}"`) : ''}${round('pause', 'pause', 'Pause and hide the board', 'id="play-pause"')}</div></div>${current.completedAt ? `<div class="board-instruction">${icon('check')}<span><strong>${p.type === 'scene' || p.type === 'dossier' || p.type === 'witness' ? 'Case closed.' : 'Puzzle solved.'}</strong> Revisit your work or choose an option below.</span></div>` : `<div class="board-instruction">${icon(m.icon)}<span>${placement}</span></div>`}${p.type === 'scene' ? peoplePalette(p, s) : ''}<div class="board-wrap">${board(p, s)}</div>${current.completedAt ? '' : controls(p, s)}<div class="main-tools">${tool('Undo', 'undo', 'undo', null, current.undo.length ? '' : 'disabled')}${tool('Redo', 'redo', 'redo', null, current.redo.length ? '' : 'disabled')}${tool('Hint', 'hint', 'lightup')}${tool('Check', 'check', 'check')}</div>${feedback ? `<div class="feedback ${bad ? 'error' : ''}" role="status">${esc(feedback)}</div>` : ''}${paused ? `</div><div class="paused-cover">${icon('pause')}<h2>Take your time.</h2><p>${temporaryProgress() ? 'Your place is kept in this tab.' : 'Your place is saved on this device.'} There is no rush.</p>${B('Return to the puzzle', 'pause', 'play')}</div>` : ''}</section>${current.completedAt ? `<div class="play-end"><h2>${route.book ? 'Another piece of the story.' : 'That satisfying “aha”.'}</h2><p>${current.rehearsal ? 'Rehearsal complete. Nothing was saved.' : current.hints ? `${current.hints} reveal${current.hints === 1 ? '' : 's'} used. Curiosity counts more than perfection.` : temporaryProgress() ? 'Solved without a reveal. Export a backup to keep this session.' : 'Solved without a reveal. Progress is saved.'}</p>${B(current.rehearsal ? 'Back to the editor' : route.book ? 'Continue the casebook' : nextLabel(m.title), 'next', 'arrow')}${B('Review the record', 'review-record', 'book', 'secondary')}${B('Back to collection', 'back-to-collection', '', 'ghost')}</div>` : ''}<div class="play-secondary">${B('Restart puzzle', 'restart', 'refresh', 'ghost small')}${globalThis.AlibiCuration.get(p) ? B('Curator notes', 'curation-notes', 'book', 'ghost small') : ''}${B('How to play', 'lesson', 'book', 'ghost small', `data-type="${p.type}"`)}</div>${accusation(p, s)}</div><aside class="evidence-column"><details class="play-context" data-disclosure-key="play-context"><summary id="play-context-summary">Story, room &amp; assistance</summary>${chapterAtmosphere(p)}${AlibiClub.assistBar()}${globalThis.AlibiTheatre.bar()}</details>${evidence(p, s)}<div class="info-note">${icon('device')}<span>${current.rehearsal ? 'A rehearsal keeps nothing; your draft stays in the editor.' : store.mode === 'local' ? 'Existing saves are read-only. Export any edit before reloading.' : store.mode === 'session' ? 'This browser is keeping progress only in this tab. Export a backup before closing it.' : 'Progress saves as you play. No lives, no penalties, and no need to finish in one sitting.'}</span></div></aside></div>`;
+    const done = current.completedAt,
+      asking = !done && (p.type === 'witness' || concluding(p, s)),
+      reply = feedback
+        ? `<div class="feedback ${bad ? 'error' : ''}" role="status">${esc(feedback)}</div>`
+        : '';
+    return `${practiceReturnBanner(p)}<div class="play-head"><button id="play-back" class="round back-btn" data-action="back-to-collection" aria-label="${backLabel()}" title="${backLabel()}">${icon('back')}</button><div class="play-title"><div class="eyebrow">${esc(m.title)} ${route.book ? '· Casebook chapter' : ''}</div><h1>${esc(p.title)}</h1><div class="row">${difficulty(p.difficulty)}<span>${p.type === 'witness' ? p.statements.length + ' accounts' : p.size + ' × ' + p.size}</span>${settings.timer ? `<span id="timer">${time(sessionSeconds)}</span>` : ''}${current.rehearsal ? '<span class="save-state">Rehearsal · not saved</span>' : saveLabel()}<span class="print-only">${esc(p.id)} · revision ${p.revision}</span></div></div>${round('lesson', 'book', 'How to play', `id="play-help" data-type="${p.type}"`)}</div><div class="player-grid"><div class="board-column"><section class="board-card">${paused ? '<div inert>' : ''}<div class="board-heading"><div class="eyebrow">${p.type === 'scene' ? 'Reconstruct the scene' : p.type === 'dossier' ? 'Connect the evidence' : p.type === 'witness' ? 'Compare the accounts' : 'Your puzzle board'}</div><div class="row" style="gap:5px">${!['dossier', 'witness'].includes(p.type) ? round('zoom', 'zoom', zoomed ? 'Use normal board size' : 'Enlarge board', `id="play-zoom" aria-pressed="${zoomed}"`) : ''}${round('pause', 'pause', 'Pause and hide the board', 'id="play-pause"')}</div></div><div class="board-wrap">${board(p, s)}</div>${p.type === 'scene' ? peoplePalette(p, s) : ''}${asking ? '' : reply}${done ? `<div class="board-instruction">${icon('check')}<span><strong>${solvedTitle(p)}</strong> Revisit your work or choose an option below.</span></div>` : `<div class="board-instruction">${icon(m.icon)}<span>${placement}</span></div>`}${done ? '' : controls(p, s)}<div class="main-tools mobile-nav" role="group" aria-label="Puzzle tools">${done ? '' : tool(['scene', 'dossier'].includes(p.type) ? 'Evidence' : 'Guide', 'quick-panel', 'dossier', null, 'data-value="clues"') + tool('My notes', 'quick-panel', 'pencil', null, 'data-value="notes"')}${tool('Undo', 'undo', 'undo', null, current.undo.length ? '' : 'disabled')}${tool('Redo', 'redo', 'redo', null, current.redo.length ? '' : 'disabled')}${done ? B(current.rehearsal ? backLabel() : route.book ? 'Continue the casebook' : nextLabel(m.title), 'next', 'arrow') : tool('Hint', 'hint', 'lightup') + tool('Check', 'check', 'check')}</div>${paused ? `</div><div class="paused-cover">${icon('pause')}<h2>Take your time.</h2><p>${temporaryProgress() ? 'Your place is kept in this tab.' : 'Your place is saved on this device.'} There is no rush.</p>${B('Return to the puzzle', 'pause', 'play')}</div>` : ''}</section>${done ? `<div class="play-end"><p>${current.rehearsal ? 'Rehearsal complete. Nothing was saved.' : current.hints ? `${current.hints} reveal${current.hints === 1 ? '' : 's'} used. Curiosity counts more than perfection.` : temporaryProgress() ? 'Solved without a reveal. Export a backup to keep this session.' : 'Solved without a reveal. Progress is saved.'}</p>${B('Review the record', 'review-record', 'book', 'secondary')}${B(backLabel(), 'back-to-collection', '', 'ghost')}</div>` : accusation(p, s)}${asking ? reply : ''}<div class="play-secondary">${B('Restart puzzle', 'restart', 'refresh', 'ghost small')}${globalThis.AlibiCuration.get(p) ? B('Curator notes', 'curation-notes', 'book', 'ghost small') : ''}</div></div><aside class="evidence-column"><details class="play-context" data-disclosure-key="play-context"><summary id="play-context-summary">Story, room &amp; assistance</summary>${chapterAtmosphere(p)}${AlibiClub.assistBar()}${globalThis.AlibiTheatre.bar()}</details>${evidence(p, s)}<div class="info-note">${icon('device')}<span>${current.rehearsal ? 'A rehearsal keeps nothing; your draft stays in the editor.' : store.mode === 'local' ? 'Existing saves are read-only. Export any edit before reloading.' : store.mode === 'session' ? 'This browser is keeping progress only in this tab. Export a backup before closing it.' : 'Progress saves as you play. No lives, no penalties, and no need to finish in one sitting.'}</span></div></aside></div>`;
   }
   function workshopPage() {
     return `<div class="page-head"><div><div class="eyebrow">Made to make room for more</div><h1>The workshop.</h1><p>Create scenes or import collections. Export custom content to share it. Try the experiments: <a href="#/quiet/eclipse">Eclipse Lab</a> · <a href="#/quiet/timeline">Timeline Desk</a></p></div></div><div class="chips workshop-tabs">${[
@@ -1704,6 +1718,8 @@
     }
     return false;
   }
+  const solvedTitle = (p) =>
+    ['scene', 'dossier', 'witness'].includes(p.type) ? 'Case closed.' : 'Puzzle solved.';
   function completion() {
     if (!current) return;
     const p = current.puzzle;
@@ -1721,7 +1737,6 @@
       } catch {}
       paused = false;
       render();
-      const mystery = ['scene', 'dossier', 'witness'].includes(p.type);
       let explanation = 'All constraints fit. Board and notes stay in your journal.';
       if (p.type === 'scene') {
         const id = C.murderer(p, current.state),
@@ -1748,11 +1763,7 @@
         left = b?.chapters.some((c) => !solved(rec(find(c.id)))),
         unit = b?.format === 'anthology' ? 'Record' : 'Chapter';
       dialog(
-        left && i >= 0
-          ? `${unit} ${i + 1} of ${b.chapters.length} complete.`
-          : mystery
-            ? 'Case closed.'
-            : 'That satisfying “aha”.',
+        left && i >= 0 ? `${unit} ${i + 1} of ${b.chapters.length} complete.` : solvedTitle(p),
         `<div class="success-icon">${icon('check')}</div><p>${esc(explanation)}</p>${chapterReveal(p)}<div class="success-facts"><div><strong>${current.moves}</strong><small>Moves made</small></div><div><strong>${current.hints}</strong><small>Reveals used</small></div><div><strong>${solved(current) ? '✓' : ''}</strong><small>${current.rehearsal ? 'Not saved' : `<a href="#/journal">${temporaryProgress() ? 'In this session’s journal' : 'Saved in your journal'}</a>`}</small></div></div>`,
         [
           {
@@ -3260,19 +3271,21 @@
         else navigate('casebooks', book?.id || '');
         break;
       }
-      case 'return-to-castle': {
-        const target = caseReturn?.target;
-        document.documentElement.dataset.f = caseReturn?.puzzleKey || '';
-        document.documentElement.dataset.ft = target || '';
-        caseReturn = null;
-        if (target) location.hash = target;
-        break;
-      }
+      case 'return-to-castle':
       case 'back-to-collection':
-        caseReturn = null;
         if (current?.rehearsal) navigate('workshop');
-        else if (route.book) navigate('casebooks', route.book);
-        else navigate('library', current?.puzzle.type || '');
+        else if (caseReturn) {
+          const { target, puzzleKey } = caseReturn;
+          document.documentElement.dataset.f = puzzleKey;
+          document.documentElement.dataset.ft = target;
+          caseReturn = null;
+          location.hash = target;
+        } else if (route.book) navigate('casebooks', route.book);
+        else if (origin) {
+          returning = origin;
+          routeFocusRequests.set(origin.hash, ++routeFocusSerial);
+          location.hash = origin.hash;
+        } else navigate('library', current?.puzzle.type || '');
         break;
       case 'favorite':
         prefs.favorites = prefs.favorites.includes(id)
@@ -3422,6 +3435,7 @@
         break;
       case 'check':
         checkBoard();
+        $('.feedback')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
         break;
       case 'hint':
         showHint();
@@ -4397,7 +4411,16 @@
     try {
       id = decodeURIComponent(bits[1] || '');
     } catch {}
+    const back = returning;
+    returning = null;
+    if (bits[0] === 'play' && route.page !== 'play')
+      // A directly opened puzzle has no shelf to return to; its family list stands in.
+      origin =
+        route.hash && /^(home|library|journal|workshop)$/.test(route.page)
+          ? { ...route, y: scrollY }
+          : null;
     route = {
+      hash: location.hash || '#/home',
       page: bits[0] || 'home',
       id,
       book: new URLSearchParams(query || '').get('book') || '',
@@ -4458,7 +4481,7 @@
       } else {
         caseReturn = null;
         route.page = 'library';
-        route.id = '';
+        route.hash = route.id = '';
         if (!late) toast('That puzzle revision is not in this collection.', true);
       }
     }
@@ -4485,7 +4508,7 @@
       }
     }
     if (serial !== routeSerial) return;
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo({ top: back?.hash === route.hash ? back.y : 0, behavior: 'instant' });
     if (rehearsed && route.page === 'workshop') $('.draft-editor')?.scrollIntoView();
     document.title = current ? `${current.puzzle.title} · Alibi` : 'Alibi · A little room to think';
     if (

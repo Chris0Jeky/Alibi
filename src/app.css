@@ -1184,7 +1184,7 @@ input[type='checkbox'] {
   padding: 13px 15px;
   background: var(--green-soft);
   border-radius: var(--radius-sm);
-  margin-bottom: 18px;
+  margin-top: 12px;
   display: flex;
   gap: 9px;
   color: var(--green);
@@ -1641,7 +1641,7 @@ input[type='checkbox'] {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 7px;
-  margin: 0 0 17px;
+  margin: 12px 0 17px;
 }
 .person-btn {
   min-width: 0;
@@ -1790,6 +1790,30 @@ input[type='checkbox'] {
   margin-top: 18px;
   padding-top: 18px;
   border-top: 1px solid var(--line);
+}
+.main-tools .btn {
+  grid-column: span 2;
+}
+/* The evidence column stands beside the board here; only the phone dock opens it as a sheet. */
+.main-tools [data-action='quick-panel'] {
+  display: none;
+}
+/* The tools and the way on stay with the board while any of its card is on screen. */
+@media (min-width: 801px) and (min-height: 600px) {
+  html:has(.playing) {
+    scroll-padding-bottom: 80px;
+  }
+  .main-tools {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-bottom: 12px;
+    background: var(--paper);
+  }
+  /* On a short window the whole board clears the tools. An enlarged board already scrolls. */
+  .board-wrap:has(.grid-shell, .bridge-map):not(:has(.zoomed)) {
+    max-width: clamp(320px, 100dvh - 380px, 480px);
+  }
 }
 .main-tools .tool {
   border: 0;
@@ -4495,6 +4519,36 @@ html[data-reduced='true'] *:after {
 }
 
 /* In a puzzle, the mobile dock becomes tools rather than distant navigation. */
+@media (max-width: 800px) {
+  html:has(.playing) {
+    scroll-padding-bottom: 85px;
+  }
+  .main-tools.mobile-nav {
+    gap: 2px;
+    margin: 0;
+    flex-wrap: nowrap;
+  }
+  .main-tools.mobile-nav .tool {
+    display: flex;
+    min-width: 0;
+    padding: 4px 2px;
+    gap: 5px;
+    background: none;
+    font-size: 11px;
+  }
+  .main-tools.mobile-nav .btn {
+    flex: 3;
+    flex-direction: row;
+    min-height: 46px;
+    padding: 4px 8px;
+    font-size: 13px;
+    color: #fff;
+    background: var(--green);
+  }
+  [inert] > .main-tools {
+    opacity: 0.35;
+  }
+}
 .mobile-nav button:disabled {
   opacity: 0.35;
   cursor: default;
@@ -4526,9 +4580,6 @@ html[data-reduced='true'] *:after {
     background: var(--paper);
     padding: 14px 0;
     margin-bottom: 0;
-  }
-  .play-nav button {
-    min-height: 45px;
   }
   .quick-sheet .clue {
     font-size: 13px;
