@@ -8,6 +8,7 @@ optional chunk is missing; offline use once seen; the ending; and the plan stayi
     npm start                      # serves dist/ on http://127.0.0.1:8797
     PYTHONUTF8=1 py -3 tests/browser_table.py
 """
+import mimetypes
 import os
 from pathlib import Path
 
@@ -740,10 +741,13 @@ def rating_row(browser):
 
     def serve(route):
         url = route.request.url
-        if not url.startswith(origin):
+        if not url.startswith(origin + '/'):
             return route.abort()
-        path = url.split('#')[0].split('?')[0][len(origin):]
-        route.fulfill(response=route.fetch(url=URL + path))
+        name = url.split('#')[0].split('?')[0][len(origin):].lstrip('/') or 'index.html'
+        path = ROOT / 'dist' / name
+        if not path.is_file():
+            return route.fulfill(status=404, body='')
+        route.fulfill(path=str(path), content_type=mimetypes.guess_type(name)[0] or 'application/octet-stream')
 
     for width, height, day in ((390, 844, False), (1280, 800, False), (390, 844, True)):
         context, page = new_page(browser, width, height, service_workers='block')
