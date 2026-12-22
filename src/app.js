@@ -4528,7 +4528,10 @@
             (!revision ? [...records.values()].find((r) => r.puzzle.id === pid)?.puzzle : null);
       if (p) {
         const scene = p.type === 'scene',
-          wait = scene && !globalThis.AlibiTable && setTimeout(render, 300),
+          wait =
+            scene &&
+            !globalThis.AlibiTable &&
+            setTimeout(() => serial === routeSerial && render(), 300),
           seat = scene ? await openTable() : null;
         clearTimeout(wait);
         if (serial !== routeSerial) return;

@@ -2967,8 +2967,8 @@ def scenario_rehearsal(pw: Any, root: Path) -> None:
         wait_page(page, "() => AlibiDiagnostics.getCurrent()?.rehearsal === true", what="rehearsal route")
         puzzle = current(page)["puzzle"]
         person = puzzle["people"][0]["id"]
-        page.locator(f'[data-action="person"][data-id="{person}"]').first.click()
-        page.locator(f'[data-action="cell"][data-cell="{puzzle["solution"][person]}"]').first.click()
+        page.locator(f"#who-{person}").click()
+        page.locator(f'#cell-{puzzle["solution"][person]}').click()
         check(len(current(page)["state"]["placements"]) == 1, "a rehearsal accepts a move")
         page.wait_for_timeout(600)
         check(page.evaluate("window.__idbWrites") == 0, "playing a rehearsal makes zero IndexedDB writes")

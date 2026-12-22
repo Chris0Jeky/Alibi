@@ -46,6 +46,12 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     first = (p, w) => {
       const name = w.name.split(' ')[0];
       return p.people.some((x) => x !== w && x.name.split(' ')[0] === name) ? w.name : name;
+    },
+    initial = (p, w) => {
+      const [a, b] = w.name.split(' ');
+      return p.people.some((x) => x !== w && x.name[0] === a[0])
+        ? a[0] + (b || a.slice(1)).slice(0, 1)
+        : a[0];
     };
 
   /* What the table remembers between draws. Nothing here is part of a save. */
@@ -169,7 +175,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     return planSvg;
   }
   const disc = (p, w, cls = '') =>
-    `<span class="tb-disc tb-who-${w.color} ${w.id === p.victim ? 'tb-victim' : ''} ${cls}" aria-hidden="true"><b>${esc(w.name[0])}</b></span>`;
+    `<span class="tb-disc tb-who-${w.color} ${w.id === p.victim ? 'tb-victim' : ''} ${cls}" aria-hidden="true"><b>${esc(initial(p, w))}</b></span>`;
   // The victim is named as one, unless the case asks something else about them.
   const role = (p, w) => (w.id === p.victim && !p.question ? 'the victim' : 'to place');
   function square(p, s, i, bad) {
@@ -190,7 +196,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     return `<button class="tb-cell ${bad.has(i) ? 'tb-clash' : ''}" id="cell-${i}" data-cell="${i}" tabindex="${i === cursor ? 0 : -1}" aria-label="${esc(label)}" ${o || run.completedAt ? 'aria-disabled="true"' : ''}>${
       w
         ? disc(p, w, fresh ? 'tb-new' : '') + (fresh ? '<i class="tb-ring"></i>' : '')
-        : `${cross ? '<i class="tb-cross"></i>' : ''}<span class="tb-pen" aria-hidden="true">${maybe.map((x) => `<span>${esc(x.name[0])}</span>`).join('')}${not.map((x) => `<s>${esc(x.name[0])}</s>`).join('')}</span>`
+        : `${cross ? '<i class="tb-cross"></i>' : ''}<span class="tb-pen" aria-hidden="true">${maybe.map((x) => `<span>${esc(initial(p, x))}</span>`).join('')}${not.map((x) => `<s>${esc(initial(p, x))}</s>`).join('')}</span>`
     }</button>`;
   }
   const act = (label, action, ic, attrs = '') =>
@@ -269,7 +275,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     const p = ui.run.puzzle,
       s = ui.run.state;
     // Another puzzle, the same one come back to, or one restarted.
-    if (run !== ui.run || again || !$('.tb')) {
+    if (run !== ui.run || again) {
       drag?.ghost?.remove();
       drag = null;
       again = false;
@@ -522,16 +528,17 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
         e.preventDefault();
         e.stopPropagation();
       };
-      // A held key would place, lift and undo in turn. Only moving about repeats.
-      const undoing = (e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key);
-      if (e.repeat && $('.tb') && (undoing || (e.key === 'Enter' && e.target.closest('button'))))
-        return take();
-      if (!here() || ['INPUT', 'TEXTAREA', 'SELECT', 'SUMMARY'].includes(e.target.tagName)) return;
+      if (!here()) return;
       if (e.key === 'Escape' && (open || held)) {
         take();
         if (!e.repeat) open ? close() : hold(held);
         return;
       }
+      if (['INPUT', 'TEXTAREA', 'SELECT', 'SUMMARY'].includes(e.target.tagName)) return;
+      // A held key would place, lift and undo in turn. Only moving about repeats.
+      const undoing = (e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key);
+      if (e.repeat && (undoing || (e.key === 'Enter' && e.target.closest('.tb button'))))
+        return take();
       // Nothing under the clue sheet answers to a key while it is up.
       if (open === 'clues') return e.stopPropagation();
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -617,6 +624,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
   };
   doc.addEventListener('pointerup', letGo);
   doc.addEventListener('pointercancel', letGo);
+  G.addEventListener('hashchange', () => (again = true));
   G.addEventListener('resize', sync);
   calm.addEventListener('change', sync);
   const paper = (value) => {

@@ -301,6 +301,19 @@ def printing(browser):
         }"""
     )
     check(counts == [[0, 25], [1, 0]], f'print: paper gets the ordinary page, the table comes back {counts}')
+    page.keyboard.press('n')
+    page.locator('.tb-seat').first.click()
+    page.evaluate("dispatchEvent(new Event('beforeprint')), dispatchEvent(new Event('afterprint'))")
+    check(
+        page.locator('.tb-seat[aria-pressed="true"]').count() == 1
+        and page.locator('#tb-notes').get_attribute('aria-pressed') == 'true',
+        'print: what was in hand is still in hand',
+    )
+    page.evaluate("location.hash = '#/home'")
+    page.wait_for_function("!document.querySelector('.tb')")
+    page.evaluate(f"location.hash = '#/play/{SCENE}'")
+    page.wait_for_selector('.tb-cell')
+    check(not page.locator('.tb-seat[aria-pressed="true"]').count(), 'coming back finds nobody in hand')
     page.emulate_media(media='print')
     page.reload()
     page.wait_for_selector('.scene-cell', state='attached')
@@ -361,6 +374,13 @@ def clue_sheet(browser):
         page.keyboard.press('Shift+Tab')
         reached.append(page.evaluate("!!document.activeElement.closest('.tb-dock, .tb-tray, .tb-sheet, .tb-head')"))
     check(not any(reached), 'clue sheet: nothing under it takes focus')
+    page.locator('#play-context-summary').focus()
+    page.keyboard.press('Escape')
+    check(
+        page.evaluate('document.activeElement.id') == 'tb-clues' and not page.locator('.tb-dock').evaluate('(e) => e.inert'),
+        'clue sheet: Escape closes it from inside its own disclosure',
+    )
+    page.keyboard.press('Enter')
     page.locator('#tb-close').focus()
     page.keyboard.press('Control+z')
     page.keyboard.press('2')
@@ -434,12 +454,18 @@ def unusual_records(browser):
           const empty = view({ completedAt: '2026-01-01T00:00:00.000Z' });
           puzzle.people[0].name = 'Alex North';
           puzzle.people[1].name = 'Alex <South>';
-          return [empty, view({ state: { ...state, placements: puzzle.solution } })];
+          const [one, two] = puzzle.people.map((p) => p.id);
+          return [
+            empty,
+            view({ state: { ...state, placements: puzzle.solution } }),
+            view({ state: { ...state, candidates: { 0: [one, two] } } }),
+          ];
         }""",
         puzzle,
     )
     check(result[0] == '', 'a restored record solved with nobody placed keeps the ordinary page')
     check('<span>Alex North</span>' in result[1] and '<span>Alex &lt;South&gt;</span>' in result[1], 'people who share a first name are named in full')
+    check('<span>AN</span><span>A&lt;</span>' in result[2], 'people who share an initial are marked apart')
     context.close()
 
 
