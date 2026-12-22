@@ -23,6 +23,7 @@ ALIBI_URL=http://127.0.0.1:8797 python tests/browser_quiet_focus.py
 ALIBI_URL=http://127.0.0.1:8797 python tests/browser_quiet_motion.py
 ALIBI_URL=http://127.0.0.1:8797 python tests/browser_player_qa.py
 ALIBI_URL=http://127.0.0.1:8797 python tests/browser_core_cabinet.py
+ALIBI_URL=http://127.0.0.1:8797 python tests/browser_table.py
 ALIBI_URL=http://127.0.0.1:8797 python tests/browser_mobile_qa.py
 ALIBI_URL=http://127.0.0.1:8797 python tests/browser_september_feedback.py
 ALIBI_URL=http://127.0.0.1:8797 python tests/browser_tic_tac_toe.py

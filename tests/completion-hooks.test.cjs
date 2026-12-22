@@ -74,6 +74,7 @@ async function complete({
     reviewing: true,
     checking: true,
     feedback: 'before completion',
+    table: null,
     updateRequested: false,
     restoreBusy: false,
     storageFatal: false,
