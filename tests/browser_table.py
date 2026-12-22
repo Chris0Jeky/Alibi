@@ -521,6 +521,37 @@ def notice_above(browser):
         box = page.locator('.tb-dock').bounding_box()
         check(plan_on_screen(page) and box['y'] + box['height'] <= height, f'{width}px: a notice above the app leaves the plan and the tools on screen')
         context.close()
+    # So little height is left that the plan scrolls with the rest.
+    context, page = new_page(browser, 390, 400)
+    open_scene(page)
+    page.evaluate("document.body.insertAdjacentHTML('afterbegin', '<div data-pulseboard-bar style=height:96px>Beta notice</div>')")
+    page.locator('#tb-clues').click()
+    page.wait_for_selector('.tb-evidence.tb-up')
+    page.wait_for_timeout(400)
+    page.locator('#tb-clue-2').click()
+    page.wait_for_timeout(200)
+    box = page.locator('.tb-board').bounding_box()
+    check(box['y'] >= 95 and box['y'] + box['height'] <= 401, f'a short window under a notice: choosing a clue brings the plan back {box}')
+    context.close()
+    # One Escape at a time, and the chosen clue stays in the slip beside a message.
+    context, page = new_page(browser, 320, 568)
+    puzzle = open_scene(page)
+    page.evaluate("document.documentElement.dataset.large = 'true'")
+    who = puzzle['clues'][2]['who']
+    page.locator('#tb-clues').click()
+    page.wait_for_selector('.tb-evidence.tb-up')
+    page.wait_for_timeout(400)
+    page.locator('#tb-clue-2').click()
+    page.locator(f'#who-{who}').click()
+    page.locator('#tb-notes').click()
+    slip, said = page.locator('.tb-slip').bounding_box(), page.locator('#tb-said-2').bounding_box()
+    check(slip['y'] <= said['y'] + 1 and said['y'] < slip['y'] + slip['height'] - 20, 'a message leaves the chosen clue in view')
+    page.keyboard.press('Escape')
+    held = page.locator(f'#who-{who}').get_attribute('aria-pressed')
+    check(not page.locator('#tb-said-2[aria-pressed="true"]').count() and held == 'true', 'Escape puts the clue away and keeps the person in hand')
+    page.keyboard.press('Escape')
+    check(page.locator(f'#who-{who}').get_attribute('aria-pressed') == 'false', 'a second Escape puts the person down')
+    context.close()
 
 
 def two_loads(browser):

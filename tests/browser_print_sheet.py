@@ -145,7 +145,8 @@ def check_other_families(browser):
         puzzle = load('content/catalog.json', pid)
         context, page = open_puzzle(browser, puzzle, '.tb-clue' if pid == 'scene-01' else '.evidence-list')
         try:
-            page.locator('.tb-clue, .clue').first.click()
+            page.locator('.tb-tick, .clue').first.click()
+            page.wait_for_selector('.tb-tick[aria-pressed="true"], .clue.marked')
             page.emulate_media(media='print')
             page.wait_for_selector('.evidence-list')
             assert page.locator('.evidence-list .clue-text:visible').count() == len(puzzle['clues']), pid

@@ -274,8 +274,9 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
         i = p.clues.indexOf(c);
       return `<button class="${state && 'tb-' + state}" id="tb-said-${i}" data-tb="pick" data-pick="${i}" aria-pressed="${i === pick}"><i>${state ? icon(MARK[state][0]) : '·'}</i><span>${state ? `<span class="sr-only">${MARK[state][1]}: </span>` : ''}${esc(C.clueText(p, c))}</span></button>`;
     });
-    if (p.clues[pick]) lines.push(`<small>${esc(said(p, s))}</small>`);
-    return ui.reply + lines.join('');
+    // The chosen clue comes first: on a short screen the slip shows two lines or so.
+    if (p.clues[pick]) lines.push(`<small>${esc(said(p, s))}</small>`, ui.reply);
+    return lines.join('');
   }
   function said(p, s) {
     const { who, cells } = allowed(p, s, p.clues[pick], held),
@@ -540,6 +541,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       open = '';
       sync();
       if (sheet) (id('tb-said-' + i) || id('tb-clues')).focus({ preventScroll: true });
+      if (cl) $('.tb-sheet').scrollIntoView({ block: 'nearest' });
       if (cl) live.textContent = said(run.puzzle, run.state);
     },
     notes: () => {
@@ -604,8 +606,9 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
         take();
         if (e.repeat) return;
         if (open) return close();
-        held = null;
-        pick = -1;
+        // One thing at a time: the clue, then whoever is in hand.
+        if (pick >= 0) pick = -1;
+        else held = null;
         return sync();
       }
       if (['INPUT', 'TEXTAREA', 'SELECT', 'SUMMARY'].includes(e.target.tagName)) return;

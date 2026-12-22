@@ -378,7 +378,7 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       const standalone = fs.readFileSync(path.join(root, 'alibi-deluxe-play.html'), 'utf8');
       assert.match(standalone, /"table":null/, 'The standalone file keeps the ordinary scene page');
       assert.doesNotMatch(standalone, /tb-seat/);
-      // Measured 41,305 bytes / 14,669 gzip for the plan, its rules, input and styles.
+      // Measured 41,362 bytes / 14,707 gzip for the plan, its rules, input and styles.
       assert.ok(info.tableChunkBytes < 56 * 1024, 'The table chunk stays under 56 KiB');
       assert.ok(info.tableChunkGzipBytes < 16 * 1024, 'The table chunk stays under 16 KiB gzip');
     },
