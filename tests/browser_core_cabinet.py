@@ -75,7 +75,7 @@ def in_view(page, selector):
     return page.evaluate(
         """(s) => { const e = document.querySelector(s); if (!e) return false;
         const r = e.getBoundingClientRect(), nav = document.querySelector('.mobile-nav');
-        const bottom = nav && nav.getClientRects().length ? nav.getBoundingClientRect().top : innerHeight;
+        const bottom = nav && getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().top : innerHeight;
         return r.top >= 0 && r.top < bottom - 40; }""",
         selector,
     )
@@ -158,17 +158,14 @@ def scene_checks(page, width):
     page.screenshot(path=str(OUT / f"scene-complete-{width}.png"))
     dismiss(page)
     check(
-        "Another crime scene puzzle" in page.locator(".play-end").inner_text(),
+        "Another crime scene puzzle" in page.locator(".main-tools").inner_text(),
         f"{width}: follow-up names a crime scene puzzle in the singular (p2)",
     )
     expect(page.locator('.board-instruction')).to_contain_text('choose an option below')
-    page.locator('.main-tools [data-action="hint"]').click()
-    page.wait_for_timeout(200)
     check(
-        page.locator('dialog[open] [data-action="reveal-confirm"]').count() == 0,
-        f"{width}: Hint on a solved board offers nothing to reveal (m9)",
+        page.locator('[data-action="hint"], [data-action="check"]').count() == 0,
+        f"{width}: a solved board offers no Hint or Check (m9)",
     )
-    dismiss(page)
 
 
 def witness_plural(page, width):
@@ -216,7 +213,7 @@ def finished_family_label(page, width):
     page.locator('[data-action="submit-accuse"]').click()
     expect(page.locator('dialog[open] [data-action="next"]')).to_have_text('View family list')
     dismiss(page)
-    button = page.locator('.play-end [data-action="next"]')
+    button = page.locator('.main-tools [data-action="next"]')
     expect(button).to_have_text('View family list')
     expect(page.locator('.board-instruction')).to_contain_text('choose an option below')
     page.screenshot(path=str(OUT / f'finished-family-{width}.png'), full_page=True)
@@ -236,11 +233,10 @@ def casebook_checks(page, width, phone):
     page.get_by_role("button", name="Continue to puzzle", exact=True).click()
     page.wait_for_function("(id) => AlibiDiagnostics.getCurrent()?.puzzle.id === id", arg=p["id"])
     dismiss(page)
-    if phone:
-        check(
-            "Casebook" in page.locator('.play-nav [data-action="back-to-collection"]').inner_text(),
-            f"{width}: the casebook play bar says Casebook (m24)",
-        )
+    check(
+        page.locator("#play-back").get_attribute("aria-label") == "Back to casebook",
+        f"{width}: a chapter's way back names the casebook (m24)",
+    )
     page.locator(f'[data-action="choose-accuse"][data-id="{p["solution"]}"]').click()
     page.locator('[data-action="submit-accuse"]').click()
     expect(page.locator("dialog[open]")).to_be_visible()
@@ -260,6 +256,71 @@ def casebook_checks(page, width, phone):
     )
     check(first["revelation"] not in story, f"{width}: the chapter 1 revelation is not repeated (M5)")
     page.screenshot(path=str(OUT / f"bellweather-next-{width}.png"))
+
+
+def play_order_checks(page, width):
+    """The board comes first, the tools stay in reach, and the one way back finds its shelf."""
+    go(page, "library/binary")
+    page.locator("#difficulty-filter").select_option("Gentle")
+    card = page.locator('.puzzle-card [data-action="open"]').last
+    card.scroll_into_view_if_needed()
+    shelf = page.evaluate("scrollY")
+    check(shelf > 0, f"{width}: the shelf is scrolled before a puzzle opens")
+    card.click()
+    page.wait_for_function("() => AlibiDiagnostics.getCurrent()?.puzzle.type === 'binary'")
+    dismiss(page)
+    page.locator("#play-back").click()
+    page.wait_for_function("() => location.hash === '#/library/binary'")
+    page.wait_for_function("(y) => Math.abs(scrollY - y) < 3", arg=shelf)
+    check(
+        page.locator("#difficulty-filter").input_value() == "Gentle",
+        f"{width}: back returns to the filtered shelf at the same place",
+    )
+    go(page, "home")
+    play(page, "binary-02@1")
+    check(
+        page.locator("#play-back").get_attribute("aria-label") == "Back to your desk",
+        f"{width}: a puzzle opened from the desk leads back to it",
+    )
+    page.locator("#play-back").click()
+    page.wait_for_function("() => location.hash === '#/home'")
+    for pid in ("scene-02", "binary-01", "sudoku-01", "bridges-01"):
+        play(page, f"{pid}@1")
+        page.evaluate("scrollTo(0, 0)")
+        box = page.evaluate("""() => {
+            const top = (s) => document.querySelector(s)?.getBoundingClientRect().top;
+            const board = document.querySelector('.grid-shell, .bridge-map').getBoundingClientRect();
+            const later = ['.people-palette', '.board-instruction', '.controls'].map(top).filter((y) => y !== undefined);
+            return {bottom: board.bottom, first: Math.min(...later), tools: top('.main-tools'),
+                back: document.querySelectorAll('[data-action="back-to-collection"]').length,
+                undo: document.querySelectorAll('[data-action="undo"]').length};
+        }""")
+        check(box["bottom"] <= box["first"], f"{width}: {pid} shows its board before people, help and controls {box}")
+        check(box["bottom"] <= box["tools"], f"{width}: {pid} keeps its whole board clear of the tools {box}")
+        check(box["back"] == 1 and box["undo"] == 1, f"{width}: {pid} has one way back and one Undo {box}")
+        page.screenshot(path=str(OUT / f"board-first-{pid}-{width}.png"))
+    # A directly opened puzzle has no shelf behind it, so its family list stands in.
+    page.reload()
+    page.wait_for_function("() => window.AlibiDiagnostics?.getCurrent()")
+    dismiss(page)
+    page.locator("#play-back").click()
+    page.wait_for_function("() => location.hash === '#/library/bridges'")
+    check(True, f"{width}: a directly opened puzzle leads back to its family")
+    # The way on is on screen as soon as the completion dialog closes.
+    p = PUZZLES["binary-01"]
+    play(page, "binary-01@1")
+    for value in (0, 1):
+        page.locator(f'[data-action="symbol"][data-value="{value}"]').click()
+        for i, v in enumerate(p["solution"]):
+            if v == value and p["givens"][i] == -1:
+                page.locator(f'[data-action="cell"][data-cell="{i}"]').click()
+    expect(page.locator("#dialog-title")).to_have_text("Puzzle solved.")
+    dismiss(page)
+    way = page.evaluate("""() => { const all = document.querySelectorAll('#app [data-action="next"]');
+        const r = all[0].getBoundingClientRect();
+        return {n: all.length, seen: r.top >= 0 && r.bottom <= innerHeight && all[0].contains(
+            document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))}; }""")
+    check(way == {"n": 1, "seen": True}, f"{width}: one way on, visible after solving {way}")
 
 
 def journal_checks(page, width):
@@ -339,6 +400,7 @@ def run():
                     lambda: scene_checks(page, width),
                     lambda: witness_plural(page, width),
                     lambda: casebook_checks(page, width, phone=touch),
+                    lambda: play_order_checks(page, width),
                     lambda: journal_checks(page, width),
                     lambda: home_checks(page, width),
                     lambda: touch_copy(page, width, touch),

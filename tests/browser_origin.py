@@ -817,7 +817,7 @@ def scenario_family_label_cross_tab(pw: Any, root: Path) -> None:
 
         def next_label(page: Page) -> Any:
             return page.evaluate(
-                "document.querySelector('.play-end [data-action=\"next\"]')"
+                "document.querySelector('.main-tools [data-action=\"next\"]')"
                 "?.lastChild.textContent ?? null"
             )
 
@@ -867,7 +867,7 @@ def scenario_family_label_cross_tab(pw: Any, root: Path) -> None:
         )
         wait_page(
             tab_a,
-            "document.querySelector('.play-end [data-action=\"next\"]')"
+            "document.querySelector('.main-tools [data-action=\"next\"]')"
             "?.lastChild.textContent === 'View family list'",
             what="tab A finished-family label refresh",
         )
@@ -937,7 +937,7 @@ def scenario_family_label_cross_tab(pw: Any, root: Path) -> None:
         )
         wait_page(
             tab_a,
-            "document.querySelector('.play-end [data-action=\"next\"]')"
+            "document.querySelector('.main-tools [data-action=\"next\"]')"
             "?.lastChild.textContent === 'Another picture logic puzzle'",
             what="tab A label after tab B reopens a sibling",
         )
@@ -949,7 +949,7 @@ def scenario_family_label_cross_tab(pw: Any, root: Path) -> None:
             bool(current(tab_a).get("completedAt")),
             "reopen in tab B leaves tab A's own completion intact",
         )
-        tab_a.locator('.play-end [data-action="next"]').click()
+        tab_a.locator('.main-tools [data-action="next"]').click()
         wait_page(
             tab_a,
             f"AlibiDiagnostics.getCurrent()?.puzzle.id === '{sibling['id']}'",

@@ -178,7 +178,7 @@ BAR_LAYOUT = """() => {
 CONTROLS_CLEAR = """() => {
   const holder = document.querySelector('[data-pulseboard-bar]');
   const out = [];
-  const targets = [...document.querySelectorAll('.main-tools [data-action], .play-nav button, .board-wrap, #play-back')];
+  const targets = [...document.querySelectorAll('.main-tools [data-action], .board-wrap, #play-back')];
   for (const el of targets) {
     el.scrollIntoView({block: 'center', inline: 'center', behavior: 'instant'});
     const r = el.getBoundingClientRect();
