@@ -44,9 +44,9 @@ with sync_playwright() as pw:
             page.evaluate('(id)=>location.hash="/play/"+id',p['id'])
             page.wait_for_function('(id)=>AlibiDiagnostics.getCurrent()?.puzzle.id===id',arg=p['id'])
             if page.locator('dialog[open] .dialog-close').count(): page.locator('dialog[open] .dialog-close').click()
-            expect(page.locator('.play-head .difficulty')).to_have_text('Expert · provisional')
+            expect(page.locator('.play-head .difficulty, .tb-title .difficulty')).to_have_text('Expert · provisional')
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),p['id']
-            assert page.locator('.board-card').is_visible(),p['id']
+            assert page.locator('.board-card, .tb-board').is_visible(),p['id']
             print('PASS',width,p['id'],'renders with provisional label and no page overflow',flush=True)
         assert not errors,errors
         context.close()

@@ -43,7 +43,7 @@ def open_scene(page, ready='.tb-cell'):
     page.wait_for_timeout(300)
     if page.locator('dialog[open] [data-action="close-dialog"]').count():
         page.locator('dialog[open] [data-action="close-dialog"]').click()
-        page.wait_for_function("!document.querySelector('#dialog').open")
+        page.wait_for_function("() => !document.querySelector('#dialog').open")
     return page.evaluate('AlibiDiagnostics.getCurrent().puzzle')
 
 
@@ -280,7 +280,7 @@ def offline(browser):
             if ((await (await caches.open(name)).keys()).some((r) => /\\/table\\.[a-f0-9]+\\.js$/.test(r.url))) return true;
         }"""
     )
-    page.wait_for_function('navigator.serviceWorker.controller')
+    page.wait_for_function('() => navigator.serviceWorker.controller')
     context.set_offline(True)
     page.reload()
     page.wait_for_selector('.tb-cell')
@@ -310,7 +310,7 @@ def printing(browser):
         'print: what was in hand is still in hand',
     )
     page.evaluate("location.hash = '#/home'")
-    page.wait_for_function("!document.querySelector('.tb')")
+    page.wait_for_function("() => !document.querySelector('.tb')")
     page.evaluate(f"location.hash = '#/play/{SCENE}'")
     page.wait_for_selector('.tb-cell')
     check(not page.locator('.tb-seat[aria-pressed="true"]').count(), 'coming back finds nobody in hand')
@@ -350,7 +350,7 @@ def held_keys(browser):
     page.locator('#tb-menu').click()
     page.locator('[data-action="restart"]').click()
     page.locator('[data-action="restart-confirm"]').click()
-    page.wait_for_function("!document.querySelector('#dialog').open")
+    page.wait_for_function("() => !document.querySelector('#dialog').open")
     check(
         page.locator('#tb-notes').get_attribute('aria-pressed') == 'false'
         and not page.locator('.tb-seat[aria-pressed="true"]').count()
@@ -386,7 +386,7 @@ def clue_sheet(browser):
     page.keyboard.press('2')
     check(state(page) == before, 'clue sheet: nothing under it answers to keys')
     page.set_viewport_size({'width': 1280, 'height': 800})
-    page.wait_for_function("!document.querySelector('.tb-dock').inert")
+    page.wait_for_function("() => !document.querySelector('.tb-dock').inert")
     check(True, 'clue sheet: a wider window frees the table')
     context.close()
 
@@ -430,7 +430,7 @@ def two_loads(browser):
     page.goto(f'{URL}/#/play/{SCENE}')
     page.wait_for_selector('h1[role="status"]')
     check(True, 'a slow table says the puzzle is opening')
-    page.wait_for_function("document.querySelectorAll('script[src*=\"/table.\"]').length")
+    page.wait_for_function("() => document.querySelectorAll('script[src*=\"/table.\"]').length")
     page.evaluate("location.hash = '#/play/scene-02'")
     page.wait_for_timeout(500)
     check(page.evaluate("document.querySelectorAll('script[src*=\"/table.\"]').length") == 1, 'two scenes in a row fetch one table')
@@ -449,7 +449,7 @@ def unusual_records(browser):
           const state = AlibiCore.registry.scene.initial(puzzle),
             view = (run) => AlibiTable.view({
               run: { puzzle, state, undo: [], redo: [], moves: 1, ...run }, conclusion: ['', ''],
-              back: '', banner: '', reveal: '', context: '', ending: '', more: '', reply: '', save: '',
+              back: '', banner: '', reveal: '', context: '', ending: '', more: '', reply: '', save: '', difficulty: (x) => x,
             });
           const empty = view({ completedAt: '2026-01-01T00:00:00.000Z' });
           puzzle.people[0].name = 'Alex North';

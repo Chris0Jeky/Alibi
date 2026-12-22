@@ -233,8 +233,12 @@ body:has(.tb) > #tb-room {
   font-size: 12px;
   line-height: 1.4;
 }
-.tb-title .save-state {
+.tb :is(.save-state, .difficulty) {
   color: inherit;
+  font: inherit;
+}
+.tb .bars {
+  display: none;
 }
 .tb-title .save-state .icon {
   width: 12px;

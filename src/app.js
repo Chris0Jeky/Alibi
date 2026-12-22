@@ -1443,6 +1443,7 @@
         act,
         checking,
         context,
+        difficulty,
         ending,
         more,
         conclusion: conclusion(p),
