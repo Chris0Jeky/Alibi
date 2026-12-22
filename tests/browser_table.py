@@ -200,6 +200,16 @@ def keys_and_notes(browser):
     page.locator(f'#cell-{free[2]}').click()
     wait_state(page, '(s, i) => (s.crosses || []).includes(i)', free[2])
     check(page.locator(f'#cell-{free[2]} .tb-cross').count() == 1, 'notes: with nobody in hand a square takes a cross')
+    page.keyboard.press('2')
+    seen = []
+    for _ in range(4):
+        page.locator(f'#cell-{free[2]}').click()
+        s = state(page)
+        seen.append((free[2] in (s.get('crosses') or []), who in (s.get('candidates') or {}).get(str(free[2]), []), free[2] in s['notes'].get(who, [])))
+    check(
+        seen == [(False, False, False), (False, True, False), (False, False, True), (False, False, False)],
+        f'notes: on a crossed square the cross comes off first {seen}',
+    )
     context.close()
 
 
@@ -501,6 +511,18 @@ def small_windows(browser):
         context.close()
 
 
+def notice_above(browser):
+    for width, height in ((390, 844), (1280, 800)):
+        context, page = new_page(browser, width, height)
+        open_scene(page)
+        # The hosted release puts its Beta notice in the page flow above the app.
+        page.evaluate("document.body.insertAdjacentHTML('afterbegin', '<div data-pulseboard-bar style=height:96px>Beta notice</div>')")
+        page.wait_for_timeout(200)
+        box = page.locator('.tb-dock').bounding_box()
+        check(plan_on_screen(page) and box['y'] + box['height'] <= height, f'{width}px: a notice above the app leaves the plan and the tools on screen')
+        context.close()
+
+
 def two_loads(browser):
     context, page = new_page(browser, 1280, 800, service_workers='block')
     waiting = []
@@ -561,6 +583,7 @@ with sync_playwright() as playwright:
         held_keys(browser)
         clue_sheet(browser)
         small_windows(browser)
+        notice_above(browser)
         two_loads(browser)
         unusual_records(browser)
         check(not errors, f'no page errors {errors}')

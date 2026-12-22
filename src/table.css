@@ -69,11 +69,20 @@ html.tb-daylight {
 html:has(.tb) {
   overflow: hidden;
 }
+/* A notice above the app, such as the hosted Beta one, takes its share of the window. */
 body:has(.tb) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
   background: var(--tb-wood-2);
+}
+body:has(.tb) > #app {
+  flex: 1;
+  min-height: 0;
 }
 .shell.playing:has(.tb) {
   display: block;
+  height: 100%;
   min-height: 0;
   background: none;
 }
@@ -86,7 +95,7 @@ body:has(.tb) > .zen-exit {
 .main-wrap:has(.tb) {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: 100%;
   margin: 0;
   padding: 0;
 }

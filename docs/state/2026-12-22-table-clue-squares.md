@@ -9,7 +9,7 @@ The first of two ideas borrowed from the directions not picked: from the Case de
 - Picking up someone the clue names keeps the stripes over their lit squares. Picking up anyone else, or placing the person, puts the clue away.
 - The number beside a clue ticks it off for yourself, as tapping the clue did before.
 
-Nothing about it is saved. The table file grows from 13,781 to 14,666 bytes gzip, so its own limit moves from 14 to 16 KiB. Startup files are unchanged.
+Nothing about it is saved. The table file grows from 13,781 to 14,669 bytes gzip, so its own limit moves from 14 to 16 KiB. Startup files are unchanged.
 
 Each striped square also tells a screen reader that it fits the clue.
 

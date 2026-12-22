@@ -496,10 +496,11 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     sync();
   }
   function mark(s, i) {
-    if (!held) return ui.act({ type: 'board-cross', cell: i });
+    // A cross says nobody, so it comes off before anyone can be marked there.
+    if (!held || s.crosses?.includes(i)) return ui.act({ type: 'board-cross', cell: i });
     if (s.notes[held]?.includes(i)) return ui.act({ type: 'exclude', who: held, cell: i });
     // One step from maybe to not, so one Undo takes it back.
-    const step = s.candidates?.[i]?.includes(held) && !s.crosses?.includes(i);
+    const step = s.candidates?.[i]?.includes(held);
     ui.act({ type: step ? 'cycle-mark' : 'candidate', who: held, cell: i });
   }
   function drop(i, marking = notes) {

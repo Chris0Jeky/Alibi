@@ -883,7 +883,8 @@
       s.onload = s.onerror = () => {
         privacyLoad = globalThis.AlibiPrivacyCopy ? 'ready' : 'failed';
         if (privacyLoad === 'failed') s.remove();
-        if (/privacy|workshop/.test(route.page)) render();
+        if (route.page === 'privacy' || (route.page === 'workshop' && workTab === 'guide'))
+          render();
       };
       document.head.append(s);
     }
