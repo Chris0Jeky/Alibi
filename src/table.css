@@ -1,8 +1,19 @@
 /* The lamplit table (src/table.js). Injected by its own chunk, so nothing here costs startup.
-Every colour, material and light is a named token in this first block. */
+Every colour, material and light is a named token in this first block. The daylight block after it
+shows how another look starts: name what differs, and leave the rules below alone. */
 html {
   --tb-wood-1: #2a211b;
   --tb-wood-2: #1a1613;
+  --tb-wood:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 148px),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 230, 190, 0.022) 0 2px,
+      transparent 2px 7px,
+      rgba(0, 0, 0, 0.05) 7px 9px,
+      transparent 9px 17px
+    ),
+    linear-gradient(var(--tb-wood-1), var(--tb-wood-2));
   --tb-light: rgba(255, 206, 128, 0.5);
   --tb-light-2: rgba(240, 180, 96, 0.22);
   --tb-dark: rgba(8, 11, 14, 0.78);
@@ -16,6 +27,12 @@ html {
   --tb-text: #ece3cf;
   --tb-glow: #f0c67a;
   --tb-held: #f0c67a;
+  --tb-on: #f0c67a;
+  --tb-on-ink: #2a1e08;
+  --tb-on-wash: rgba(240, 198, 122, 0.17);
+  --tb-on-edge: rgba(240, 198, 122, 0.45);
+  --tb-go: linear-gradient(#f6d491, #dfae58);
+  --tb-sunk: rgba(0, 0, 0, 0.18);
   --tb-gone: rgba(255, 240, 210, 0.72);
   --tb-gone-edge: rgba(255, 232, 190, 0.34);
   --tb-panel: #1d292c;
@@ -23,11 +40,19 @@ html {
   --tb-slip: linear-gradient(#fffaf0, #f6ecd6);
   --tb-ink: #1f2a2c;
   --tb-ink-2: #55605c;
+  --tb-rule: rgba(31, 42, 44, 0.15);
+  --tb-strike: rgba(31, 42, 44, 0.4);
+  --tb-over: rgba(255, 201, 92, 0.7);
+  --tb-open: rgba(150, 102, 26, 0.5);
+  --tb-stamp: rgba(244, 236, 219, 0.92);
   --tb-brass: #c9a15a;
   --tb-brass-ink: #7c5a1c;
   --tb-yes: #47653b;
   --tb-no: #9a4335;
   --tb-glass-pane: #3e7f82;
+  --tb-rim: #c9a15a;
+  --tb-face: #fff8e8;
+  --tb-milled: #8a7c62 0 10deg, #cbb88f 10deg 20deg;
   --tb-who-0: #3f6d57;
   --tb-who-1: #a4553c;
   --tb-who-2: #5b4a86;
@@ -119,16 +144,7 @@ body:has(.tb) > .zen-exit {
   inset: 0;
   display: none;
   overflow: hidden;
-  background:
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 148px),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 230, 190, 0.022) 0 2px,
-      transparent 2px 7px,
-      rgba(0, 0, 0, 0.05) 7px 9px,
-      transparent 9px 17px
-    ),
-    linear-gradient(var(--tb-wood-1), var(--tb-wood-2));
+  background: var(--tb-wood);
 }
 body:has(.tb) > #tb-room {
   display: block;
@@ -401,10 +417,10 @@ body:has(.tb) > #tb-room {
   outline-offset: -4px;
 }
 .tb-cell.tb-open {
-  box-shadow: inset 0 0 0 1.5px rgba(150, 102, 26, 0.5);
+  box-shadow: inset 0 0 0 1.5px var(--tb-open);
 }
 .tb .tb-cell.tb-over {
-  background: rgba(255, 201, 92, 0.7);
+  background: var(--tb-over);
   box-shadow: inset 0 0 0 3px var(--tb-brass-ink);
 }
 .tb-cell.tb-clash {
@@ -454,12 +470,12 @@ body:has(.tb) > #tb-room {
   border-radius: 50%;
   background:
     radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.42), transparent 42%),
-    radial-gradient(circle, var(--hue) 57%, #0005 58% 60%, var(--tb-brass) 61% 100%);
+    radial-gradient(circle, var(--hue) 57%, #0005 58% 60%, var(--tb-rim) 61% 100%);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.5) inset,
     0 3px 4px rgba(0, 0, 0, 0.4),
     0 9px 12px -3px rgba(0, 0, 0, 0.42);
-  color: #fff8e8;
+  color: var(--tb-face);
   font: 600 clamp(20px, 6cqmin, 38px) / 1 var(--tb-serif);
 }
 .tb-disc b {
@@ -482,7 +498,7 @@ body:has(.tb) > #tb-room {
   --hue: var(--tb-who-4);
 }
 .tb-disc.tb-victim {
-  background: repeating-conic-gradient(#8a7c62 0 10deg, #cbb88f 10deg 20deg);
+  background: repeating-conic-gradient(var(--tb-milled));
 }
 .tb-victim::before {
   content: '';
@@ -690,15 +706,15 @@ body:has(.tb) > #tb-room {
   white-space: nowrap;
 }
 .tb .tb-key.tb-main {
-  background: rgba(240, 198, 122, 0.17);
-  box-shadow: inset 0 0 0 1px rgba(240, 198, 122, 0.45);
+  background: var(--tb-on-wash);
+  box-shadow: inset 0 0 0 1px var(--tb-on-edge);
 }
 .tb .tb-key:active {
   transform: scale(0.94);
 }
 .tb .tb-key[aria-pressed='true'] {
-  background: #f0c67a;
-  color: #2a200c;
+  background: var(--tb-on);
+  color: var(--tb-on-ink);
 }
 
 /* The clues: a sheet on a phone, slips beside the plan on a desk. */
@@ -728,7 +744,7 @@ body:has(.tb) > #tb-room {
   position: absolute;
   z-index: 19;
   inset: 0;
-  background: rgba(6, 9, 11, 0.55);
+  background: rgba(0, 0, 0, 0.56);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--tb-t);
@@ -757,7 +773,7 @@ body:has(.tb) > #tb-room {
 }
 .tb-clue {
   display: flex;
-  border-top: 1px solid rgba(31, 42, 44, 0.15);
+  border-top: 1px solid var(--tb-rule);
   font: 17px/1.35 var(--tb-serif);
 }
 .tb .tb-clue button {
@@ -795,7 +811,7 @@ body:has(.tb) > #tb-room {
 }
 .tb-kept span {
   text-decoration: line-through;
-  text-decoration-color: rgba(31, 42, 44, 0.4);
+  text-decoration-color: var(--tb-strike);
 }
 .tb-fine {
   margin: 12px 0;
@@ -868,7 +884,7 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
 }
 .tb .tb-suspects .tb-seat {
   min-height: 88px;
-  background: rgba(0, 0, 0, 0.18);
+  background: var(--tb-sunk);
 }
 .tb-reveal {
   margin: 6px 0 10px;
@@ -893,11 +909,11 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
   border: 1px solid var(--tb-edge);
 }
 .tb .vo-rate .chip:not(.active) {
-  background: rgba(0, 0, 0, 0.18);
+  background: var(--tb-sunk);
 }
 .tb .vo-rate .active {
   background: var(--tb-brass);
-  color: #2a1e08;
+  color: var(--tb-on-ink);
 }
 .tb .tb-next {
   display: flex;
@@ -907,11 +923,11 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
   min-height: 62px;
   padding: 9px 14px;
   border-radius: 15px;
-  background: linear-gradient(#f6d491, #dfae58);
+  background: var(--tb-go);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
     0 8px 18px rgba(0, 0, 0, 0.35);
-  color: #2a1e08;
+  color: var(--tb-on-ink);
   font-size: 13px;
 }
 .tb-next b {
@@ -938,7 +954,7 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
   padding: 8px 16px 7px;
   border: 4px double var(--tb-no);
   border-radius: 6px;
-  background: rgba(244, 236, 219, 0.92);
+  background: var(--tb-stamp);
   color: var(--tb-no);
   font: 700 clamp(19px, 5cqmin, 32px) / 1 var(--tb-serif);
   letter-spacing: 0.09em;
@@ -990,7 +1006,7 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
   font-weight: 400;
 }
 .tb .tb-more button:hover {
-  background: rgba(127, 127, 127, 0.16);
+  background: var(--tb-on-wash);
 }
 .tb-more .icon {
   width: 20px;
