@@ -1182,7 +1182,7 @@ def keyboard_family(page: Page, puzzle_id: str, label: str) -> None:
 
 
 def keyboard_arrows(page: Page, first: int, second: int, label: str) -> None:
-    page.locator(f'[data-action="cell"][data-cell="{first}"]').focus()
+    page.locator(f'[data-action="cell"][data-cell="{first}"], .tb-cell[data-cell="{first}"]').focus()
     page.keyboard.press("ArrowRight")
     wait_page(
         page,

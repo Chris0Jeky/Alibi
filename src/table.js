@@ -4,6 +4,7 @@ and keys into the same reducer actions. Rules, saves, undo, hints and pauses sta
 Colours, materials and light are the --tb-* tokens at the top of src/table.css. */
 (function (G) {
   'use strict';
+  if (G.AlibiTable) return;
   const C = G.AlibiCore,
     doc = document,
     icon = G.AlibiUI.icon,
@@ -41,7 +42,11 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
         for (const x of C.registry.scene.validate(p, s)) for (const i of x.cells) bad.add(i);
       return bad;
     },
-    first = (person) => person.name.split(' ')[0];
+    // The first name, unless two people share it.
+    first = (p, w) => {
+      const name = w.name.split(' ')[0];
+      return p.people.some((x) => x !== w && x.name.split(' ')[0] === name) ? w.name : name;
+    };
 
   /* What the table remembers between draws. Nothing here is part of a save. */
   let ui, // the latest view from app.js
@@ -53,10 +58,11 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     cursor = 0,
     drag = null,
     skipClick = 0,
-    printing = false,
+    printing = G.matchMedia('print').matches,
     slowFrames = 0,
     solvedShown = false,
     wasPaused = false,
+    again = false,
     lamp,
     live;
   const look = { day: false, squares: true, plain: false };
@@ -65,6 +71,9 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
   } catch {}
   // Little memory is the one thing a device says about itself; slow frames are measured in aim().
   let slow = G.navigator?.deviceMemory <= 2;
+  const calm = G.matchMedia('(prefers-reduced-motion: reduce)'),
+    still = () => calm.matches || doc.documentElement.dataset.reduced === 'true',
+    plainNow = () => look.plain || slow || still();
 
   /* Drawing. */
   const THINGS = {
@@ -188,15 +197,15 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       `<button data-action="${action}" ${attrs}>${icon(ic)}${label}</button>`,
     key = (label, ic, attrs, cls = '') =>
       `<button class="tb-key ${cls}" ${attrs}>${icon(ic)}<span>${label}</span></button>`,
-    toggle = (name, label) =>
-      `<button data-tb="look" data-look="${name}" id="tb-look-${name}" aria-pressed="${!!look[name]}"><i>${look[name] ? icon('check') : ''}</i>${label}</button>`;
+    toggle = (name, label, on, attrs = '') =>
+      `<button data-tb="look" data-look="${name}" id="tb-look-${name}" aria-pressed="${!!on}" ${attrs}><i>${on ? icon('check') : ''}</i>${label}</button>`;
   function asks(p) {
     const victim = p.people.find((w) => w.id === p.victim);
-    return `<section class="tb-ask" aria-label="Final question"><h2>${esc(p.question || `Who was alone with ${first(victim)}?`)}</h2><p>${esc(p.questionContext || 'Everything fits. The lamp is on that room.')}</p>${ui.reply}<div class="tb-suspects">${p.people
+    return `<section class="tb-ask" aria-label="Final question"><h2>${esc(p.question || `Who was alone with ${first(p, victim)}?`)}</h2><p>${esc(p.questionContext || 'Everything fits. The lamp is on that room.')}</p>${ui.reply}<div class="tb-suspects">${p.people
       .filter((w) => w !== victim)
       .map(
         (w) =>
-          `<button class="tb-seat" id="ask-${esc(w.id)}" data-action="submit-accuse" data-value="${esc(w.id)}">${disc(p, w)}<span>${esc(first(w))}</span></button>`,
+          `<button class="tb-seat" id="ask-${esc(w.id)}" data-action="submit-accuse" data-value="${esc(w.id)}">${disc(p, w)}<span>${esc(first(p, w))}</span></button>`,
       )
       .join(
         '',
@@ -221,7 +230,16 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       ? p.clues.filter((c) => c.who === held || c.other === held)
       : p.clues.filter((c) => clueState(p, s, c) !== 'yes').slice(0, 2);
     if (!mine.length)
-      return `<p>${held ? `No clue names ${esc(first(p.people.find((w) => w.id === held)))}. Use what the others leave.` : 'Every clue fits. Place whoever is left.'}</p>`;
+      return `<p>${
+        held
+          ? `No clue names ${esc(
+              first(
+                p,
+                p.people.find((w) => w.id === held),
+              ),
+            )}. Use what the others leave.`
+          : 'Every clue fits. Place whoever is left.'
+      }</p>`;
     return mine
       .map((c) => {
         const state = clueState(p, s, c);
@@ -233,7 +251,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     return `<div class="tb-tray" role="group" aria-label="People">${p.people
       .map((w) => {
         const cell = s.placements[w.id];
-        return `<button class="tb-seat ${cell === undefined ? '' : 'tb-out'}" id="who-${esc(w.id)}" data-hold="${esc(w.id)}" aria-pressed="false" title="${esc(w.name)} · ${esc(w.role)}">${disc(p, w)}<span>${esc(first(w))}<small>${cell === undefined ? role(p, w) : 'at ' + at(p, cell)}</small></span></button>`;
+        return `<button class="tb-seat ${cell === undefined ? '' : 'tb-out'}" id="who-${esc(w.id)}" data-hold="${esc(w.id)}" aria-pressed="false" title="${esc(w.name)} · ${esc(w.role)}">${disc(p, w)}<span>${esc(first(p, w))}<small>${cell === undefined ? role(p, w) : 'at ' + at(p, cell)}</small></span></button>`;
       })
       .join('')}</div>`;
   }
@@ -242,15 +260,19 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     return `<div class="tb-dock" role="group" aria-label="Puzzle tools">${key('Undo', 'undo', `id="tb-undo" data-action="undo" ${run.undo.length ? '' : 'disabled'}`)}${key('Notes', 'pencil', 'id="tb-notes" data-tb="notes" aria-pressed="false"')}${key(`Clues ${fits}/${p.clues.length}`, 'dossier', 'id="tb-clues" data-tb="clues" aria-expanded="false" aria-controls="tb-evidence"', 'tb-main')}${key('Check', 'check', 'id="tb-check" data-action="check"')}${key('Hint', 'lightup', 'id="tb-hint" data-action="hint"')}</div>`;
   }
   function more() {
-    return `<div class="tb-more" id="tb-more" hidden>${act('How to play', 'lesson', 'book', 'id="play-help" data-type="scene"')}${act('My notes', 'quick-panel', 'pencil', 'data-value="notes"')}${act('Redo', 'redo', 'redo', run.redo.length ? '' : 'disabled')}${ui.paused ? '' : act('Pause', 'pause', 'pause', 'id="play-pause"')}<button data-tb="look" data-look="day" id="tb-look-day">${icon(look.day ? 'moon' : 'sun')}${look.day ? 'Lamplight' : 'Daylight'}</button>${toggle('squares', 'Light the open squares')}${toggle('plain', 'Plain light')}${act('Settings', 'navigate', 'settings', 'data-page="settings"')}<div class="play-secondary">${ui.more}</div></div>`;
+    return `<div class="tb-more" id="tb-more" hidden>${act('How to play', 'lesson', 'book', 'id="play-help" data-type="scene"')}${act('My notes', 'quick-panel', 'pencil', 'data-value="notes"')}${act('Redo', 'redo', 'redo', run.redo.length ? '' : 'disabled')}${ui.paused ? '' : act('Pause', 'pause', 'pause', 'id="play-pause"')}<button data-tb="look" data-look="day" id="tb-look-day">${icon(look.day ? 'moon' : 'sun')}${look.day ? 'Lamplight' : 'Daylight'}</button>${toggle('squares', 'Light the open squares', look.squares)}${toggle('plain', still() ? 'Plain light (reduced motion)' : 'Plain light', plainNow(), still() ? 'disabled' : '')}${act('Settings', 'navigate', 'settings', 'data-page="settings"')}<div class="play-secondary">${ui.more}</div></div>`;
   }
   function view(next) {
-    // The printed sheet keeps the ordinary page.
-    if (printing) return '';
     ui = next;
+    // Paper keeps the ordinary page. So does a restored record that says solved with nobody placed.
+    if (printing || (ui.run.completedAt && !C.murderer(ui.run.puzzle, ui.run.state))) return '';
     const p = ui.run.puzzle,
       s = ui.run.state;
-    if (run !== ui.run) {
+    // Another puzzle, the same one come back to, or one restarted.
+    if (run !== ui.run || again || !$('.tb')) {
+      drag?.ghost?.remove();
+      drag = null;
+      again = false;
       run = ui.run;
       shown = { ...s.placements };
       held = null;
@@ -300,7 +322,12 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       done = !!run.completedAt,
       asking = root.classList.contains('tb-asking'),
       dark = doc.documentElement.classList;
-    dark.toggle('tb-plain', look.plain || slow);
+    // Growing the window can put the clues beside the plan while their sheet is up.
+    if (open === 'clues' && !id('tb-clues')?.offsetParent) open = '';
+    all('.tb-head, .tb-sheet, .tb-slip, .tb-tray, .tb-dock').forEach(
+      (el) => (el.inert = open === 'clues'),
+    );
+    dark.toggle('tb-plain', plainNow());
     dark.toggle('tb-daylight', look.day);
     all('.tb-seat[data-hold]').forEach((el) =>
       el.setAttribute('aria-pressed', el.dataset.hold === held),
@@ -371,7 +398,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       moved = lamp.style.transform;
     if (moved === to) return;
     lamp.style.transform = to;
-    if (!moved || slow || look.plain || doc.documentElement.dataset.reduced === 'true') return;
+    if (!moved || plainNow()) return;
     let frames = 0;
     const start = performance.now(),
       tick = (now) => {
@@ -448,7 +475,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     },
     look: (el) => {
       const name = el.dataset.look;
-      look[name] = !look[name];
+      look[name] = name === 'plain' ? !plainNow() : !look[name];
       // Asking for the full light again also forgets a slow reading.
       if (name === 'plain' && !look.plain) slow = !!(slowFrames = 0);
       try {
@@ -468,6 +495,8 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
   doc.addEventListener(
     'click',
     (e) => {
+      // A restart clears the same run, so what is in hand has to be put down too.
+      if (e.target.closest('[data-action="restart-confirm"]')) again = true;
       if (!$('.tb') || $('#dialog').open) return;
       const el = e.target.closest('.tb [data-cell], .tb [data-hold], .tb [data-tb]');
       if (!el) {
@@ -489,16 +518,22 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
   doc.addEventListener(
     'keydown',
     (e) => {
-      if (!here() || ['INPUT', 'TEXTAREA', 'SELECT', 'SUMMARY'].includes(e.target.tagName)) return;
       const take = () => {
         e.preventDefault();
         e.stopPropagation();
       };
+      // A held key would place, lift and undo in turn. Only moving about repeats.
+      const undoing = (e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key);
+      if (e.repeat && $('.tb') && (undoing || (e.key === 'Enter' && e.target.closest('button'))))
+        return take();
+      if (!here() || ['INPUT', 'TEXTAREA', 'SELECT', 'SUMMARY'].includes(e.target.tagName)) return;
       if (e.key === 'Escape' && (open || held)) {
         take();
         if (!e.repeat) open ? close() : hold(held);
         return;
       }
+      // Nothing under the clue sheet answers to a key while it is up.
+      if (open === 'clues') return e.stopPropagation();
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const p = run.puzzle,
         n = p.size,
@@ -583,6 +618,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
   doc.addEventListener('pointerup', letGo);
   doc.addEventListener('pointercancel', letGo);
   G.addEventListener('resize', sync);
+  calm.addEventListener('change', sync);
   const paper = (value) => {
     if (printing === value) return;
     printing = value;

@@ -266,6 +266,7 @@ def light(browser):
         "document.getAnimations().filter((a) => a.effect.getComputedTiming().duration > 20).length"
     )
     check(moving == 0, 'light: reduced motion moves nothing')
+    check(not page.locator('#tb-room > i').is_visible(), 'light: reduced motion has no lamp')
     context.close()
 
 
@@ -300,6 +301,145 @@ def printing(browser):
         }"""
     )
     check(counts == [[0, 25], [1, 0]], f'print: paper gets the ordinary page, the table comes back {counts}')
+    page.emulate_media(media='print')
+    page.reload()
+    page.wait_for_selector('.scene-cell', state='attached')
+    check(not page.locator('.tb').count(), 'print: a scene opened for paper is the ordinary page')
+    context.close()
+
+
+def held_keys(browser):
+    context, page = new_page(browser, 1280, 800)
+    puzzle = open_scene(page)
+    people = [p['id'] for p in puzzle['people']]
+    free = sorted(open_squares(puzzle, {}, people[0]))
+
+    def hold(key, times=4):
+        for _ in range(times):  # each further down without an up is a repeat
+            page.keyboard.down(key)
+        page.keyboard.up(key)
+
+    page.keyboard.press('1')
+    page.locator(f'#cell-{free[0]}').focus()
+    hold('Enter')
+    check(state(page)['placements'] == {people[0]: free[0]}, 'held keys: Enter places once')
+    page.keyboard.press('2')
+    page.locator(f'#cell-{puzzle["solution"][people[1]]}').focus()
+    page.keyboard.press('Enter')
+    page.keyboard.down('Control')
+    hold('z')
+    page.keyboard.up('Control')
+    check(list(state(page)['placements']) == [people[0]], 'held keys: Ctrl+Z takes back one move')
+
+    # A restart keeps the same run, so what was in hand must be put down.
+    page.keyboard.press('n')
+    page.keyboard.press('2')
+    page.locator('#tb-menu').click()
+    page.locator('[data-action="restart"]').click()
+    page.locator('[data-action="restart-confirm"]').click()
+    page.wait_for_function("!document.querySelector('#dialog').open")
+    check(
+        page.locator('#tb-notes').get_attribute('aria-pressed') == 'false'
+        and not page.locator('.tb-seat[aria-pressed="true"]').count()
+        and not lit(page),
+        'restart: notes are off and nobody is in hand',
+    )
+    context.close()
+
+
+def clue_sheet(browser):
+    context, page = new_page(browser)
+    puzzle = open_scene(page)
+    who = puzzle['people'][0]['id']
+    page.locator(f'#who-{who}').click()
+    page.locator(f"#cell-{puzzle['solution'][who]}").click()
+    before = state(page)
+    page.locator('#tb-clues').click()
+    page.wait_for_selector('.tb-evidence.tb-up')
+    reached = []
+    for _ in range(20):
+        page.keyboard.press('Shift+Tab')
+        reached.append(page.evaluate("!!document.activeElement.closest('.tb-dock, .tb-tray, .tb-sheet, .tb-head')"))
+    check(not any(reached), 'clue sheet: nothing under it takes focus')
+    page.locator('#tb-close').focus()
+    page.keyboard.press('Control+z')
+    page.keyboard.press('2')
+    check(state(page) == before, 'clue sheet: nothing under it answers to keys')
+    page.set_viewport_size({'width': 1280, 'height': 800})
+    page.wait_for_function("!document.querySelector('.tb-dock').inert")
+    check(True, 'clue sheet: a wider window frees the table')
+    context.close()
+
+
+def small_windows(browser):
+    for width, height in ((320, 568), (390, 400), (320, 460), (844, 390), (1280, 500)):
+        context, page = new_page(browser, width, height)
+        puzzle = open_scene(page)
+        solution = puzzle['solution']
+        for stage in ('open', 'question'):
+            whole = page.evaluate(
+                """async () => {
+                  const box = document.querySelector('.tb-in'), out = [];
+                  for (const y of [0, 9999]) {
+                    box.scrollTop = y;
+                    await new Promise((r) => setTimeout(r, 80));
+                    const r = document.querySelector('.tb-board').getBoundingClientRect();
+                    out.push(r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth);
+                  }
+                  const last = [...box.querySelectorAll('.tb-dock button, .tb-quiet button')].at(-1);
+                  const r = last.getBoundingClientRect();
+                  out.push(r.bottom <= innerHeight + 1 && last.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)));
+                  box.scrollTop = 0;
+                  return out;
+                }"""
+            )
+            check(whole == [True] * 3, f'{width}x{height} {stage}: plan always whole, last control reachable {whole}')
+            if stage == 'open':
+                for who, cell in solution.items():
+                    page.locator(f'#who-{who}').click()
+                    page.locator(f'#cell-{cell}').click()
+                page.wait_for_selector('.tb-suspects')
+        page.screenshot(path=str(OUT / f'small-{width}x{height}.png'))
+        context.close()
+
+
+def two_loads(browser):
+    context, page = new_page(browser, 1280, 800, service_workers='block')
+    waiting = []
+    page.route(CHUNK, lambda route: waiting.append(route))
+    page.goto(f'{URL}/#/play/{SCENE}')
+    page.wait_for_selector('h1[role="status"]')
+    check(True, 'a slow table says the puzzle is opening')
+    page.wait_for_function("document.querySelectorAll('script[src*=\"/table.\"]').length")
+    page.evaluate("location.hash = '#/play/scene-02'")
+    page.wait_for_timeout(500)
+    check(page.evaluate("document.querySelectorAll('script[src*=\"/table.\"]').length") == 1, 'two scenes in a row fetch one table')
+    for route in waiting:
+        route.continue_()
+    page.wait_for_selector('.tb-cell')
+    check(page.evaluate('AlibiDiagnostics.getCurrent().puzzle.id') == 'scene-02', 'the newest scene opens')
+    context.close()
+
+
+def unusual_records(browser):
+    context, page = new_page(browser, 1280, 800)
+    puzzle = open_scene(page)
+    result = page.evaluate(
+        """(puzzle) => {
+          const state = AlibiCore.registry.scene.initial(puzzle),
+            view = (run) => AlibiTable.view({
+              run: { puzzle, state, undo: [], redo: [], moves: 1, ...run }, conclusion: ['', ''],
+              back: '', banner: '', reveal: '', context: '', ending: '', more: '', reply: '', save: '',
+            });
+          const empty = view({ completedAt: '2026-01-01T00:00:00.000Z' });
+          puzzle.people[0].name = 'Alex North';
+          puzzle.people[1].name = 'Alex <South>';
+          return [empty, view({ state: { ...state, placements: puzzle.solution } })];
+        }""",
+        puzzle,
+    )
+    check(result[0] == '', 'a restored record solved with nobody placed keeps the ordinary page')
+    check('<span>Alex North</span>' in result[1] and '<span>Alex &lt;South&gt;</span>' in result[1], 'people who share a first name are named in full')
     context.close()
 
 
@@ -313,6 +453,11 @@ with sync_playwright() as playwright:
         light(browser)
         offline(browser)
         printing(browser)
+        held_keys(browser)
+        clue_sheet(browser)
+        small_windows(browser)
+        two_loads(browser)
+        unusual_records(browser)
         check(not errors, f'no page errors {errors}')
     finally:
         browser.close()

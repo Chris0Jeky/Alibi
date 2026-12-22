@@ -595,6 +595,10 @@ body:has(.tb) > #tb-room {
   text-align: center;
   touch-action: none;
 }
+.tb-seat > span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .tb-seat small {
   color: inherit;
   font-weight: 400;
@@ -1107,6 +1111,37 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
   }
   .tb .tb-suspects .tb-seat {
     min-height: 66px;
+  }
+}
+/* Half a phone screen: the plan stays put and everything else scrolls under it. */
+@container (max-width: 559px) and (max-height: 520px) {
+  .tb-in {
+    display: block;
+  }
+  .tb-sheet {
+    --b: clamp(200px, min(100cqw - 16px, 60cqh), 660px);
+    position: sticky;
+    z-index: 5;
+    top: 0;
+    margin: 0 auto;
+    box-shadow: none;
+  }
+  .tb-sheet::before {
+    position: absolute;
+    z-index: -1;
+    inset: -4px -100vw;
+    background: var(--tb-wood-1);
+    content: '';
+  }
+  .tb-sheet::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--tb-paper);
+    content: '';
+  }
+  .tb :is(.tb-slip, .tb-tray, .tb-dock, .tb-ask) {
+    margin: 8px auto;
   }
 }
 @media (min-width: 801px) {

@@ -102,12 +102,12 @@ def run():
 
                         page.wait_for_function('(id)=>AlibiDiagnostics.getCurrent()?.puzzle.id===id', arg=puzzle['id'])
                         control.dismiss_lesson(page)
-                        expect(page.locator('.board-card')).to_be_visible()
+                        expect(page.locator('.board-card, .tb-board')).to_be_visible()
                         assert page.evaluate('AlibiDiagnostics.getCurrent().puzzle') == puzzle
                         if puzzle['type'] == 'scene':
                             person = puzzle['people'][0]['id']
-                            control.action(page, 'person', f'[data-id="{person}"]')
-                            control.cell(page, puzzle['solution'][person])
+                            page.locator(f'#who-{person}').click()
+                            page.locator(f"#cell-{puzzle['solution'][person]}").click()
                         else:
                             control.mutate_once(page, puzzle)
                         page.wait_for_function('()=>AlibiDiagnostics.getCurrent().moves>0')
