@@ -734,6 +734,56 @@ def notice_above(browser):
     context.close()
 
 
+def rating_row(browser):
+    # Only the primary address adds the rating row, so serve this build there. Nothing leaves the browser.
+    origin = 'https://alibi-after-hours-preview.commit-atlas.workers.dev'
+
+    def serve(route):
+        url = route.request.url
+        if not url.startswith(origin):
+            return route.abort()
+        path = url.split('#')[0].split('?')[0][len(origin):]
+        route.fulfill(response=route.fetch(url=URL + path))
+
+    for width, height, day in ((390, 844, False), (1280, 800, False), (390, 844, True)):
+        context, page = new_page(browser, width, height, service_workers='block')
+        context.route('**/*', serve)
+        if day:
+            page.add_init_script("localStorage.setItem('alibi:table:v1', '{\"day\":true}')")
+        page.goto(f'{origin}/#/play/{SCENE}')
+        page.wait_for_selector('.tb-cell')
+        page.wait_for_timeout(500)
+        if page.locator('#dialog[open]').count():
+            page.locator('#dialog [data-action="close-dialog"]').first.click()
+        puzzle = page.evaluate('AlibiDiagnostics.getCurrent().puzzle')
+        for who, cell in puzzle['solution'].items():
+            page.locator(f'#who-{who}').click()
+            page.locator(f'#cell-{cell}').click()
+        room = puzzle['rooms'][puzzle['solution'][puzzle['victim']]]
+        page.locator('#ask-' + next(w for w, c in puzzle['solution'].items() if w != puzzle['victim'] and puzzle['rooms'][c] == room)).click()
+        page.locator('#vo-rate button').first.wait_for()
+        page.locator('#vo-just-right').click()
+        page.wait_for_timeout(1200)
+        low = page.evaluate("""() => {
+          const parse = (v) => (v.match(/[\\d.]+/g) || []).map(Number),
+            lum = (c) => c.slice(0, 3).map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+              .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0),
+            behind = (el) => {
+              const layers = [];
+              for (; el; el = el.parentElement) layers.push(parse(getComputedStyle(el).backgroundColor));
+              return layers.reverse().reduce((under, [r, g, b, a = 1]) =>
+                [r, g, b].map((v, i) => v * a + under[i] * (1 - a)), [30, 24, 18]);
+            };
+          return [...document.querySelectorAll('#vo-rate button, #vo-rate-h')].map((el) => {
+            const [a, b] = [lum(parse(getComputedStyle(el).color)), lum(behind(el))].sort((x, y) => y - x);
+            return [el.innerText.trim(), Math.round(((a + 0.05) / (b + 0.05)) * 10) / 10, Math.round(el.getBoundingClientRect().height)];
+          });
+        }""")
+        page.screenshot(path=str(OUT / f'rating-{width}{"-day" if day else ""}.png'))
+        check(all(ratio >= 4.5 for _, ratio, _ in low) and all(h >= 44 for _, _, h in low[1:]), f'{width}px{" daylight" if day else ""}: the rating row can be read and tapped {low}')
+        context.close()
+
+
 def two_loads(browser):
     context, page = new_page(browser, 1280, 800, service_workers='block')
     waiting = []
@@ -797,6 +847,7 @@ with sync_playwright() as playwright:
         clue_sheet(browser)
         small_windows(browser)
         notice_above(browser)
+        rating_row(browser)
         two_loads(browser)
         unusual_records(browser)
         check(not errors, f'no page errors {errors}')

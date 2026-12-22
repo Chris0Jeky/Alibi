@@ -887,6 +887,18 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
 .tb .play-end p {
   font-size: 14px;
 }
+/* The rating row, which only the primary address adds, with its own colours for a pale page. */
+.tb .vo-rate .chip {
+  padding: 6px 14px;
+  border: 1px solid var(--tb-edge);
+}
+.tb .vo-rate .chip:not(.active) {
+  background: rgba(0, 0, 0, 0.18);
+}
+.tb .vo-rate .active {
+  background: var(--tb-brass);
+  color: #2a1e08;
+}
 .tb .tb-next {
   display: flex;
   gap: 12px;
