@@ -66,22 +66,26 @@ with sync_playwright() as pw:
                 answer=p['solution'][n:].index(p['targetItem'])
             elif p['type']=='scene':
                 for person in p['people']:
-                    page.locator(f'[data-action="person"][data-id="{person["id"]}"]').click()
-                    page.locator(f'[data-action="cell"][data-cell="{p["solution"][person["id"]]}"]').click()
+                    page.locator(f'#who-{person["id"]}').click()
+                    page.locator(f'#cell-{p["solution"][person["id"]]}').click()
                 room=p['rooms'][p['solution'][p['victim']]]
                 answer=next(x['id'] for x in p['people'] if x['id']!=p['victim'] and p['rooms'][p['solution'][x['id']]]==room)
             else:
                 for i,v in enumerate(p['solution']):
                     if v: page.locator(f'#cell-{i}').click()
-            if p['type']!='nonogram':
+            # The lamplit table asks and ends in its own panel; every other family uses a dialog.
+            ending=page.locator('.tb-solved' if p['type']=='scene' else 'dialog[open]')
+            if p['type']=='scene':
+                page.locator(f'#ask-{answer}').click()
+            elif p['type']!='nonogram':
                 page.locator(f'[data-action="choose-accuse"][data-id="{answer}"]').click()
                 page.locator('[data-action="submit-accuse"]').click()
                 if p['type']=='witness':
                     check(action in page.locator('dialog[open]').inner_text(),f'{width}: {p["id"]} completion explains its authored action')
             page.wait_for_function('()=>!!AlibiDiagnostics.getCurrent()?.completedAt')
-            check(book['chapters'][index]['revelation'] in page.locator('dialog[open]').inner_text(),f'{width}: chapter {index+1} revelation')
+            check(book['chapters'][index]['revelation'] in ending.inner_text(),f'{width}: chapter {index+1} revelation')
             # The completion dialog carries the revelation; next opens the following chapter (0.14.1 audit M5).
-            page.locator('dialog[open] [data-action="next"]').click()
+            ending.locator('[data-action="next"]').click()
             page.wait_for_selector('.story-page')
             if index<7:
                 page.wait_for_function('(text)=>document.querySelector(".story-page")?.textContent.includes(text)',arg=book['chapters'][index+1]['brief'])

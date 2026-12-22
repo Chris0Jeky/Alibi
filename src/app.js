@@ -114,6 +114,7 @@
     drag = null,
     lastPointerAt = 0,
     routeSerial = 0,
+    table = null,
     rendering = false;
   let caseReturn = null,
     origin = null,
@@ -871,9 +872,10 @@
   function settingsPage() {
     return `<div class="page-head"><div><div class="eyebrow">Make yourself comfortable</div><h1>Your space.</h1></div>${B('The workshop', 'navigate', 'workshop', 'secondary', 'data-page="workshop"')}</div><div class="settings-grid"><section class="panel"><h2>A comfortable desk.</h2><div class="setting-row"><label for="theme-select">Appearance<small>Choose paper, evening, or your device preference.</small></label><select id="theme-select"><option value="light" ${settings.theme === 'light' ? 'selected' : ''}>Paper</option><option value="night" ${settings.theme === 'night' ? 'selected' : ''}>Evening</option><option value="system" ${settings.theme === 'system' ? 'selected' : ''}>System</option></select></div>${toggle('contrast', 'Stronger contrast', 'Darker borders and more distinct text.')}${toggle('largeText', 'Larger clue text', 'More readable evidence and instructions.')}${toggle('reducedMotion', 'Reduce motion', 'Remove decorative transitions and animation.')}${toggle('timer', 'Show the timer', 'Optional. Time never affects a result.')}${toggle('sound', 'Soft interaction sounds', 'Synthesised locally. No audio downloads.')}${toggle('haptics', 'Light haptics', 'A small tap on supported devices.')}${AlibiClub.assistBar()}<p class="fine">Mint-dotted marks are derived, not saved as manual notes. Changing their premise removes them.</p></section><section class="panel"><h2>Beta and privacy choices.</h2><p>The Beta button reopens what the hosted site may collect.</p><div id="usage-sharing-slot"><p class="fine usage-fallback">While the Beta notice shows at the top of the page, choose there.</p></div>${B('What is collected', 'navigate', 'arrow', 'ghost small', 'data-page="privacy"')}</section><section class="panel"><h2>Cabinet, Club, Quiet Wing and castle.</h2><p>Export these four saves together; the manifest lists included sections and read failures. Restore each separately, with a recovery copy. Export challenge replays from each challenge. Eclipse Lab and Timeline Desk have their own backups and feedback exports.</p><div class="row actions">${B('Export cabinet, Club, Wing & castle', 'export-all', 'download')}${B('Review combined backup', 'import-all', 'upload', 'secondary')}${B('Quiet Wing recovery', 'navigate', 'refresh', 'secondary', 'id="quiet-recovery" data-page="quiet" data-id="realm"')}</div><input id="all-backup-input" type="file" accept="application/json,.json" hidden></section><section class="panel"><h2>Games-room progress.</h2><div class="row actions">${B('Export Club save', 'club-export', 'download')}${B('Restore Club save', 'club-import', 'upload', 'secondary')}${B('Club recovery copy', 'club-recovery', 'refresh', 'secondary')}${B('Club journal', 'navigate', 'book', 'ghost', 'data-page="club"')}</div></section><section class="panel"><h2>Your progress is yours.</h2><p>Boards and notes stay on this device. Keep exported backups when moving devices.</p>${store.mode === 'local' ? `<p>${store.legacyRunEntries().length ? 'Existing Cabinet saves can be read and exported. ' : ''}Export any edit before reloading.</p>` : ''}<div class="data-list"><div><span>Save storage</span><strong>${store.mode === 'indexeddb' ? 'IndexedDB · device-local' : progressStorageLabel()}</strong></div><div><span>Saved puzzles</span><strong>${records.size}</strong></div><div><span>Favorite puzzles</span><strong>${prefs.favorites.length}</strong></div><div><span>Custom packs</span><strong>${packs.length - 1}</strong></div></div><div class="row actions">${B('Export backup', 'export', 'download')}${B('Restore backup', 'import-backup', 'upload', 'secondary')}</div><div class="row actions">${B('Protect local storage', 'persist', 'lock', 'ghost small')}${B('Recovery copy', 'recovery', 'refresh', 'ghost small')}</div><p class="fine" style="margin:16px 0 0">Clearing site data, switching profiles or website addresses, or losing the device can lose progress. Keep a backup elsewhere. Storage protection does not create a cloud backup.</p></section><section class="panel"><h2>Make it feel like an app.</h2><p>On Android, open the HTTPS site and choose Install from the browser menu.</p><div class="data-list"><div><span>Offline files</span><strong>${offlineReady ? 'Ready' : cfg.standalone ? 'Local preview only' : 'Preparing / not ready'}</strong></div><div><span>Display</span><strong>${matchMedia('(display-mode: standalone)').matches ? 'Installed app' : 'Browser tab'}</strong></div><div><span>Version</span><strong>${esc(cfg.version)} · ${esc(cfg.build.slice(0, 8))}</strong></div><div><span>Updates</span><strong>${waitingUpdate ? 'Ready to install' : 'None waiting'}</strong></div></div><div class="row actions">${B('Install Alibi', 'install', 'download')}${B('Check for updates', 'check-update', 'refresh', 'secondary')}</div><p class="fine" style="margin-top:16px">${cfg.standalone ? 'This file is a preview. Use the hosted site for installation, offline caching and updates.' : 'Wait for “Offline ready”, then try reopening in airplane mode. Your browser controls storage availability.'}</p></section><section class="panel"><h2>A cabinet that can grow.</h2><p>${starter.puzzles.length} starter puzzles, ${C.TYPES.length} families and ${books.length} casebooks, including two continuous investigations. Draft scenes, edit clues, verify solutions and share packs in the workshop.</p><div class="row actions">${B('Open the workshop', 'navigate', 'workshop', '', 'data-page="workshop"')}${B('Replay a lesson', 'choose-lesson', 'book', 'secondary')}</div><div class="divider"></div><h3>Something not behaving as expected?</h3><p style="font-size:11px;margin-top:9px">Export a report with the puzzle ID, version and board. Review it before sharing; nothing is sent automatically.</p><div class="row actions">${B('Create issue report', 'feedback-report', 'flag', 'ghost small')}${B('Privacy & credits', 'navigate', 'arrow', 'ghost small', 'data-page="privacy"')}</div></section></div>`;
   }
-  // The copy is a precached chunk (#825); a failed load waits for Retry instead of looping on render.
-  function privacyPage() {
-    if (globalThis.AlibiPrivacyCopy) return globalThis.AlibiPrivacyCopy(B);
+  // Cold copy is a precached chunk (#825); a failed load waits for Retry instead of looping on render.
+  function coldPage(part, title) {
+    const copy = globalThis.AlibiPrivacyCopy;
+    if (copy) return copy[part](B);
     if (!privacyLoad) {
       privacyLoad = 'loading';
       const s = document.createElement('script');
@@ -881,11 +883,11 @@
       s.onload = s.onerror = () => {
         privacyLoad = globalThis.AlibiPrivacyCopy ? 'ready' : 'failed';
         if (privacyLoad === 'failed') s.remove();
-        if (route.page === 'privacy') render();
+        if (/privacy|workshop/.test(route.page)) render();
       };
       document.head.append(s);
     }
-    return `<div class="privacy-copy"><h1>Privacy & credits.</h1>${privacyLoad === 'failed' ? `<p role="alert">This page could not load.</p><div class="row actions">${B('Retry', 'privacy-retry', 'refresh', 'secondary')}${B('Reload Alibi', 'reload', 'refresh', 'secondary')}</div>` : '<p role="status">Opening the small print…</p>'}</div>`;
+    return `<div class="privacy-copy"><h1>${title}</h1>${privacyLoad === 'failed' ? `<p role="alert">This page could not load.</p><div class="row actions">${B('Retry', 'privacy-retry', 'refresh', 'secondary')}${B('Reload Alibi', 'reload', 'refresh', 'secondary')}</div>` : '<p role="status">Opening the small print…</p>'}</div>`;
   }
 
   function aboutPage() {
@@ -1365,6 +1367,18 @@
         : p.people.map((name, id) => ({ name, id }));
     return `<section class="accusation"><div class="eyebrow">${p.type === 'witness' ? 'Test your conclusion' : 'The final deduction'}</div><h3>${esc(p.question || (p.type === 'scene' ? 'Who was alone with the victim?' : p.type === 'witness' ? `Who ${X.witnessAction(p)}?` : 'Who took the missing object?'))}</h3><p>${p.questionContext ? esc(p.questionContext) : p.type === 'scene' ? 'Only one suspect shares the victim’s room. Select them, then make your accusation.' : p.type === 'dossier' ? `The evidence links the theft to whoever carried the ${esc(p.categories[1].values[p.targetItem])}.` : typeof p.action === 'string' && p.action.trim() ? `Choose the only candidate who ${esc(X.witnessAction(p))}; your T/F notes do not affect your answer.` : 'Choose the only suspect who makes the truth count work. Your T/F notes do not affect your answer.'}</p><div class="accuse-options">${people.map((person) => B(esc(person.name), 'choose-accuse', '', 'secondary ' + (String(accuseChoice) === String(person.id) ? 'active' : ''), `data-id="${esc(person.id)}" aria-pressed="${String(accuseChoice) === String(person.id)}"`)).join('')}</div><div style="margin-top:13px">${B(p.type === 'witness' || p.questionContext ? 'Submit conclusion' : 'Make accusation', 'submit-accuse', 'check', '', accuseChoice === null ? 'disabled' : '')}</div></section>`;
   }
+  // The lamplit table (src/table.js) is an optional chunk; without it a scene keeps the page below.
+  function openTable() {
+    return new Promise((resolve) => {
+      const s = document.createElement('script'),
+        done = () => resolve(globalThis.AlibiTable);
+      if (!cfg.table || globalThis.AlibiTable) return done();
+      s.src = cfg.table;
+      s.onload = s.onerror = done;
+      setTimeout(done, 4000);
+      document.head.append(s);
+    });
+  }
   // One way back: every control names and opens the place this puzzle was opened from.
   function backLabel() {
     const places = { home: 'your desk', journal: 'your journal', workshop: 'the workshop' };
@@ -1398,8 +1412,44 @@
       asking = !done && (p.type === 'witness' || concluding(p, s)),
       reply = feedback
         ? `<div class="feedback ${bad ? 'error' : ''}" role="status">${esc(feedback)}</div>`
-        : '';
-    return `${practiceReturnBanner(p)}<div class="play-head"><button id="play-back" class="round back-btn" data-action="back-to-collection" aria-label="${backLabel()}" title="${backLabel()}">${icon('back')}</button><div class="play-title"><div class="eyebrow">${esc(m.title)} ${route.book ? '· Casebook chapter' : ''}</div><h1>${esc(p.title)}</h1><div class="row">${difficulty(p.difficulty)}<span>${p.type === 'witness' ? p.statements.length + ' accounts' : p.size + ' × ' + p.size}</span>${settings.timer ? `<span id="timer">${time(sessionSeconds)}</span>` : ''}${current.rehearsal ? '<span class="save-state">Rehearsal · not saved</span>' : saveLabel()}<span class="print-only">${esc(p.id)} · revision ${p.revision}</span></div></div>${round('lesson', 'book', 'How to play', `id="play-help" data-type="${p.type}"`)}</div><div class="player-grid"><div class="board-column"><section class="board-card">${paused ? '<div inert>' : ''}<div class="board-heading"><div class="eyebrow">${p.type === 'scene' ? 'Reconstruct the scene' : p.type === 'dossier' ? 'Connect the evidence' : p.type === 'witness' ? 'Compare the accounts' : 'Your puzzle board'}</div><div class="row" style="gap:5px">${!['dossier', 'witness'].includes(p.type) ? round('zoom', 'zoom', zoomed ? 'Use normal board size' : 'Enlarge board', `id="play-zoom" aria-pressed="${zoomed}"`) : ''}${round('pause', 'pause', 'Pause and hide the board', 'id="play-pause"')}</div></div><div class="board-wrap">${board(p, s)}</div>${p.type === 'scene' ? peoplePalette(p, s) : ''}${asking ? '' : reply}${done ? `<div class="board-instruction">${icon('check')}<span><strong>${solvedTitle(p)}</strong> Revisit your work or choose an option below.</span></div>` : `<div class="board-instruction">${icon(m.icon)}<span>${placement}</span></div>`}${done ? '' : controls(p, s)}<div class="main-tools mobile-nav" role="group" aria-label="Puzzle tools">${done ? '' : tool(['scene', 'dossier'].includes(p.type) ? 'Evidence' : 'Guide', 'quick-panel', 'dossier', null, 'data-value="clues"') + tool('My notes', 'quick-panel', 'pencil', null, 'data-value="notes"')}${tool('Undo', 'undo', 'undo', null, current.undo.length ? '' : 'disabled')}${tool('Redo', 'redo', 'redo', null, current.redo.length ? '' : 'disabled')}${done ? B(current.rehearsal ? backLabel() : route.book ? 'Continue the casebook' : nextLabel(m.title), 'next', 'arrow') : tool('Hint', 'hint', 'lightup') + tool('Check', 'check', 'check')}</div>${paused ? `</div><div class="paused-cover">${icon('pause')}<h2>Take your time.</h2><p>${temporaryProgress() ? 'Your place is kept in this tab.' : 'Your place is saved on this device.'} There is no rush.</p>${B('Return to the puzzle', 'pause', 'play')}</div>` : ''}</section>${done ? `<div class="play-end"><p>${current.rehearsal ? 'Rehearsal complete. Nothing was saved.' : current.hints ? `${current.hints} reveal${current.hints === 1 ? '' : 's'} used. Curiosity counts more than perfection.` : temporaryProgress() ? 'Solved without a reveal. Export a backup to keep this session.' : 'Solved without a reveal. Progress is saved.'}</p>${B('Review the record', 'review-record', 'book', 'secondary')}</div>` : paused ? '' : accusation(p, s)}${asking && !paused ? reply : ''}<div class="play-secondary">${B('Restart puzzle', 'restart', 'refresh', 'ghost small')}${globalThis.AlibiCuration.get(p) ? B('Curator notes', 'curation-notes', 'book', 'ghost small') : ''}</div></div><aside class="evidence-column"><details class="play-context" data-disclosure-key="play-context"><summary id="play-context-summary">Story, room &amp; assistance</summary>${chapterAtmosphere(p)}${AlibiClub.assistBar()}${globalThis.AlibiTheatre.bar()}</details>${evidence(p, s)}<div class="info-note">${icon('device')}<span>${current.rehearsal ? 'A rehearsal keeps nothing; your draft stays in the editor.' : store.mode === 'local' ? 'Existing saves are read-only. Export any edit before reloading.' : store.mode === 'session' ? 'This browser is keeping progress only in this tab. Export a backup before closing it.' : 'Progress saves as you play. No lives, no penalties, and no need to finish in one sitting.'}</span></div></aside></div>`;
+        : '',
+      timer = settings.timer ? `<span id="timer">${time(sessionSeconds)}</span>` : '',
+      save = current.rehearsal
+        ? '<span class="save-state">Rehearsal · not saved</span>'
+        : saveLabel(),
+      ending = current.rehearsal
+        ? 'Rehearsal complete. Nothing was saved.'
+        : current.hints
+          ? `${current.hints} reveal${current.hints === 1 ? '' : 's'} used. Curiosity counts more than perfection.`
+          : temporaryProgress()
+            ? 'Solved without a reveal. Export a backup to keep this session.'
+            : 'Solved without a reveal. Progress is saved.',
+      next = current.rehearsal
+        ? backLabel()
+        : route.book
+          ? 'Continue the casebook'
+          : nextLabel(m.title),
+      more = `${B('Restart puzzle', 'restart', 'refresh', 'ghost small')}${globalThis.AlibiCuration.get(p) ? B('Curator notes', 'curation-notes', 'book', 'ghost small') : ''}`,
+      context = `<details class="play-context" data-disclosure-key="play-context"><summary id="play-context-summary">Story, room &amp; assistance</summary>${chapterAtmosphere(p)}${AlibiClub.assistBar()}${globalThis.AlibiTheatre.bar()}</details>`,
+      page = table?.view({
+        run: current,
+        after: done && !route.book && !current.rehearsal && nextFamilyPuzzle(),
+        back: backLabel(),
+        banner: practiceReturnBanner(p),
+        reveal: chapterReveal(p),
+        act,
+        checking,
+        context,
+        ending,
+        more,
+        conclusion: conclusion(p),
+        paused,
+        render,
+        reply,
+        save: timer + save,
+      });
+    if (page) return page;
+    return `${practiceReturnBanner(p)}<div class="play-head"><button id="play-back" class="round back-btn" data-action="back-to-collection" aria-label="${backLabel()}" title="${backLabel()}">${icon('back')}</button><div class="play-title"><div class="eyebrow">${esc(m.title)} ${route.book ? '· Casebook chapter' : ''}</div><h1>${esc(p.title)}</h1><div class="row">${difficulty(p.difficulty)}<span>${p.type === 'witness' ? p.statements.length + ' accounts' : p.size + ' × ' + p.size}</span>${timer}${save}<span class="print-only">${esc(p.id)} · revision ${p.revision}</span></div></div>${round('lesson', 'book', 'How to play', `id="play-help" data-type="${p.type}"`)}</div><div class="player-grid"><div class="board-column"><section class="board-card">${paused ? '<div inert>' : ''}<div class="board-heading"><div class="eyebrow">${p.type === 'scene' ? 'Reconstruct the scene' : p.type === 'dossier' ? 'Connect the evidence' : p.type === 'witness' ? 'Compare the accounts' : 'Your puzzle board'}</div><div class="row" style="gap:5px">${!['dossier', 'witness'].includes(p.type) ? round('zoom', 'zoom', zoomed ? 'Use normal board size' : 'Enlarge board', `id="play-zoom" aria-pressed="${zoomed}"`) : ''}${round('pause', 'pause', 'Pause and hide the board', 'id="play-pause"')}</div></div><div class="board-wrap">${board(p, s)}</div>${p.type === 'scene' ? peoplePalette(p, s) : ''}${asking ? '' : reply}${done ? `<div class="board-instruction">${icon('check')}<span><strong>${solvedTitle(p)}</strong> Revisit your work or choose an option below.</span></div>` : `<div class="board-instruction">${icon(m.icon)}<span>${placement}</span></div>`}${done ? '' : controls(p, s)}<div class="main-tools mobile-nav" role="group" aria-label="Puzzle tools">${done ? '' : tool(['scene', 'dossier'].includes(p.type) ? 'Evidence' : 'Guide', 'quick-panel', 'dossier', null, 'data-value="clues"') + tool('My notes', 'quick-panel', 'pencil', null, 'data-value="notes"')}${tool('Undo', 'undo', 'undo', null, current.undo.length ? '' : 'disabled')}${tool('Redo', 'redo', 'redo', null, current.redo.length ? '' : 'disabled')}${done ? B(next, 'next', 'arrow') : tool('Hint', 'hint', 'lightup') + tool('Check', 'check', 'check')}</div>${paused ? `</div><div class="paused-cover">${icon('pause')}<h2>Take your time.</h2><p>${temporaryProgress() ? 'Your place is kept in this tab.' : 'Your place is saved on this device.'} There is no rush.</p>${B('Return to the puzzle', 'pause', 'play')}</div>` : ''}</section>${done ? `<div class="play-end"><p>${ending}</p>${B('Review the record', 'review-record', 'book', 'secondary')}</div>` : paused ? '' : accusation(p, s)}${asking && !paused ? reply : ''}<div class="play-secondary">${more}</div></div><aside class="evidence-column">${context}${evidence(p, s)}<div class="info-note">${icon('device')}<span>${current.rehearsal ? 'A rehearsal keeps nothing; your draft stays in the editor.' : store.mode === 'local' ? 'Existing saves are read-only. Export any edit before reloading.' : store.mode === 'session' ? 'This browser is keeping progress only in this tab. Export a backup before closing it.' : 'Progress saves as you play. No lives, no penalties, and no need to finish in one sitting.'}</span></div></aside></div>`;
   }
   function workshopPage() {
     return `<div class="page-head"><div><div class="eyebrow">Made to make room for more</div><h1>The workshop.</h1><p>Create scenes or import collections. Export custom content to share it. Try the experiments: <a href="#/quiet/eclipse">Eclipse Lab</a> · <a href="#/quiet/timeline">Timeline Desk</a></p></div></div><div class="chips workshop-tabs">${[
@@ -1532,7 +1582,7 @@
     }</div></section></div>`;
   }
   function authorGuide() {
-    return `<div class="workshop-grid"><section class="panel"><h2>Scenarios are data.</h2><p>Packs contain an ID, title, version and puzzles. Each puzzle needs a stable ID, revision and engine fields. Export starter examples for every format.</p><div class="guide-rules"><div class="guide-rule">Use a unique lowercase ID, such as my-puzzle-01, that is not already installed.</div><div class="guide-rule">Include a solution for validation and reveals. The importer independently checks uniqueness.</div><div class="guide-rule">Rule changes require a new revision. Saves retain their original puzzle.</div><div class="guide-rule">Use plain text; imported packs cannot contain HTML, remote assets or executable plugins.</div></div><div class="row actions">${B('Export starter examples', 'export-template', 'download')}${B('Open scene maker', 'work-tab', 'scene', 'secondary', 'data-value="scene"')}</div></section><section class="panel"><h2>Publish deliberately.</h2><p>Imports stay on your device. To publish an official pack, add it to the source catalogue, run tests, build a release and update the existing deployment.</p><div class="docs-card"><h3>A new family needs an engine.</h3><p>Implement state, actions, constraints, completion, a bounded solver, validation, controls and a lesson. See the source extension guide.</p></div><div class="docs-card"><h3>Before calling a puzzle finished</h3><p>Verify uniqueness, solve without hints, check clues, test on a phone and ask someone to play. Uniqueness alone does not guarantee enjoyable deductions.</p></div></section></div>`;
+    return coldPage('guide', 'The authoring guide.');
   }
   function render() {
     if (
@@ -1608,7 +1658,7 @@
         journal: journalPage,
         settings: settingsPage,
         workshop: workshopPage,
-        privacy: privacyPage,
+        privacy: () => coldPage('privacy', 'Privacy & credits.'),
         about: aboutPage,
         login: loginPage,
         changelog: () => globalThis.AlibiUpdates.page(),
@@ -1722,6 +1772,23 @@
   }
   const solvedTitle = (p) =>
     ['scene', 'dossier', 'witness'].includes(p.type) ? 'Case closed.' : 'Puzzle solved.';
+  // A casebook chapter names its place in the book; only the last one closes the case (M5).
+  function conclusion(p) {
+    const b = books.find((x) => x.id === route.book),
+      i = b ? b.chapters.findIndex((c) => c.id === p.id) : -1,
+      left = b?.chapters.some((c) => !solved(rec(find(c.id)))),
+      unit = b?.format === 'anthology' ? 'Record' : 'Chapter';
+    return [
+      left && i >= 0 ? `${unit} ${i + 1} of ${b.chapters.length} complete.` : solvedTitle(p),
+      current.rehearsal
+        ? 'Back to the editor'
+        : b
+          ? left
+            ? `Next ${unit.toLowerCase()}`
+            : 'Read the ending'
+          : nextLabel(),
+    ];
+  }
   function completion() {
     if (!current) return;
     const p = current.puzzle;
@@ -1739,6 +1806,8 @@
       } catch {}
       paused = false;
       render();
+      // The table tells the ending in its own panel.
+      if (table) return;
       let explanation = 'All constraints fit. Board and notes stay in your journal.';
       if (p.type === 'scene') {
         const id = C.murderer(p, current.state),
@@ -1759,23 +1828,13 @@
             ? `${who} is the only candidate who ${X.witnessAction(p)}. Exactly ${p.trueCount} statement${p.trueCount === 1 ? ' is' : 's are'} true; account${trues.length === 1 ? '' : 's'} ${trues.join(', ')} ${trues.length === 1 ? 'is' : 'are'} true.`
             : `${who} is the only candidate who makes exactly ${p.trueCount} statement${p.trueCount === 1 ? '' : 's'} true. The true account${trues.length === 1 ? ' is' : 's are'} ${trues.join(', ')}.`;
       }
-      // A casebook chapter names its place in the book; only the last one closes the case (M5).
-      const b = books.find((x) => x.id === route.book),
-        i = b ? b.chapters.findIndex((c) => c.id === p.id) : -1,
-        left = b?.chapters.some((c) => !solved(rec(find(c.id)))),
-        unit = b?.format === 'anthology' ? 'Record' : 'Chapter';
+      const [title, next] = conclusion(p);
       dialog(
-        left && i >= 0 ? `${unit} ${i + 1} of ${b.chapters.length} complete.` : solvedTitle(p),
+        title,
         `<div class="success-icon">${icon('check')}</div><p>${esc(explanation)}</p>${chapterReveal(p)}<div class="success-facts"><div><strong>${current.moves}</strong><small>Moves made</small></div><div><strong>${current.hints}</strong><small>Reveals used</small></div><div><strong>${solved(current) ? '✓' : ''}</strong><small>${current.rehearsal ? 'Not saved' : `<a href="#/journal">${temporaryProgress() ? 'In this session’s journal' : 'Saved in your journal'}</a>`}</small></div></div>`,
         [
           {
-            label: current.rehearsal
-              ? 'Back to the editor'
-              : b
-                ? left
-                  ? `Next ${unit.toLowerCase()}`
-                  : 'Read the ending'
-                : nextLabel(),
+            label: next,
             action: 'next',
             icon: 'arrow',
           },
@@ -3497,7 +3556,8 @@
         render();
         break;
       case 'submit-accuse':
-        if (current && accuseChoice !== null) {
+        // The table asks and submits in one tap.
+        if (current && (accuseChoice = v ?? accuseChoice) !== null) {
           act({ type: 'accuse', who: accuseChoice });
           if (!current.completedAt) checkBoard();
         }
@@ -4464,11 +4524,14 @@
               : null) ||
             (!revision ? [...records.values()].find((r) => r.puzzle.id === pid)?.puzzle : null);
       if (p) {
+        const seat = p.type === 'scene' ? await openTable() : null;
+        if (serial !== routeSerial) return;
+        table = seat;
         if (caseReturn && caseReturn.puzzleKey !== keyFor(p)) caseReturn = null;
         current = re ? rehearsal : getRun(p);
         sessionSeconds = current.elapsed;
         selectedCell = range(p.size ** 2).find((i) => enabledCell(p, i)) ?? 0;
-        selectedPerson = p.people?.[0]?.id || null;
+        selectedPerson = (!table && p.people?.[0]?.id) || null;
         sceneMarkMode = 'cycle';
         pencil = false;
         brush = ['binary', 'dossier'].includes(p.type) ? 'cycle' : 1;

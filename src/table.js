@@ -1,0 +1,603 @@
+/* The lamplit table: the play screen for crime scenes. An optional chunk, loaded when a scene
+opens; without it app.js keeps its ordinary play screen. It draws the board and turns taps, drags
+and keys into the same reducer actions. Rules, saves, undo, hints and pauses stay in app.js.
+Colours, materials and light are the --tb-* tokens at the top of src/table.css. */
+(function (G) {
+  'use strict';
+  const C = G.AlibiCore,
+    doc = document,
+    icon = G.AlibiUI.icon,
+    LOOK = 'alibi:table:v1',
+    $ = (q) => doc.querySelector(q),
+    all = (q) => [...doc.querySelectorAll(q)],
+    id = (v) => doc.getElementById(v),
+    esc = (v) =>
+      String(v ?? '').replace(
+        /[&<>"']/g,
+        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+      );
+
+  /* Rules: plain functions of a puzzle and its saved state. */
+  const letter = (i) => String.fromCharCode(65 + i),
+    at = (p, i) => letter(i % p.size) + (Math.floor(i / p.size) + 1),
+    crosses = (p, a, b) =>
+      a % p.size === b % p.size || Math.floor(a / p.size) === Math.floor(b / p.size),
+    thing = (p, i) => p.objects.find((o) => o.cell === i),
+    on = (p, s, i) => p.people.find((w) => s.placements[w.id] === i),
+    shut = (p, s, who, i) =>
+      !!thing(p, i) ||
+      Object.entries(s.placements).some(([w, cell]) => w !== who && crosses(p, cell, i)),
+    // 'yes' fits, 'no' does not, '' is still open.
+    clueState = (p, s, cl) => {
+      const a = s.placements[cl.who],
+        b = s.placements[cl.other];
+      if (a === undefined || (cl.other && b === undefined)) return '';
+      return (cl.other ? C.scenePair(p, cl, a, b) : C.sceneSingle(p, cl, a)) ? 'yes' : 'no';
+    },
+    clashes = (p, s, checked) => {
+      const cells = Object.values(s.placements),
+        bad = new Set(cells.filter((a) => cells.some((b) => a !== b && crosses(p, a, b))));
+      if (checked)
+        for (const x of C.registry.scene.validate(p, s)) for (const i of x.cells) bad.add(i);
+      return bad;
+    },
+    first = (person) => person.name.split(' ')[0];
+
+  /* What the table remembers between draws. Nothing here is part of a save. */
+  let ui, // the latest view from app.js
+    run = null,
+    shown = {},
+    held = null,
+    notes = false,
+    open = '',
+    cursor = 0,
+    drag = null,
+    skipClick = 0,
+    printing = false,
+    slowFrames = 0,
+    solvedShown = false,
+    wasPaused = false,
+    lamp,
+    live;
+  const look = { day: false, squares: true, plain: false };
+  try {
+    Object.assign(look, JSON.parse(G.localStorage.getItem(LOOK)));
+  } catch {}
+  // Little memory is the one thing a device says about itself; slow frames are measured in aim().
+  let slow = G.navigator?.deviceMemory <= 2;
+
+  /* Drawing. */
+  const THINGS = {
+    shelf:
+      '<rect x="-34" y="-17" width="68" height="34" rx="2"/><path d="M-34 0H34M-22-17V0M-10-17V0M4-17V0M16-17V0M25-17V0M-26 0V17M-14 0V17M-2 0V17M8 0V17M22 0V17"/>',
+    lamp: '<circle r="12"/><circle r="26" stroke-dasharray="4 7"/><path d="M0-12V12M-12 0H12"/>',
+    table:
+      '<circle r="25"/><circle r="17" opacity=".5"/><path d="M-9-31H9M-9 31H9M-31-9V9M31-9V9"/>',
+    plant:
+      '<circle r="6"/><path d="M0-6C-7-18-5-26 0-31 5-26 7-18 0-6M0 6C-7 18-5 26 0 31 5 26 7 18 0 6M-6 0C-18-7-26-5-31 0-26 5-18 7-6 0M6 0C18-7 26-5 31 0 26 5 18 7 6 0M-4-4C-17-10-21-17-22-22-17-21-10-17-4-4M4 4C17 10 21 17 22 22 17 21 10 17 4 4M4-4C10-17 17-21 22-22 21-17 17-10 4-4M-4 4C-10 17-17 21-22 22-21 17-17 10-4 4"/>',
+    piano:
+      '<path d="M-30 26V-14C-30-34 2-34 6-16 10 0 30-6 30 12V26Z"/><path d="M-30 14H30M-20 14V26M-10 14V26M0 14V26M10 14V26M20 14V26"/>',
+  };
+  // A room name sits in the room's widest row, on two lines when it is long.
+  function roomName(p, room) {
+    const n = p.size;
+    let best = null;
+    for (let i = 0; i < n * n; i++) {
+      if (p.rooms[i] !== room || (i % n && p.rooms[i - 1] === room)) continue;
+      let w = 1;
+      while ((i + w) % n && p.rooms[i + w] === room) w++;
+      if (!best || w > best.w) best = { i, w };
+    }
+    const words = p.roomNames[room].toUpperCase().split(' '),
+      wide = best.w * 100 - 18,
+      whole = words.join(' '),
+      half = Math.ceil(words.length / 2),
+      lines =
+        whole.length * 10.6 > wide && words[1]
+          ? [words.slice(0, half).join(' '), words.slice(half).join(' ')]
+          : [whole],
+      size = Math.min(15, wide / (Math.max(...lines.map((l) => l.length)) * 0.76));
+    return lines
+      .map(
+        (line, k) =>
+          `<text x="${(best.i % n) * 100 + 10}" y="${(Math.floor(best.i / n) * 100 + 21 + k * size * 1.12).toFixed(1)}" font-size="${size.toFixed(1)}">${esc(line)}</text>`,
+      )
+      .join('');
+  }
+  // The architectural plan: walls from the room map, one doorway where two rooms meet.
+  let planKey, planSvg;
+  function plan(p) {
+    const key = JSON.stringify([p.size, p.rooms, p.objects, p.roomNames]);
+    if (key === planKey) return planSvg;
+    const n = p.size,
+      N = n * 100,
+      seams = new Map();
+    for (let i = 0; i < n * n; i++)
+      for (const [j, v] of [
+        [i + 1, 1],
+        [i + n, 0],
+      ]) {
+        if (j >= n * n || (v && !(j % n)) || p.rooms[i] === p.rooms[j]) continue;
+        const pair = [p.rooms[i], p.rooms[j]].sort().join();
+        if (!seams.has(pair)) seams.set(pair, []);
+        seams.get(pair).push({
+          v,
+          x: ((i % n) + v) * 100,
+          y: (Math.floor(i / n) + 1 - v) * 100,
+          clear: !thing(p, i) && !thing(p, j),
+        });
+      }
+    let walls = '',
+      doors = '';
+    for (const list of seams.values()) {
+      const clear = list.filter((w) => w.clear),
+        door = clear[Math.floor(clear.length / 2)];
+      for (const w of list) {
+        const { v, x, y } = w;
+        if (w !== door) walls += `M${x} ${y}${v ? 'V' + (y + 100) : 'H' + (x + 100)}`;
+        else if (v) {
+          walls += `M${x} ${y}V${y + 26}M${x} ${y + 74}V${y + 100}`;
+          doors += `M${x} ${y + 26}H${x + 46}A46 46 0 0 1 ${x} ${y + 74}`;
+        } else {
+          walls += `M${x} ${y}H${x + 26}M${x + 74} ${y}H${x + 100}`;
+          doors += `M${x + 26} ${y}V${y + 46}A46 46 0 0 0 ${x + 74} ${y}`;
+        }
+      }
+    }
+    const each = (fn) =>
+        C.range(n * n)
+          .map(fn)
+          .join(''),
+      rect = (i, size, cls) =>
+        `<rect class="${cls}" x="${(i % n) * 100}" y="${Math.floor(i / n) * 100}" width="${size}" height="${size}"/>`,
+      hair = C.range(n - 1).map((k) => `M${k * 100 + 100} 0V${N}M0 ${k * 100 + 100}H${N}`),
+      things = p.objects.map(
+        (o) =>
+          `<g class="tb-thing" transform="translate(${(o.cell % n) * 100 + 50} ${Math.floor(o.cell / n) * 100 + 54})">${THINGS[o.kind] || THINGS.table}</g>`,
+      );
+    planKey = key;
+    planSvg = `<svg class="tb-plan" viewBox="-6 -6 ${N + 12} ${N + 12}" aria-hidden="true"><g class="tb-wash">${each((i) => rect(i, 100.5, 'tb-room-' + p.rooms[i]))}</g><g>${each((i) => rect(i, 100, 'tb-tone'))}</g><path class="tb-hair" d="${hair.join('')}"/><path class="tb-door" d="${doors}"/>${things.join('')}<path class="tb-wall tb-outer" d="M0 0H${N}V${N}H0Z"/><path class="tb-wall" d="${walls}"/><g class="tb-names">${[...new Set(p.rooms)].map((r) => roomName(p, r)).join('')}</g></svg>`;
+    return planSvg;
+  }
+  const disc = (p, w, cls = '') =>
+    `<span class="tb-disc tb-who-${w.color} ${w.id === p.victim ? 'tb-victim' : ''} ${cls}" aria-hidden="true"><b>${esc(w.name[0])}</b></span>`;
+  // The victim is named as one, unless the case asks something else about them.
+  const role = (p, w) => (w.id === p.victim && !p.question ? 'the victim' : 'to place');
+  function square(p, s, i, bad) {
+    const o = thing(p, i),
+      w = on(p, s, i),
+      fresh = w && shown[w.id] !== i,
+      maybe = p.people.filter(
+        (x) => s.placements[x.id] === undefined && s.candidates?.[i]?.includes(x.id),
+      ),
+      not = p.people.filter((x) => s.notes[x.id]?.includes(i)),
+      cross = s.crosses?.includes(i),
+      names = (list) => list.map((x) => x.name).join(', ');
+    let label = `Row ${Math.floor(i / p.size) + 1}, column ${letter(i % p.size)}, ${p.roomNames[p.rooms[i]]}, ${o ? 'blocked by ' + o.name : w ? w.name : 'empty'}`;
+    if (cross) label += ', board cross';
+    if (maybe.length) label += ', maybe ' + names(maybe);
+    if (not.length) label += ', not ' + names(not);
+    if (bad.has(i)) label += ', does not fit';
+    return `<button class="tb-cell ${bad.has(i) ? 'tb-clash' : ''}" id="cell-${i}" data-cell="${i}" tabindex="${i === cursor ? 0 : -1}" aria-label="${esc(label)}" ${o || run.completedAt ? 'aria-disabled="true"' : ''}>${
+      w
+        ? disc(p, w, fresh ? 'tb-new' : '') + (fresh ? '<i class="tb-ring"></i>' : '')
+        : `${cross ? '<i class="tb-cross"></i>' : ''}<span class="tb-pen" aria-hidden="true">${maybe.map((x) => `<span>${esc(x.name[0])}</span>`).join('')}${not.map((x) => `<s>${esc(x.name[0])}</s>`).join('')}</span>`
+    }</button>`;
+  }
+  const act = (label, action, ic, attrs = '') =>
+      `<button data-action="${action}" ${attrs}>${icon(ic)}${label}</button>`,
+    key = (label, ic, attrs, cls = '') =>
+      `<button class="tb-key ${cls}" ${attrs}>${icon(ic)}<span>${label}</span></button>`,
+    toggle = (name, label) =>
+      `<button data-tb="look" data-look="${name}" id="tb-look-${name}" aria-pressed="${!!look[name]}"><i>${look[name] ? icon('check') : ''}</i>${label}</button>`;
+  function asks(p) {
+    const victim = p.people.find((w) => w.id === p.victim);
+    return `<section class="tb-ask" aria-label="Final question"><h2>${esc(p.question || `Who was alone with ${first(victim)}?`)}</h2><p>${esc(p.questionContext || 'Everything fits. The lamp is on that room.')}</p>${ui.reply}<div class="tb-suspects">${p.people
+      .filter((w) => w !== victim)
+      .map(
+        (w) =>
+          `<button class="tb-seat" id="ask-${esc(w.id)}" data-action="submit-accuse" data-value="${esc(w.id)}">${disc(p, w)}<span>${esc(first(w))}</span></button>`,
+      )
+      .join(
+        '',
+      )}</div><div class="tb-quiet"><button data-action="undo">Back to the plan</button></div></section>`;
+  }
+  function solved(p, s) {
+    const who = p.people.find((w) => w.id === C.murderer(p, s)),
+      victim = p.people.find((w) => w.id === p.victim),
+      room = p.roomNames[p.rooms[s.placements[p.victim]]];
+    return `<section class="tb-ask tb-solved" aria-label="Solved"><small>${esc(ui.conclusion[0])}</small><h2>It was ${esc(who.name)}.</h2><div class="tb-reveal"><p>${esc(who.name)} was the only other person in the ${esc(room)} with ${esc(victim.name)}.</p>${ui.reveal}</div><div class="play-end"><p>${run.moves} move${run.moves === 1 ? '' : 's'}. ${esc(ui.ending)}</p></div><button class="tb-next" id="tb-next" data-action="next">${icon('arrow')}<span><b>${esc(ui.after ? ui.after.title : ui.conclusion[1])}</b>${ui.after ? `Next crime scene · ${esc(ui.after.difficulty)}` : ''}</span></button><div class="tb-quiet"><button data-action="undo" ${run.undo.length ? '' : 'disabled'}>Undo</button><button data-action="review-record">Review the record</button></div></section>`;
+  }
+  const MARK = { yes: ['check', 'fits'], no: ['close', 'does not fit'] };
+  function clueRow(p, s, cl, i) {
+    const state = clueState(p, s, cl),
+      kept = s.clueMarks.includes(i);
+    return `<button class="tb-clue ${state && 'tb-' + state} ${kept ? 'tb-kept' : ''}" id="clue-${i}" data-action="clue" data-index="${i}" data-who="${esc(cl.who)} ${esc(cl.other || '')}" aria-pressed="${kept}"><i>${kept ? icon('check') : i + 1}</i><span>${esc(C.clueText(p, cl))}</span><em>${state ? icon(MARK[state][0]) + MARK[state][1] : ''}</em></button>`;
+  }
+  // The slip under the plan: a reply, or the clues for whoever is in hand.
+  function slip(p, s) {
+    if (ui.reply) return ui.reply;
+    const mine = held
+      ? p.clues.filter((c) => c.who === held || c.other === held)
+      : p.clues.filter((c) => clueState(p, s, c) !== 'yes').slice(0, 2);
+    if (!mine.length)
+      return `<p>${held ? `No clue names ${esc(first(p.people.find((w) => w.id === held)))}. Use what the others leave.` : 'Every clue fits. Place whoever is left.'}</p>`;
+    return mine
+      .map((c) => {
+        const state = clueState(p, s, c);
+        return `<p class="${state && 'tb-' + state}"><i>${state ? icon(MARK[state][0]) : '·'}</i><span>${state ? `<span class="sr-only">${MARK[state][1]}: </span>` : ''}${esc(C.clueText(p, c))}</span></p>`;
+      })
+      .join('');
+  }
+  function tray(p, s) {
+    return `<div class="tb-tray" role="group" aria-label="People">${p.people
+      .map((w) => {
+        const cell = s.placements[w.id];
+        return `<button class="tb-seat ${cell === undefined ? '' : 'tb-out'}" id="who-${esc(w.id)}" data-hold="${esc(w.id)}" aria-pressed="false" title="${esc(w.name)} · ${esc(w.role)}">${disc(p, w)}<span>${esc(first(w))}<small>${cell === undefined ? role(p, w) : 'at ' + at(p, cell)}</small></span></button>`;
+      })
+      .join('')}</div>`;
+  }
+  function dock(p, s) {
+    const fits = p.clues.filter((c) => clueState(p, s, c) === 'yes').length;
+    return `<div class="tb-dock" role="group" aria-label="Puzzle tools">${key('Undo', 'undo', `id="tb-undo" data-action="undo" ${run.undo.length ? '' : 'disabled'}`)}${key('Notes', 'pencil', 'id="tb-notes" data-tb="notes" aria-pressed="false"')}${key(`Clues ${fits}/${p.clues.length}`, 'dossier', 'id="tb-clues" data-tb="clues" aria-expanded="false" aria-controls="tb-evidence"', 'tb-main')}${key('Check', 'check', 'id="tb-check" data-action="check"')}${key('Hint', 'lightup', 'id="tb-hint" data-action="hint"')}</div>`;
+  }
+  function more() {
+    return `<div class="tb-more" id="tb-more" hidden>${act('How to play', 'lesson', 'book', 'id="play-help" data-type="scene"')}${act('My notes', 'quick-panel', 'pencil', 'data-value="notes"')}${act('Redo', 'redo', 'redo', run.redo.length ? '' : 'disabled')}${ui.paused ? '' : act('Pause', 'pause', 'pause', 'id="play-pause"')}<button data-tb="look" data-look="day" id="tb-look-day">${icon(look.day ? 'moon' : 'sun')}${look.day ? 'Lamplight' : 'Daylight'}</button>${toggle('squares', 'Light the open squares')}${toggle('plain', 'Plain light')}${act('Settings', 'navigate', 'settings', 'data-page="settings"')}<div class="play-secondary">${ui.more}</div></div>`;
+  }
+  function view(next) {
+    // The printed sheet keeps the ordinary page.
+    if (printing) return '';
+    ui = next;
+    const p = ui.run.puzzle,
+      s = ui.run.state;
+    if (run !== ui.run) {
+      run = ui.run;
+      shown = { ...s.placements };
+      held = null;
+      notes = false;
+      open = '';
+      solvedShown = !!run.completedAt;
+      cursor = C.range(p.size ** 2).find((i) => !thing(p, i)) ?? 0;
+    }
+    const done = !!run.completedAt,
+      asking = !done && C.sceneComplete(p, s);
+    if (done || asking || ui.paused) held = null;
+    const bad = clashes(p, s, ui.checking),
+      axis = (cls, name) =>
+        `<div class="tb-axis ${cls}" aria-hidden="true">${C.range(p.size)
+          .map((k) => `<span>${name(k)}</span>`)
+          .join('')}</div>`,
+      sheet = `<section class="tb-sheet" aria-label="Floor plan">${axis('', letter)}${axis('tb-rows', (k) => k + 1)}<div class="tb-board">${plan(p)}<div class="tb-cells" role="group" aria-label="${p.size} by ${p.size} floor plan">${C.range(
+        p.size ** 2,
+      )
+        .map((i) => square(p, s, i, bad))
+        .join(
+          '',
+        )}</div></div>${done ? `<div class="tb-stamp ${solvedShown ? '' : 'tb-new'}" aria-hidden="true">${ui.conclusion[0] === 'Case closed.' ? 'Case closed' : 'Solved'}</div>` : ''}</section>`,
+      up = open === 'clues' ? 'tb-up' : '',
+      evidence = `<div class="tb-scrim ${up}" data-tb="close"></div><aside class="tb-evidence ${up}" id="tb-evidence" data-scroll-key="tb-evidence" aria-label="Clues"><div class="tb-top"><h2>What they remember</h2><button class="tb-round" id="tb-close" data-tb="close" aria-label="Close clues">${icon('close')}</button></div><p class="tb-story">${esc(p.story)}</p>${p.clues.map((cl, i) => clueRow(p, s, cl, i)).join('')}<p class="tb-fine">Every clue is true. Tap one to tick it off for yourself.</p>${ui.context}</aside>`,
+      cover = `<div class="paused-cover">${icon('pause')}<h2>Take your time.</h2><p>Your place is kept. There is no rush.</p><button class="btn" data-action="pause">${icon('play')}Return to the puzzle</button></div>`;
+    queueMicrotask(after);
+    return `${ui.banner}<div class="tb ${look.day ? 'tb-day' : ''} ${done || asking ? 'tb-asking' : ''}" style="--n:${p.size}"><div class="tb-in"><header class="tb-head"><button class="tb-back" id="play-back" data-action="back-to-collection" aria-label="${esc(ui.back)}">${icon('back')}<span>${esc(ui.back)}</span></button><div class="tb-title"><h1>${esc(p.title)}</h1><div>${esc(p.difficulty)}${ui.save}</div></div><button class="tb-round" id="tb-menu" data-tb="menu" aria-label="More tools and settings" aria-expanded="false" aria-controls="tb-more">${icon('more')}</button></header>${
+      ui.paused
+        ? cover
+        : sheet +
+          (done
+            ? solved(p, s)
+            : asking
+              ? asks(p)
+              : `<div class="tb-slip" id="tb-slip"></div>${tray(p, s)}${dock(p, s)}`) +
+          evidence
+    }</div>${more()}</div>`;
+  }
+
+  /* After a draw, and whenever something is picked up: everything that is not saved. */
+  function sync() {
+    const root = $('.tb');
+    if (!root) return;
+    const p = run.puzzle,
+      s = run.state,
+      done = !!run.completedAt,
+      asking = root.classList.contains('tb-asking'),
+      dark = doc.documentElement.classList;
+    dark.toggle('tb-plain', look.plain || slow);
+    dark.toggle('tb-daylight', look.day);
+    all('.tb-seat[data-hold]').forEach((el) =>
+      el.setAttribute('aria-pressed', el.dataset.hold === held),
+    );
+    const tones = all('.tb-tone'),
+      paint = held && look.squares;
+    all('.tb-cell').forEach((el, i) => {
+      const free = paint && (s.placements[held] === i || !shut(p, s, held, i)),
+        lit = asking ? p.rooms[i] === p.rooms[s.placements[p.victim]] : free;
+      tones[i].setAttribute(
+        'class',
+        'tb-tone' + (lit ? ' tb-lit' : paint || (asking && !done) ? ' tb-dim' : ''),
+      );
+      el.classList.toggle('tb-open', !!free);
+    });
+    all('.tb-clue').forEach((el) =>
+      el.classList.toggle('tb-mine', !!held && el.dataset.who.split(' ').includes(held)),
+    );
+    const paper = id('tb-slip');
+    if (paper) paper.innerHTML = slip(p, s);
+    id('tb-notes')?.setAttribute('aria-pressed', notes);
+    id('tb-more').hidden = open !== 'menu';
+    id('tb-menu').setAttribute('aria-expanded', open === 'menu');
+    id('tb-clues')?.setAttribute('aria-expanded', open === 'clues');
+    all('.tb-evidence, .tb-scrim').forEach((el) => el.classList.toggle('tb-up', open === 'clues'));
+    aim(
+      s.placements[asking ? p.victim : held],
+      done ? 1.5 : asking ? 0.72 : 0.92 + Object.keys(s.placements).length * 0.05,
+    );
+  }
+  function after() {
+    if (!$('.tb')) return;
+    room();
+    sync();
+    shown = { ...run.state.placements };
+    if (run.completedAt && !solvedShown) id('tb-next')?.focus({ preventScroll: true });
+    solvedShown = !!run.completedAt;
+    // Pause lives in the menu, which is closed by the time play resumes.
+    if (wasPaused && !ui.paused) id('tb-menu').focus({ preventScroll: true });
+    wasPaused = ui.paused;
+  }
+  // The wood, the lamp and the spoken line live outside #app, so a redraw never restarts them.
+  function room() {
+    if (lamp) return;
+    const style = doc.createElement('style'),
+      table = doc.createElement('div');
+    style.textContent = 'TABLE_CSS';
+    doc.head.append(style);
+    table.id = 'tb-room';
+    table.setAttribute('aria-hidden', 'true');
+    table.innerHTML = '<i></i>';
+    live = doc.createElement('p');
+    live.className = 'sr-only';
+    live.setAttribute('role', 'status');
+    live.style.top = 0;
+    doc.body.append(table, live);
+    lamp = table.firstChild;
+  }
+  /* The lamp leans toward whatever matters now, on the compositor. Two moves drawn at under 30
+  frames a second turn the light plain for this visit. */
+  function aim(cell, pool) {
+    const board = $('.tb-board')?.getBoundingClientRect();
+    if (!board) return;
+    const n = run.puzzle.size,
+      x = board.left + board.width * (cell === undefined ? 0.5 : ((cell % n) + 0.5) / n),
+      y = board.top + board.height * (cell === undefined ? 0.45 : (Math.floor(cell / n) + 0.5) / n),
+      to = `translate(${Math.round(x)}px,${Math.round(y)}px) scale(${(3 * pool).toFixed(2)})`,
+      moved = lamp.style.transform;
+    if (moved === to) return;
+    lamp.style.transform = to;
+    if (!moved || slow || look.plain || doc.documentElement.dataset.reduced === 'true') return;
+    let frames = 0;
+    const start = performance.now(),
+      tick = (now) => {
+        frames++;
+        if (now - start < 500) return requestAnimationFrame(tick);
+        if (doc.hidden || frames > ((now - start) / 1000) * 30) return;
+        if (++slowFrames > 1) {
+          slow = true;
+          sync();
+        }
+      };
+    requestAnimationFrame(tick);
+  }
+
+  /* Input: tap then tap, drag, or keys. */
+  const here = () => $('.tb') && !$('#dialog').open && !ui.paused,
+    playing = () => here() && !$('.tb-asking');
+  // A short answer goes on the slip, where nothing covers the plan or the tools.
+  function tell(text) {
+    ui.reply = `<div class="feedback">${esc(text)}</div>`;
+    live.textContent = text;
+    sync();
+  }
+  function hold(who, quiet) {
+    held = held === who ? null : who;
+    ui.reply = '';
+    if (held && !quiet) {
+      const p = run.puzzle,
+        free = C.range(p.size ** 2).filter((i) => !shut(p, run.state, held, i)).length;
+      live.textContent = `${p.people.find((w) => w.id === held).name} in hand.${look.squares ? ` ${free} open squares.` : ''} Choose a square.`;
+    }
+    sync();
+  }
+  function mark(s, i) {
+    if (!held) return ui.act({ type: 'board-cross', cell: i });
+    if (s.notes[held]?.includes(i)) return ui.act({ type: 'exclude', who: held, cell: i });
+    // One step from maybe to not, so one Undo takes it back.
+    const step = s.candidates?.[i]?.includes(held) && !s.crosses?.includes(i);
+    ui.act({ type: step ? 'cycle-mark' : 'candidate', who: held, cell: i });
+  }
+  function drop(i, marking = notes) {
+    const p = run.puzzle,
+      o = thing(p, i),
+      there = on(p, run.state, i),
+      who = p.people.find((w) => w.id === held);
+    if (o) return tell(`The ${o.name} stands here.`);
+    if (marking && !there) return mark(run.state, i);
+    if (!who)
+      return there ? hold(there.id) : tell(`Pick someone up first, then choose ${at(p, i)}.`);
+    if (!ui.act({ type: 'place', who: held, cell: i })) return;
+    live.textContent =
+      who === there ? `${who.name} back in the tray.` : `${who.name} at ${at(p, i)}.`;
+    // act() drew with the piece still in hand.
+    if (who !== there) held = null;
+    sync();
+  }
+  function show(name, focus) {
+    open = name;
+    sync();
+    focus?.focus({ preventScroll: true });
+  }
+  const close = () => show('', id(open === 'menu' ? 'tb-menu' : 'tb-clues'));
+  const DO = {
+    menu: () => (open ? close() : show('menu', $('#tb-more button'))),
+    clues: () => show('clues', id('tb-close')),
+    close,
+    notes: () => {
+      notes = !notes;
+      tell(
+        notes
+          ? 'Notes on. With someone in hand, a square goes maybe, not, clear. With nobody, it takes a cross.'
+          : 'Notes off. Tap a square to place.',
+      );
+    },
+    look: (el) => {
+      const name = el.dataset.look;
+      look[name] = !look[name];
+      // Asking for the full light again also forgets a slow reading.
+      if (name === 'plain' && !look.plain) slow = !!(slowFrames = 0);
+      try {
+        G.localStorage.setItem(LOOK, JSON.stringify(look));
+      } catch {}
+      ui.render();
+    },
+  };
+  function focusCell(i) {
+    const old = id('cell-' + cursor),
+      el = id('cell-' + i);
+    old.tabIndex = -1;
+    el.tabIndex = 0;
+    cursor = i;
+    el.focus({ preventScroll: true });
+  }
+  doc.addEventListener(
+    'click',
+    (e) => {
+      if (!$('.tb') || $('#dialog').open) return;
+      const el = e.target.closest('.tb [data-cell], .tb [data-hold], .tb [data-tb]');
+      if (!el) {
+        // Using a tool from the menu, or a tap anywhere else, puts the menu away.
+        if (open === 'menu') e.target.closest('.tb-more') ? close() : show('');
+        return;
+      }
+      e.stopPropagation();
+      if (performance.now() < skipClick) return;
+      if (el.dataset.tb) return DO[el.dataset.tb](el);
+      if (open === 'menu') return close();
+      if (!playing()) return;
+      if (el.dataset.hold) return hold(el.dataset.hold);
+      focusCell(Number(el.dataset.cell));
+      drop(cursor);
+    },
+    true,
+  );
+  doc.addEventListener(
+    'keydown',
+    (e) => {
+      if (!here() || ['INPUT', 'TEXTAREA', 'SELECT', 'SUMMARY'].includes(e.target.tagName)) return;
+      const take = () => {
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      if (e.key === 'Escape' && (open || held)) {
+        take();
+        if (!e.repeat) open ? close() : hold(held);
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const p = run.puzzle,
+        n = p.size,
+        step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[
+          e.key
+        ];
+      if (step) {
+        // The app would move its own selection and draw again.
+        e.stopPropagation();
+        if (!e.target.closest('.tb-cell')) return;
+        e.preventDefault();
+        const r = Math.floor(cursor / n) + step[0],
+          c = (cursor % n) + step[1];
+        if (r >= 0 && c >= 0 && r < n && c < n) focusCell(r * n + c);
+      } else if (e.key.toLowerCase() === 'n') {
+        take();
+        if (!e.repeat && playing()) DO.notes();
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        take();
+        const cell = e.target.closest('.tb-cell');
+        if (cell && playing()) ui.act({ type: 'clear', cell: cursor });
+      } else if (/^[1-9]$/.test(e.key)) {
+        take();
+        if (!e.repeat && playing() && p.people[e.key - 1]) hold(p.people[e.key - 1].id);
+      }
+    },
+    true,
+  );
+  // Drag is an addition to tap then tap, never the only way.
+  doc.addEventListener(
+    'pointerdown',
+    (e) => {
+      const el = e.target.closest('.tb-seat[data-hold], .tb-cell');
+      if (!el || e.button || !playing()) return;
+      const who = el.dataset.hold || on(run.puzzle, run.state, Number(el.dataset.cell))?.id;
+      if (!who) return;
+      drag = { who, x: e.clientX, y: e.clientY, pointer: e.pointerId };
+      try {
+        e.target.releasePointerCapture(e.pointerId);
+      } catch {}
+    },
+    true,
+  );
+  const under = (e) => doc.elementFromPoint(e.clientX, e.clientY)?.closest('.tb-cell'),
+    over = (el) => {
+      $('.tb-over')?.classList.remove('tb-over');
+      el?.classList.add('tb-over');
+    };
+  doc.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== drag?.pointer) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+      if (held !== drag.who) hold(drag.who, true);
+      drag.ghost = doc.createElement('div');
+      drag.ghost.id = 'tb-ghost';
+      drag.ghost.innerHTML = disc(
+        run.puzzle,
+        run.puzzle.people.find((w) => w.id === drag.who),
+      );
+      doc.body.append(drag.ghost);
+    }
+    drag.ghost.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
+    over(under(e));
+  });
+  const letGo = (e) => {
+    if (e.pointerId !== drag?.pointer) return;
+    const { ghost, who } = drag;
+    drag = null;
+    if (!ghost) return;
+    ghost.remove();
+    over();
+    // The click that ends a drag is not a tap.
+    skipClick = performance.now() + 60;
+    const target = e.type === 'pointerup' && playing() && under(e);
+    if (target && run.state.placements[who] !== Number(target.dataset.cell)) {
+      focusCell(Number(target.dataset.cell));
+      drop(cursor, false);
+    }
+    held = null;
+    sync();
+  };
+  doc.addEventListener('pointerup', letGo);
+  doc.addEventListener('pointercancel', letGo);
+  G.addEventListener('resize', sync);
+  const paper = (value) => {
+    if (printing === value) return;
+    printing = value;
+    if (/^#\/?play\//.test(G.location.hash)) ui?.render();
+  };
+  G.matchMedia('print').addEventListener('change', (e) => paper(e.matches));
+  G.addEventListener('beforeprint', () => paper(true));
+  G.addEventListener('afterprint', () => paper(false));
+  // Once seen, the table also opens offline: it joins this release's shell cache.
+  const cfg = G.ALIBI_CONFIG,
+    shell = 'alibi-shell-' + cfg.build;
+  G.navigator.serviceWorker?.ready
+    .then(() => G.caches.has(shell))
+    .then((has) => has && G.caches.open(shell))
+    .then((cache) => cache && cache.add(cfg.table))
+    .catch(() => {});
+  G.AlibiTable = { view };
+})(globalThis);

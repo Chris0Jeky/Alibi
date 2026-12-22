@@ -347,6 +347,42 @@ test('shell and content stay inside the existing ceilings', async (t) => {
     assert.ok(info.coversChunkBytes < 24 * 1024, 'The cover-art chunk stays under 24 KiB');
     assert.ok(info.coversChunkGzipBytes < 10 * 1024, 'The cover-art chunk stays under 10 KiB gzip');
   });
+  await t.test(
+    'the scene table is optional, outside startup, the core shell and standalone',
+    () => {
+      const matches = assetNames.filter((name) => /^table\.[a-f0-9]{12}\.js$/.test(name));
+      assert.equal(matches.length, 1, 'One hashed table chunk is emitted');
+      const url = `./assets/${matches[0]}`,
+        chunk = fs.readFileSync(path.join(root, 'dist', url));
+      assert.equal(chunk.length, info.tableChunkBytes, 'Table chunk bytes are reported');
+      assert.equal(zlib.gzipSync(chunk).length, info.tableChunkGzipBytes);
+      assert.ok(!chunk.includes('TABLE_CSS'), 'The chunk carries its own styles');
+      assert.ok(
+        !serviceWorker.includes(url),
+        'The chunk is not precached; it caches itself when used',
+      );
+      assert.ok(
+        !fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8').includes(matches[0]),
+        'The chunk is not a startup script',
+      );
+      const app = fs.readFileSync(
+        path.join(
+          root,
+          'dist/assets',
+          assetNames.find((n) => /^alibi\.[a-f0-9]{12}\.js$/.test(n)),
+        ),
+        'utf8',
+      );
+      assert.ok(app.includes(`"table":"${url}"`), 'The app config names the chunk');
+      assert.doesNotMatch(app, /tb-seat/, 'The table stays out of the application bundle');
+      const standalone = fs.readFileSync(path.join(root, 'alibi-deluxe-play.html'), 'utf8');
+      assert.match(standalone, /"table":null/, 'The standalone file keeps the ordinary scene page');
+      assert.doesNotMatch(standalone, /tb-seat/);
+      // Measured TABLE_RAW bytes / TABLE_GZ gzip for the plan, its rules, input and styles.
+      assert.ok(info.tableChunkBytes < 56 * 1024, 'The table chunk stays under 56 KiB');
+      assert.ok(info.tableChunkGzipBytes < 14 * 1024, 'The table chunk stays under 14 KiB gzip');
+    },
+  );
   await t.test('platform and identity stay within their gzip budget', () => {
     assert.ok(info.platformGzipBytes < 6 * 1024, 'Platform and identity stay under 6 KiB gzip');
   });

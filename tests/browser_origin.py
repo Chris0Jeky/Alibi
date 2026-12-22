@@ -351,10 +351,10 @@ def current(page: Page) -> dict[str, Any]:
 
 
 def cells(page: Page, enabled_only: bool = False) -> list[int]:
-    locator = page.locator('[data-action="cell"][data-cell]')
+    locator = page.locator('[data-action="cell"][data-cell], .tb-cell')
     if enabled_only:
         return locator.evaluate_all(
-            "(elements) => elements.filter((el) => !el.disabled).map((el) => Number(el.dataset.cell))"
+            "(elements) => elements.filter((el) => !el.disabled && !el.ariaDisabled).map((el) => Number(el.dataset.cell))"
         )
     return locator.evaluate_all("(elements) => elements.map((el) => Number(el.dataset.cell))")
 
@@ -1344,7 +1344,8 @@ def keyboard_scene(page: Page) -> None:
         raise AssertionError("scene keyboard: requires at least two enabled cells")
     first, second = enabled[:2]
     people = [person["id"] for person in current(page)["puzzle"]["people"]]
-    page.locator(f'[data-action="cell"][data-cell="{first}"]').focus()
+    page.locator(f"#cell-{first}").focus()
+    page.keyboard.press("1")
     page.keyboard.press("Enter")
     wait_page(
         page,
@@ -1354,10 +1355,10 @@ def keyboard_scene(page: Page) -> None:
     )
     check(
         current(page)["state"]["placements"].get(people[0]) == first,
-        "scene keyboard Enter places the selected person",
+        "scene keyboard Enter places the person in hand",
     )
     keyboard_arrows(page, first, second, "scene keyboard")
-    page.locator(f'[data-action="cell"][data-cell="{second}"]').focus()
+    page.locator(f"#cell-{second}").focus()
     page.keyboard.press("2")
     page.keyboard.press("Enter")
     wait_page(

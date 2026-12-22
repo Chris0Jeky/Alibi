@@ -25,6 +25,7 @@ with tempfile.TemporaryDirectory(prefix="alibi-restart-") as profile, sync_playw
         page.evaluate("s=>location.hash=s",'#/play/'+key)
         page.wait_for_function("k=>AlibiDiagnostics.getCurrent()?.key===k",arg=key)
         if page.evaluate("AlibiDiagnostics.getCurrent().completedAt"):
+            page.locator('#tb-menu').click()
             page.locator('[data-action="restart"]').first.click()
             page.locator('[data-action="restart-confirm"]').click()
         if page.locator('dialog[open]').count():
@@ -33,12 +34,11 @@ with tempfile.TemporaryDirectory(prefix="alibi-restart-") as profile, sync_playw
             page.locator('[data-action="lesson-tap"][data-cell="5"]').click()
             page.locator('[data-action="lesson-finish"]').click()
         for person in puzzle['people']:
-            page.locator('[data-action="person"][data-id="'+person['id']+'"]').click()
-            page.locator('[data-action="cell"][data-cell="'+str(puzzle['solution'][person['id']])+'"]').click()
+            page.locator('#who-'+person['id']).click()
+            page.locator('#cell-'+str(puzzle['solution'][person['id']])).click()
         room=puzzle['rooms'][puzzle['solution'][puzzle['victim']]]
         culprit=next(p['id'] for p in puzzle['people'] if p['id']!=puzzle['victim'] and puzzle['rooms'][puzzle['solution'][p['id']]]==room)
-        page.locator('[data-action="choose-accuse"][data-id="'+culprit+'"]').click()
-        page.locator('[data-action="submit-accuse"]').click()
+        page.locator('#ask-'+culprit).click()
         page.wait_for_function("() => AlibiDiagnostics.getCurrent()?.completedAt && AlibiDiagnostics.getStatus().pendingSaves===0")
         before=page.evaluate("AlibiDiagnostics.getCurrent()")
         page.reload();page.wait_for_function("() => !!globalThis.AlibiDiagnostics")

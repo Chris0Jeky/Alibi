@@ -30,8 +30,10 @@ def pdf_pages(data):
     return len(re.findall(rb'/Type\s*/Page(?![A-Za-z])', data))
 
 
-def open_puzzle(browser, puzzle, ready='.nono-cell'):
+def open_puzzle(browser, puzzle, ready='.nono-cell', table=True):
     context = browser.new_context(viewport={'width': 1280, 'height': 900}, reduced_motion='reduce')
+    if not table:  # the ordinary scene page, which prints for both
+        context.route('**/assets/table.*.js', lambda route: route.abort())
     page = context.new_page()
     page.goto(URL + '/#/play/' + puzzle['id'])
     page.wait_for_selector(ready)
@@ -88,16 +90,26 @@ def check_other_families(browser):
     # Night theme on screen still prints dark ink on white paper, scene text included.
     for pid, ready, inks in (
         ('sudoku-01', '.cell.given', ['.cell.given']),
-        ('scene-01', '.scene-cell', ['.scene-cell', '.scene-cell .furniture', '.room-label i']),
+        ('scene-01', '.tb-cell', ['.scene-cell', '.scene-cell .furniture', '.room-label i']),
     ):
         puzzle = load('content/catalog.json', pid)
         context, page = open_puzzle(browser, puzzle, ready)
         try:
-            page.evaluate("document.documentElement.dataset.theme = 'night'")
             page.emulate_media(media='print')
-            assert computed(page, '.shell', 'backgroundColor') == 'rgb(255, 255, 255)', (pid, 'night paper')
-            for selector in inks:
-                assert computed(page, selector, 'color') == 'rgb(0, 0, 0)', (pid, selector, 'night ink')
+            page.wait_for_selector(inks[0])  # the table hands over to the ordinary page
+            # One step, so no redraw can put the light theme back in between.
+            paper, *colors = page.evaluate(
+                """(inks) => {
+                  document.documentElement.dataset.theme = 'night';
+                  return [
+                    getComputedStyle(document.querySelector('.shell')).backgroundColor,
+                    ...inks.map((s) => getComputedStyle(document.querySelector(s)).color),
+                  ];
+                }""",
+                inks,
+            )
+            assert paper == 'rgb(255, 255, 255)', (pid, 'night paper', paper)
+            assert colors == ['rgb(0, 0, 0)'] * len(inks), (pid, 'night ink', colors)
             page.screenshot(path=str(OUT / f'print-night-{pid}.png'))
             done.append(f'{pid} prints dark ink on white in the night theme')
         finally:
@@ -130,10 +142,11 @@ def check_other_families(browser):
     # Crime scenes and Alibi files print the clue list and nothing else from the evidence column.
     for pid in ('scene-01', 'dossier-01'):
         puzzle = load('content/catalog.json', pid)
-        context, page = open_puzzle(browser, puzzle, '.evidence-list')
+        context, page = open_puzzle(browser, puzzle, '.tb-clue' if pid == 'scene-01' else '.evidence-list')
         try:
-            page.locator('.clue').first.click()
+            page.locator('.tb-clue, .clue').first.click()
             page.emulate_media(media='print')
+            page.wait_for_selector('.evidence-list')
             assert page.locator('.evidence-list .clue-text:visible').count() == len(puzzle['clues']), pid
             assert page.locator('.evidence-body h2:visible').count() == 1, (pid, 'heading')
             assert page.locator('.case-intro:visible').count() == 1, (pid, 'intro')
@@ -145,6 +158,9 @@ def check_other_families(browser):
             html = page.evaluate('document.documentElement.outerHTML')
             assert json.dumps(puzzle['solution']) not in html, (pid, 'solution in DOM')
             page.screenshot(path=str(OUT / f'print-{pid}.png'), full_page=True)
+            if pid == 'scene-01':
+                page.emulate_media(media='screen')
+                page.wait_for_selector('.tb-cell')
             done.append(f'{pid} prints its clue list and board')
         finally:
             context.close()
@@ -159,7 +175,7 @@ def check_clues_with_other_tabs(browser):
         puzzle = load('content/catalog.json', pid)
         for tab, own in (('notes', '#play-notes'), ('rules', '.guide-rules')):
             label = f'{pid}/{tab}'
-            context, page = open_puzzle(browser, puzzle, '.evidence-list')
+            context, page = open_puzzle(browser, puzzle, '.evidence-list', table=False)
             try:
                 page.locator(f'.evidence-tab[data-value="{tab}"]').click()
                 page.wait_for_selector(own)
