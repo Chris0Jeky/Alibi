@@ -2018,7 +2018,7 @@ body.club-experiment {
 }
 .club-zen .sidebar,
 .club-zen .topbar,
-.club-zen .mobile-nav,
+.club-zen .mobile-nav:not(.main-tools),
 .club-zen footer,
 .club-zen .footer,
 .club-zen .club-gameheading,
