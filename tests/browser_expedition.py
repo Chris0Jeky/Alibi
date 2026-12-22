@@ -546,9 +546,9 @@ def complete_dossier(page: Page, p: dict[str, Any], book: str) -> None:
 
 def complete_scene(page: Page, p: dict[str, Any], book: str) -> None:
     for person in p["people"]:
-        page.locator(f'[data-action="person"][data-id="{person["id"]}"]').click()
+        page.locator(f'#who-{person["id"]}').click()
         cell = p["solution"][person["id"]]
-        page.locator(f'[data-action="cell"][data-cell="{cell}"]').click()
+        page.locator(f"#cell-{cell}").click()
         wait_check(page,
             "({id, cell}) => AlibiDiagnostics.getCurrent()?.state.placements[id] === cell",
             arg={"id": person["id"], "cell": cell},
@@ -563,8 +563,7 @@ def complete_scene(page: Page, p: dict[str, Any], book: str) -> None:
         if person["id"] != p["victim"] and p["rooms"][p["solution"][person["id"]]] == victim_room
     )
     check(not current(page)["completedAt"], f"{p['id']} waits for the explicit scene accusation")
-    page.locator(f'[data-action="choose-accuse"][data-id="{culprit}"]').click()
-    page.locator('[data-action="submit-accuse"]').click()
+    page.locator(f"#ask-{culprit}").click()
     wait_completed(page, p["id"])
     chapter_reveal(page, p["id"])
 
@@ -598,8 +597,10 @@ def complete_bellweather(page: Page) -> None:
             raise AssertionError(f"unexpected Bellweather type {p['type']}")
         if index < len(BELLWEATHER_IDS) - 1:
             next_id = BELLWEATHER_IDS[index + 1]
-            check(page.locator('#dialog-title').inner_text() == f"Chapter {index + 1} of 6 complete.", 'Completion names the chapter, not the case')
-            page.locator('dialog[open] [data-action="next"]').click()
+            # The lamplit table ends a scene in its own panel; the other families use a dialog.
+            ending = page.locator('.tb-solved' if p["type"] == "scene" else 'dialog[open]')
+            check(ending.locator('#dialog-title, small').first.inner_text() == f"Chapter {index + 1} of 6 complete.", 'Completion names the chapter, not the case')
+            ending.locator('[data-action="next"]').click()
             page.wait_for_selector('.story-page')
             story = page.locator('.story-page').inner_text()
             check(casebook['chapters'][index + 1]['brief'] in story and casebook['chapters'][index]['revelation'] not in story, 'Next opens the following chapter without repeating the revelation')

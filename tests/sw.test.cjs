@@ -134,6 +134,7 @@ named('release install caches the emitted shell', async () => {
               !n.startsWith('pulseboard.') &&
               !n.startsWith('discovery-storage.') &&
               !n.startsWith('covers.') &&
+              !n.startsWith('table.') &&
               !n.startsWith('eclipse-lab.') &&
               !n.startsWith('timeline-lab.') &&
               !n.startsWith('house.') &&
@@ -192,6 +193,7 @@ named('offline release includes core assets', () => {
         !n.startsWith('pulseboard.') &&
         !n.startsWith('discovery-storage.') &&
         !n.startsWith('covers.') &&
+        !n.startsWith('table.') &&
         !n.startsWith('eclipse-lab.') &&
         !n.startsWith('timeline-lab.') &&
         !n.startsWith('house.') &&

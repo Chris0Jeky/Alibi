@@ -438,6 +438,8 @@ def run():
                     options.update(has_touch=True, is_mobile=True)
                 context = browser.new_context(**options)
                 context.route("**/assets/pulseboard.*.js", lambda route: route.abort())
+                # The ordinary scene page, which stands in when the lamplit table cannot load.
+                context.route("**/assets/table.*.js", lambda route: route.abort())
                 page = context.new_page()
                 page.set_default_timeout(8000)
                 page.on("pageerror", lambda error: errors.append(str(error)))

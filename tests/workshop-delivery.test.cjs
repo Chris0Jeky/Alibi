@@ -50,6 +50,7 @@ test('optional bytes are counted once in delivery and never hidden from totals',
     'houseBytes',
     'workshopCollectionBytes',
     'coversChunkBytes',
+    'tableChunkBytes',
   ];
   assert.equal(
     info.coreOfflineBytes,

@@ -113,6 +113,10 @@ Local and private-room experiments do not establish a public service. Competitiv
 
 Payments are downstream of a product and operating model. They must not become a shortcut around unresolved licensing, store, account, support, or entitlement questions.
 
+## Ideas kept for later
+
+- **Looks for the play screen.** The owner would like players to choose between looks one day. First candidates are the two directions not picked on 2026-12-22: the Case desk (choose a clue, see the squares it allows) and the Open book (clues as sentences, slide back through moves). The Lamplit table keeps its colours, materials and light in one set of tokens (`src/table.css`) and its rules and input apart from its drawing, so a second look can start there. No picker or skin system is planned until a second look exists. The playable reference pages are in the fleet's `designs/alibi/` folder.
+
 ## Continuous release discipline
 
 Every horizon retains the same non-negotiable release habits:

@@ -75,6 +75,8 @@ Retaining one previous cache is not indefinite compatibility for tabs left open 
 
 `src/insights.js` derives bounded deductions from current clues/entries for four families and computes completed-record explanations. It never consults stored solutions for reasoning hints; tests enforce this with a guarded solution property. These local deductions assume preceding entries are correct and are labeled accordingly.
 
+Crime scenes open on the lamplit table (`src/table.js`, `src/table.css`), an optional hashed file loaded with the first scene. It draws the view `src/app.js` hands it and sends the same reducer actions; without it the ordinary scene page opens.
+
 Casebook covers are original local WebP assets, hashed with the release and included in the offline shell and standalone preview. `src/cabinet.css` extends the base board stylesheet with readable mobile controls.
 
 ## Growth path
