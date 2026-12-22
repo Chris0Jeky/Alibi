@@ -201,7 +201,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       `<button data-tb="look" data-look="${name}" id="tb-look-${name}" aria-pressed="${!!on}" ${attrs}><i>${on ? icon('check') : ''}</i>${label}</button>`;
   function asks(p) {
     const victim = p.people.find((w) => w.id === p.victim);
-    return `<section class="tb-ask" aria-label="Final question"><h2>${esc(p.question || `Who was alone with ${first(p, victim)}?`)}</h2><p>${esc(p.questionContext || 'Everything fits. The lamp is on that room.')}</p>${ui.reply}<div class="tb-suspects">${p.people
+    return `<section class="tb-ask" aria-label="Final question"><h2>${esc(p.question || `Who was alone with ${first(p, victim)}?`)}</h2><p>${esc(p.questionContext || 'Everything fits. The lit room is where it happened.')}</p>${ui.reply}<div class="tb-suspects">${p.people
       .filter((w) => w !== victim)
       .map(
         (w) =>
