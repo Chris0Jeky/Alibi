@@ -244,10 +244,12 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
   let sealed = false;
   function envelope(job, done) {
     const s = doc.createElement('script'),
+      from = run,
       go = () => {
         clearTimeout(s.late);
         s.onload = s.onerror = null;
-        (G.AlibiEnvelope || done)(job, run.puzzle, done);
+        // Another puzzle may be open by now; it asks for itself.
+        if (from === run) (G.AlibiEnvelope || done)(job, run.puzzle, done);
       };
     if (G.AlibiEnvelope) return go();
     s.late = setTimeout(go, 4000);

@@ -4599,7 +4599,7 @@
       !saveError
     )
       // A case from a friend opens with its envelope, and the table says what to do.
-      if (table && query === 'sealed') {
+      if (table && query === 'sealed' && !current.moves) {
         prefs.seen.push('scene');
         savePreferences();
       } else startLesson(current.puzzle.type, true);

@@ -745,6 +745,15 @@ def first_visit(browser):
     page.wait_for_function('() => navigator.serviceWorker.controller && AlibiDiagnostics.getStatus().offlineReady')
     page.wait_for_timeout(500)
     check(page.evaluate("document.querySelector('.tb').dataset.kept") == 'yes', 'finishing offline setup leaves the table alone')
+    # A link a friend sent earlier still opens without a connection, on the plain table if need be.
+    page.reload()
+    page.wait_for_selector('.tb-cell')
+    page.wait_for_timeout(1000)
+    context.set_offline(True)
+    page.goto('about:blank')
+    page.goto(f'{URL}/case/#/play/scene-02@1?sealed')
+    page.wait_for_selector('.tb-cell')
+    check(page.url.split('?')[0] == f'{URL}/#/play/scene-02@1' and page.evaluate('AlibiDiagnostics.getCurrent().puzzle.id') == 'scene-02', 'a sent case opens offline')
     context.close()
 
 
@@ -827,6 +836,37 @@ def sealed_case(browser):
     page.evaluate("location.hash = '#/library'")
     page.locator('dialog.ev').wait_for(state='detached')
     check(page.url.endswith('#/library'), 'leaving puts the envelope away')
+    context.close()
+
+    # A case left behind while its envelope was still loading does not touch the next puzzle.
+    context, page = new_page(browser, 390, 844, service_workers='block')
+    waiting = []
+    context.route('**/assets/envelope.*.js', lambda route: waiting.append(route))
+    page.goto(URL + link)
+    page.wait_for_function("() => document.querySelector('.tb')?.style.opacity === '0'")
+    page.evaluate("location.hash = '#/play/scene-02@1?sealed'")
+    page.wait_for_function("() => AlibiDiagnostics.getCurrent()?.puzzle.id === 'scene-02'")
+    page.wait_for_timeout(300)
+    for route in waiting:
+        route.continue_()
+    page.locator('#ev-break').first.wait_for()
+    page.wait_for_timeout(500)
+    check(page.locator('#ev-title').all_inner_texts() == [page.evaluate('AlibiDiagnostics.getCurrent().puzzle.title')], 'only the case in view opens its envelope')
+    context.close()
+
+    # A started case keeps its lesson for someone who has not seen it, as before.
+    context, page = new_page(browser, 390, 844, service_workers='block')
+    page.goto(f'{URL}/#/play/{SCENE}')
+    page.locator('#dialog[open]').wait_for()
+    page.evaluate("document.querySelector('#dialog').close()")
+    page.locator('#who-june').click()
+    page.locator('#cell-1').click()
+    page.wait_for_function('() => AlibiDiagnostics.getCurrent().moves === 1 && !AlibiDiagnostics.getStatus().pendingSaves')
+    page.evaluate("location.hash = '#/library'")
+    page.wait_for_function('() => !AlibiDiagnostics.getCurrent()')
+    page.goto(URL + link)
+    page.locator('#dialog[open]').wait_for()
+    check(page.locator('dialog.ev').count() == 0, 'a started case has no envelope, and its lesson is still offered')
     context.close()
 
     # Without its chunk the case is still playable.

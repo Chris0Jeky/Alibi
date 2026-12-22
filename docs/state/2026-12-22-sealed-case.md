@@ -22,14 +22,19 @@ difficulty and link; no board, no time; nothing sent by itself; primary address 
   a case arrives or a scene is solved. Its colours are `--ev-*` tokens. The table keeps a small hook.
 - `tools/build.cjs`: `writeSealedCasePage` and `src/sealed-case.jpg` (drawn from the real envelope).
 - `src/app.js`: a sealed scene counts its lesson as seen. No save format or identifier changed.
-- Bytes left: 201 at startup, 87 in the table file, 21 in the offline shell. No limit was raised.
+- Bytes left: 196 at startup, 80 in the table file, 8 in the offline shell. No limit was raised.
 
 ## Verified
 
 - `tests/browser_table.py` at 390 and 1280 px, as the primary address: arrive, break by tap and by key,
   play to the end, send, what the link and text contain, Escape and focus, an already solved case;
-  reduced motion; another address; leaving midway; the envelope file missing.
+  reduced motion; another address; leaving midway; the envelope file missing or late; offline.
 - Pictures looked at for 390x844, 1280x800, 844x390, 320x568 and 320x460.
+- Review: Codex Terra (`gpt-6.1-terra`, high) found five points. Fixed, each with a test unless noted:
+  a sent link failed offline in an installed app (the service worker now redirects `/case/` home); a
+  late envelope could open on the next puzzle; the closing sheet could block leaving in a hidden tab
+  (no test); a started case lost its lesson. Declined: "ready offline" can wait for the next move,
+  because drawing it sooner is what lost taps (#1002).
 
 ## Not verified
 

@@ -62,8 +62,8 @@ function writePathRouteAliases(dist) {
 }
 /* A link to a sealed case goes through /case/, so a chat shows an envelope instead of a bare address.
 The page is the About alias plus those preview tags: it forwards the fragment, which names the
-puzzle and is never sent to a server. It is not an app route, so no boot or service-worker table
-lists it. */
+puzzle and is never sent to a server. It is not an app route, so no boot table lists it. An installed
+service worker answers it with a redirect home, which keeps the fragment, so a link opens offline. */
 function writeSealedCasePage(dist, origin) {
   const picture = fs.readFileSync(path.join(ROOT, 'src/sealed-case.jpg')),
     file = `assets/sealed-case.${hash(picture)}.jpg`,
@@ -401,8 +401,7 @@ function build() {
     [envelopeChunk, envelopeURL] = styledChunk('envelope'),
     [tableChunk, tableURL] = styledChunk('table', { ENVELOPE_URL: envelopeURL }),
     // Written here, before the payload identity is taken below.
-    sealedCaseBytes =
-      Buffer.byteLength(envelopeChunk) + writeSealedCasePage(DIST, PRIMARY_ORIGIN);
+    sealedCaseBytes = Buffer.byteLength(envelopeChunk) + writeSealedCasePage(DIST, PRIMARY_ORIGIN);
   const base = [
     read(path.join(SRC, 'updates.js')),
     core,
@@ -596,7 +595,7 @@ async function priorRelease(request){const keys=(await caches.keys()).filter(key
 const ALIAS_ROUTES=${JSON.stringify(Object.keys(PATH_ROUTE_ALIASES))};
 function aliasRoute(pathname){const clean=String(pathname||'').replace(/\\/+$/,'').toLowerCase().replace(/(?:\\/index)?\\.html$/,'');const leaf=clean.charAt(0)==='/'?clean.slice(1):clean;return leaf&&leaf.indexOf('/')<0&&ALIAS_ROUTES.indexOf(leaf)>=0?leaf:null;}
 async function missingNavigation(request,cache){try{return await fetch(request);}catch(error){const hit=await cache.match(new URL('./404.html',self.registration.scope).href);if(!hit)throw error;return new Response(hit.body,{status:404,statusText:'Not Found',headers:hit.headers});}}
-self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==self.location.origin||(u.pathname.endsWith('/sw.js')||u.pathname.startsWith('/api/')))return;event.respondWith((async()=>{const c=await caches.open(CACHE),rel=u.pathname.slice(self.registration.scope.replace(self.location.origin,'').length);if(/^quiet-wing-sources(?:\\.[a-f0-9]{12})?\\.html$/.test(rel))return await c.match(r)||await priorRelease(r)||fetch(r);if(r.mode==='navigate'){const alias=aliasRoute(u.pathname);if(alias){const hit=await c.match(new URL('./'+alias+'.html',self.registration.scope).href);return hit?.redirected?new Response(hit.body,{status:hit.status,statusText:hit.statusText,headers:hit.headers}):hit||fetch(r);}if(rel!=='404'&&/^(?:[^/.]*|index\\.html)$/.test(rel))return await c.match(new URL('./',self.registration.scope).href)||fetch(r);return missingNavigation(r,c);}const hit=await c.match(r);if(hit)return hit;if(u.pathname.includes('/assets/')){const prior=await priorRelease(r);if(prior)return prior;}return fetch(r);})());});
+self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==self.location.origin||(u.pathname.endsWith('/sw.js')||u.pathname.startsWith('/api/')))return;event.respondWith((async()=>{const c=await caches.open(CACHE),rel=u.pathname.slice(self.registration.scope.replace(self.location.origin,'').length);if(/^quiet-wing-sources(?:\\.[a-f0-9]{12})?\\.html$/.test(rel))return await c.match(r)||await priorRelease(r)||fetch(r);if(r.mode==='navigate'){const alias=aliasRoute(u.pathname);if(alias){const hit=await c.match(new URL('./'+alias+'.html',self.registration.scope).href);return hit?.redirected?new Response(hit.body,{status:hit.status,statusText:hit.statusText,headers:hit.headers}):hit||fetch(r);}if(rel==='case/')return Response.redirect(self.registration.scope);if(rel!=='404'&&/^(?:[^/.]*|index\\.html)$/.test(rel))return await c.match('./')||fetch(r);return missingNavigation(r,c);}const hit=await c.match(r);if(hit)return hit;if(u.pathname.includes('/assets/')){const prior=await priorRelease(r);if(prior)return prior;}return fetch(r);})());});
 `;
   write(
     path.join(DIST, 'sw.js'),

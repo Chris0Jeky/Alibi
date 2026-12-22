@@ -159,10 +159,9 @@ else; it is made here, and leaves the device only when the player shares or copi
     }
 
     function close() {
-      if (over) return;
-      if (calm) return leave();
-      over = true;
-      move(el, { opacity: [1, 0] }, 180).then(() => ((over = false), leave()));
+      // Leaving for another page does not wait for this, so a hidden tab cannot hold it open.
+      if (calm) leave();
+      else move(el, { opacity: [1, 0] }, 180).then(leave);
     }
 
     if (opening) {
