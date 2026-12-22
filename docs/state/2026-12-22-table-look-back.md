@@ -11,7 +11,7 @@ The second of two ideas borrowed from the directions not picked: from the Open b
 - It works on a solved scene and leaves it solved.
 - It reads the undo and redo history a save already has, which keeps the last 80 moves. `undo()` in `src/app.js` takes a number of steps; no save format changed.
 
-The table file grows to 15,852 bytes gzip, inside its 16 KiB limit.
+The table file grows to 15,886 bytes gzip, inside its 16 KiB limit.
 
 ## When it ends by itself
 
@@ -26,6 +26,7 @@ The table file grows to 15,852 bytes gzip, inside its 16 KiB limit.
 
 ## Limits
 
+- On a phone the clue sheet stays closed while looking back; beside the plan, on a wider screen, the clues can be read.
 - Simulated viewports in Chromium only.
 
 [Owner decisions and manual checks](../../HUMAN_TODO.md)

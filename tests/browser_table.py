@@ -508,7 +508,7 @@ def look_back_ends(browser):
     page.keyboard.press('ArrowRight')
     check(page.locator('#tb-told').inner_text() == 'Move 3 of 3. Clue 3 no longer ticked off.', 'look back: and so does taking it back')
     page.keyboard.press('Home')
-    check(page.locator('#tb-told').inner_text() == 'Move 0 of 3. The start.', 'look back: the start has its name')
+    check(page.locator('#tb-told').inner_text() == 'Move 0 of 3. An empty plan.', 'look back: the empty plan is named')
     page.keyboard.press('Escape')
     page.locator('#tb-hint').click()
     page.wait_for_timeout(300)
@@ -563,6 +563,29 @@ def look_back_ends(browser):
     page.locator('#tb-look-back').click()
     told = page.locator('#tb-told').inner_text()
     check('June back in the tray' in told and 'Miles to' in told, f'look back: a taken square names both people {told}')
+    context.close()
+    # Two answers in a row leave the same plan, so the words tell them apart.
+    context, page = new_page(browser, 1280, 800)
+    puzzle = open_scene(page)
+    for who, cell in puzzle['solution'].items():
+        page.locator(f'#who-{who}').click()
+        page.locator(f'#cell-{cell}').click()
+    victim = puzzle['rooms'][puzzle['solution'][puzzle['victim']]]
+    guilty = next(w for w, c in puzzle['solution'].items() if w != puzzle['victim'] and puzzle['rooms'][c] == victim)
+    names = {p['id']: p['name'].split(' ')[0] for p in puzzle['people']}
+    wrong = next(w for w in names if w not in (guilty, puzzle['victim']))
+    page.locator(f'#ask-{wrong}').click()
+    page.wait_for_timeout(300)
+    page.locator(f'#ask-{guilty}').click()
+    page.wait_for_selector('.tb-stamp')
+    page.locator('#tb-menu').click()
+    page.locator('#tb-look-back').click()
+    page.wait_for_selector('#tb-past')
+    last = page.locator('#tb-told').inner_text()
+    page.keyboard.press('ArrowLeft')
+    check(names[guilty] in last and names[wrong] in page.locator('#tb-told').inner_text(), f'look back: an answer names who was accused {last}')
+    page.keyboard.press('Escape')
+    check(page.locator('.tb-stamp').is_visible(), 'look back: a solved scene is still solved afterwards')
     context.close()
 
 

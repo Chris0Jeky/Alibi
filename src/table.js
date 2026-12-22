@@ -310,7 +310,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     // Eighty moves are kept, so the first one left may not be the start.
     if (!was)
       return JSON.stringify(s) === JSON.stringify(C.registry.scene.initial(p))
-        ? 'The start.'
+        ? 'An empty plan.'
         : 'As far back as is kept.';
     const moved = p.people.filter((w) => s.placements[w.id] !== was.placements[w.id]);
     if (!moved.length) {
@@ -319,7 +319,9 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       );
       if (tick >= 0)
         return `Clue ${tick + 1} ${s.clueMarks.includes(tick) ? '' : 'no longer '}ticked off.`;
-      return s.accused === was.accused ? 'A note.' : 'An answer.';
+      if (s.accused === was.accused) return 'A note.';
+      const who = p.people.find((w) => w.id === s.accused);
+      return who ? `The answer: ${first(p, who)}.` : 'The answer taken back.';
     }
     // Taking someone's square moves two people at once.
     return (
