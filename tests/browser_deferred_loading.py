@@ -74,17 +74,16 @@ def run():
                         page.screenshot(path=str(OUT / f'{label}-pending-{width}.png'), full_page=True)
 
                         if scenario == 'leave-and-resume':
-                            page.get_by_role('link', name='Back to puzzles', exact=True).press('Enter')
-                            expect(page.get_by_role('heading', name='The puzzle collection.', exact=True)).to_be_visible()
+                            page.get_by_role('button', name='Back to puzzles', exact=True).press('Enter')
+                            expect(page.locator(f'[id="library-card-{puzzle["id"]}@{puzzle["revision"]}"]')).to_be_visible()
+                            assert page.evaluate('location.hash') == '#/library/' + puzzle['type']
+                            assert page.locator('input[type="search"]').first.input_value() == puzzle['title'], 'the shelf keeps its search'
                             held[0].fulfill(status=200, content_type='text/javascript', body=payload)
                             page.wait_for_function('()=>ALIBI_DEFERRED.ready')
                             assert page.evaluate('AlibiDiagnostics.getCurrent()') is None
                             assert page.evaluate('AlibiDiagnostics.getCounts().records') == 0
                             assert not page.locator('dialog[open]').count()
                             cases.append({'width': width, 'puzzle': puzzle['id'], 'case': 'pending-navigation-rejects-late-open'})
-                            page.locator(f'.family-card[data-action="navigate"][data-page="library"][data-id="{puzzle["type"]}"]').click()
-                            expect(page.locator('input[type="search"]').first).to_be_visible()
-                            page.locator('input[type="search"]').first.fill(puzzle['title'])
                             page.locator(f'[id="library-card-{puzzle["id"]}@1"]').click()
                         else:
                             dialog = page.locator('dialog[open]')

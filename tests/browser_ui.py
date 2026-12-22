@@ -431,7 +431,7 @@ with sync_playwright() as pw:
     action('person',f'[data-id="{person}"]');cell(rehearsed['solution'][person])
     check(len(state()['state']['placements'])==1,'A rehearsal accepts moves')
     page.wait_for_timeout(400)
-    page.locator('.practice-return [data-action="back-to-collection"]').click()
+    page.locator('#play-back').click()
     page.locator('.draft-editor').wait_for()
     check(page.evaluate('window.__idbWrites')==0,'Rehearsal made zero IndexedDB writes')
     check(page.evaluate('AlibiDiagnostics.getCounts()')==counts_before,'Rehearsal added no pack, run or puzzle')

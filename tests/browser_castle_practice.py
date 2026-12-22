@@ -53,7 +53,7 @@ def main() -> None:
                         page.locator(f'[data-action="cell"][data-cell="{i}"]').click()
                 page.wait_for_function('() => !!AlibiDiagnostics.getCurrent().completedAt')
                 dismiss()
-                page.locator('[data-action="return-to-castle"]').click()
+                page.locator('#play-back').click()
                 expect(page.locator('#castle-main h1')).to_have_text('The Observatory')
                 assert page.locator('#quiet-host').evaluate(
                     '(host,id)=>{const e=host.shadowRoot.activeElement;return e?.dataset.do==="practice"&&e.dataset.value===id}',
@@ -65,7 +65,7 @@ def main() -> None:
             page.locator('[data-do="practice"][data-value="curated-binary-01"]').click()
             page.locator('[data-action="restart"]').click()
             page.locator('[data-action="restart-confirm"]').click()
-            page.locator('[data-action="return-to-castle"]').click()
+            page.locator('#play-back').click()
             expect(page.locator('.practice-detail')).to_contain_text('paper constellation')
             page.reload()
             expect(page.locator('[data-practice-room="observatory"]')).to_contain_text('3 /')
@@ -83,7 +83,7 @@ def main() -> None:
             starter.press('Enter')
             page.wait_for_function('() => AlibiDiagnostics.getCurrent()?.puzzle.type==="sudoku"')
             dismiss()
-            page.locator('[data-action="return-to-castle"]').click()
+            page.locator('#play-back').click()
             expect(page.locator('#castle-main h1')).to_have_text('Room directory')
             assert page.locator('#quiet-host').evaluate(
                 '(host,id)=>{const e=host.shadowRoot.activeElement;return e?.dataset.do==="practice"&&e.dataset.value===id}',
@@ -100,7 +100,7 @@ def main() -> None:
             page.wait_for_function('() => !!AlibiDiagnostics.getCurrent()')
             dismiss()
             page.wait_for_function('() => AlibiActivities.diagnostics().active===false')
-            page.locator('[data-action="return-to-castle"]').click()
+            page.locator('#play-back').click()
             page.evaluate('location.hash="#/home"')
             page.wait_for_function('() => location.hash==="#/home"&&!document.documentElement.dataset.f')
             page.evaluate('location.hash="#/quiet/castle/directory"')

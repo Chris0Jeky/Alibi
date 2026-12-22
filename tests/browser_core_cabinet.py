@@ -323,6 +323,10 @@ def play_order_checks(page, width):
         return {n: all.length, seen: r.top >= 0 && r.bottom <= innerHeight && all[0].contains(
             document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))}; }""")
     check(way == {"n": 1, "seen": True}, f"{width}: one way on, visible after solving {way}")
+    check(
+        page.locator('#app [data-action="back-to-collection"]').count() == 1,
+        f"{width}: a solved puzzle still has one way back",
+    )
     if width <= 800:
         page.evaluate("document.body.classList.add('club-zen'); scrollTo(0, 1e6)")
         clear = page.evaluate("""() => document.querySelector('#main').getBoundingClientRect().bottom
@@ -336,6 +340,32 @@ def play_order_checks(page, width):
             " : ((v + 0.055) / 1.055) ** 2.4); }, 0)).sort((a, b) => b - a)")
         check((ink[0] + 0.05) / (ink[1] + 0.05) >= 4.5, f"{width}: the way on reads at night {ink}")
         page.evaluate("document.documentElement.dataset.theme = 'light'")
+    # Arrow keys keep the chosen square clear of the sticky tools and the phone dock.
+    size = page.viewport_size
+    page.set_viewport_size({"width": width, "height": 600})
+    play(page, "binary-02@1")
+    page.locator("#cell-0").focus()
+    for _ in range(PUZZLES["binary-02"]["size"] - 1):
+        page.keyboard.press("ArrowDown")
+    seen = page.evaluate("""() => { const r = document.activeElement.getBoundingClientRect(),
+        x = r.x + r.width / 2;
+        return [document.activeElement.id, ...[r.top + 3, r.bottom - 3].map((y) =>
+            document.activeElement.contains(document.elementFromPoint(x, y)))]; }""")
+    check(seen[0].startswith("cell-") and seen[1:] == [True, True], f"{width}: the focused square is in full view {seen}")
+    # A pause covers a wrong conclusion too, and its way back is on screen.
+    play(page, "witness-02@1")
+    wrong = next(i for i in range(len(PUZZLES["witness-02"]["people"])) if i != PUZZLES["witness-02"]["solution"])
+    page.locator(f'[data-action="choose-accuse"][data-id="{wrong}"]').click()
+    page.locator('[data-action="submit-accuse"]').click()
+    check(page.locator(".feedback").count() == 1, f"{width}: a wrong conclusion is answered")
+    page.keyboard.press("Escape")
+    paused = page.evaluate("""() => { const b = document.querySelector('.paused-cover button'),
+        r = b.getBoundingClientRect();
+        return {focus: document.activeElement === b, seen: r.top >= 0 && r.bottom <= innerHeight,
+            left: document.querySelectorAll('.feedback, .accusation').length}; }""")
+    check(paused == {"focus": True, "seen": True, "left": 0}, f"{width}: a pause hides the reply and shows the way back {paused}")
+    page.keyboard.press("Escape")
+    page.set_viewport_size(size)
 
 
 def journal_checks(page, width):

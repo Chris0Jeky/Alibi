@@ -2971,7 +2971,7 @@ def scenario_rehearsal(pw: Any, root: Path) -> None:
         check(len(current(page)["state"]["placements"]) == 1, "a rehearsal accepts a move")
         page.wait_for_timeout(600)
         check(page.evaluate("window.__idbWrites") == 0, "playing a rehearsal makes zero IndexedDB writes")
-        page.locator('.practice-return [data-action="back-to-collection"]').click()
+        page.locator('#play-back').click()
         page.locator(".draft-editor").wait_for()
         page.wait_for_timeout(300)
         check(page.evaluate("window.__idbWrites") == 0, "returning to the editor makes zero IndexedDB writes")

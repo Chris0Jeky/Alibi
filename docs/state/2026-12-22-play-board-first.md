@@ -16,8 +16,10 @@ Behaviour only, in the current look. The Lamplit table design the owner picked o
 - Order for every family: board, people (scenes), the reply or instruction, controls, conclusion.
 - One set of tools. A phone docks it at the bottom (Evidence or Guide, My notes, Undo, Redo, Hint, Check); a wider screen keeps it at the bottom of the window while the board is in view. On windows under 860 px tall the board narrows so all of it clears the tools.
 - When solved, the same bar holds one large way on, and Hint and Check leave.
-- One way back, which names its place. It returns to the desk, shelf, journal or workshop the puzzle was opened from, with filters and scroll position kept; a chapter returns to its casebook and Castle practice to its room. A puzzle opened by its address returns to its family list.
+- One way back, which names its place; the solved card and the practice and rehearsal banners no longer repeat it. Leaving while a puzzle is still downloading uses it too. It returns to the desk, shelf, journal or workshop the puzzle was opened from, with filters and scroll position kept; a chapter returns to its casebook and Castle practice to its room. A puzzle opened by its address returns to its family list.
 - Completion says "Puzzle solved." or "Case closed." everywhere.
+- Arrow keys scroll the chosen square clear of the tools.
+- A pause also hides the last answer's reply and the final question, and brings Return to the puzzle into view.
 - Zen mode on a phone keeps the docked tools.
 
 No save format, storage identifier, puzzle or budget changed.
@@ -26,6 +28,6 @@ No save format, storage identifier, puzzle or budget changed.
 
 - Simulated viewports only; no physical phone, Android build or deployed origin was checked.
 - A shelf filtered by technique fills in after it opens, so its scroll position can land short.
-- The browser's own back button still opens a shelf at its top.
+- The browser's own back button still opens a shelf at its top, and its forward button can record a wrong shelf position.
 
 [Owner decisions and manual checks](../../HUMAN_TODO.md)
