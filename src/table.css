@@ -799,6 +799,32 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
   font-size: 19px;
 }
 
+/* Looking back takes the place of the people and the tools, so the plan keeps its size. */
+.tb-back-row {
+  display: grid;
+  grid-row: 3 / -1;
+  gap: 4px;
+  align-self: end;
+  width: min(100cqw - 16px, 460px);
+  margin: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  padding: 14px 16px 8px;
+  border: 1px solid var(--tb-edge);
+  border-radius: 22px;
+  background: var(--tb-glass);
+}
+.tb-back-row > p {
+  font: 17px/1.35 var(--tb-serif);
+}
+#tb-past {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--tb-brass);
+}
+#tb-past:focus-visible {
+  outline: 2px solid var(--tb-brass);
+  outline-offset: -6px;
+}
 /* The last question and the way on. */
 .tb-ask {
   grid-row: 3 / -1;
@@ -1056,6 +1082,22 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
     width: 420px;
     margin: 0;
   }
+  .tb-back-row {
+    grid-area: 3 / 1 / 4 / 3;
+    grid-template-columns: 1fr auto;
+    gap: 0 20px;
+    align-self: center;
+    justify-self: end;
+    width: min(620px, 100%);
+    margin: 0;
+    padding: 4px 16px;
+  }
+  .tb-back-row > p {
+    grid-column: 1 / -1;
+  }
+  .tb-back-row .tb-quiet {
+    margin: 0;
+  }
   .tb .tb-main,
   .tb-scrim,
   #tb-close {
@@ -1181,7 +1223,7 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
     background: var(--tb-paper);
     content: '';
   }
-  .tb :is(.tb-slip, .tb-tray, .tb-dock, .tb-ask) {
+  .tb :is(.tb-slip, .tb-tray, .tb-dock, .tb-ask, .tb-back-row) {
     margin: 8px auto;
   }
 }
@@ -1228,6 +1270,12 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
   }
   .tb-stamp {
     bottom: 12px;
+  }
+  .tb-back-row {
+    grid-area: 2 / 2 / -1;
+    align-self: center;
+    width: 100%;
+    margin: 0;
   }
   .tb-ask {
     grid-area: 2 / 2 / -1;

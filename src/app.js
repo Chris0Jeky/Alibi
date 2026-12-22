@@ -1441,6 +1441,7 @@
         banner: practiceReturnBanner(p),
         reveal: chapterReveal(p),
         act,
+        undo,
         checking,
         context,
         difficulty,
@@ -2205,14 +2206,13 @@
     if (current.puzzle.type === 'trail') trailValue = nextTrail(current.state, current.puzzle);
     render();
   }
-  function undo(redo = false) {
+  function undo(redo = false, steps = 1) {
     if (!current || paused || locked() || updateRequested || restoreBusy) return;
     const from = redo ? current.redo : current.undo,
       to = redo ? current.undo : current.redo;
     if (!from.length) return;
     const wasSolved = !!current.completedAt;
-    to.push(C.clone(current.state));
-    current.state = from.pop();
+    for (; steps-- && from.length; current.state = from.pop()) to.push(C.clone(current.state));
     current.completedAt = null;
     feedback = '';
     checking = false;
