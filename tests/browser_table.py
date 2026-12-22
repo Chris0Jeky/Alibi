@@ -158,6 +158,15 @@ def play_through(browser, width, height):
     check(page.locator('.tb-next').count() == 1 and not page.locator('dialog[open]').count(), f'{size}: one way on, no dialog')
     check(page.evaluate("document.activeElement.id") == 'tb-next', f'{size}: focus waits on the way on')
     page.screenshot(path=str(OUT / f'solved-{width}.png'))
+    page.locator('#tb-menu').click()
+    page.locator('#tb-look-back').click()
+    page.keyboard.press('Home')
+    check(not page.locator('.tb-cell .tb-disc').count(), f'{size}: a solved scene can be looked back over')
+    page.keyboard.press('Escape')
+    check(
+        page.locator('.tb-solved').count() == 1 and page.evaluate('!!AlibiDiagnostics.getCurrent().completedAt'),
+        f'{size}: and stays solved',
+    )
     page.locator('#tb-next').click()
     page.wait_for_function('(id) => AlibiDiagnostics.getCurrent()?.puzzle.id !== id', arg=SCENE)
     check(page.evaluate('AlibiDiagnostics.getCurrent().puzzle.type') == 'scene', f'{size}: the way on opens another scene')
@@ -409,6 +418,130 @@ def clue_squares(browser):
         context.close()
 
 
+def look_back(browser):
+    for width, height in ((390, 844), (1280, 800)):
+        context, page = new_page(browser, width, height)
+        puzzle = open_scene(page)
+        size, solution = f'{width}px look back', puzzle['solution']
+        a, b = [p['id'] for p in puzzle['people']][:2]
+        spare = next(c for c in sorted(open_squares(puzzle, {b: solution[b]}, a)) if c != solution[a])
+        page.locator('#tb-menu').click()
+        check(page.locator('#tb-look-back').is_disabled(), f'{size}: nothing to look back at on an empty plan')
+        page.keyboard.press('Escape')
+        for who, cell in ((a, solution[a]), (b, solution[b]), (a, spare)):
+            page.locator(f'#who-{who}').click()
+            page.locator(f'#cell-{cell}').click()
+        now = state(page)
+        writes = page.evaluate('AlibiDiagnostics.getCurrent().moves')
+
+        def begin():
+            page.locator('#tb-menu').click()
+            page.locator('#tb-look-back').click()
+            page.wait_for_selector('#tb-past')
+
+        def standing():
+            return page.evaluate("[...document.querySelectorAll('.tb-cell')].flatMap((e, i) => e.querySelector('.tb-disc') ? [i] : [])")
+
+        begin()
+        check(page.evaluate('document.activeElement.id') == 'tb-past' and page.locator('#tb-past').input_value() == '3', f'{size}: it starts at now, on the slider')
+        page.keyboard.press('ArrowLeft')
+        gliding = page.evaluate("document.getAnimations().filter((x) => x.effect.target.closest?.('.tb-disc') && x.effect.getKeyframes()[0].translate).length")
+        check(standing() == sorted([solution[a], solution[b]]) and gliding == 1, f'{size}: one move back, and the piece travels')
+        page.keyboard.press('Home')
+        check(standing() == [], f'{size}: back to the empty plan')
+        check(state(page) == now and page.evaluate('AlibiDiagnostics.getCurrent().moves') == writes, f'{size}: looking changes nothing that is saved')
+        check(plan_on_screen(page), f'{size}: the plan stays whole')
+        page.locator(f'#cell-{spare}').click()
+        page.locator('#tb-past').focus()
+        page.keyboard.press('Control+z')
+        check(state(page) == now, f'{size}: the board does not answer while looking back')
+        page.keyboard.press('Escape')
+        check(standing() == sorted([spare, solution[b]]) and page.locator('.tb-dock').is_visible(), f'{size}: Escape comes back to now')
+        begin()
+        page.keyboard.press('ArrowLeft')
+        page.keyboard.press('ArrowLeft')
+        page.wait_for_timeout(400)
+        page.screenshot(path=str(OUT / f'back-{width}.png'))
+        page.locator('#tb-from').click()
+        wait_state(page, '(s) => Object.keys(s.placements).length === 1')
+        check(state(page)['placements'] == {a: solution[a]}, f'{size}: play goes on from the chosen move')
+        begin()
+        page.keyboard.press('End')
+        page.locator('#tb-from').click()
+        wait_state(page, '(s) => Object.keys(s.placements).length === 2')
+        check(state(page) == now, f'{size}: the later moves are still there to return to')
+        page.wait_for_timeout(700)
+        page.reload()
+        page.wait_for_selector('.tb-cell')
+        check(state(page) == now, f'{size}: and that is what is saved')
+        context.close()
+
+
+def look_back_ends(browser):
+    context, page = new_page(browser, 1280, 800, service_workers='block')
+    late = []
+    page.route('**/assets/insights.*.js', lambda route: late.append(route))
+    puzzle = open_scene(page)
+    who = [p['id'] for p in puzzle['people']]
+
+    def begin(on):
+        on.locator('#tb-menu').click()
+        on.locator('#tb-look-back').click()
+        on.wait_for_selector('#tb-past')
+        on.keyboard.press('ArrowLeft')
+
+    page.locator(f'#who-{who[0]}').click()
+    page.locator(f"#cell-{puzzle['solution'][who[0]]}").click()
+    page.locator('#clue-2').click()
+    wait_state(page, '(s) => s.clueMarks.includes(2)')
+    page.locator('#clue-2').click()
+    wait_state(page, '(s) => !s.clueMarks.includes(2)')
+    begin(page)
+    check(page.locator('#tb-told').inner_text() == 'Move 2 of 3. Clue 3 ticked off.', 'look back: a tick says which clue')
+    page.keyboard.press('ArrowRight')
+    check(page.locator('#tb-told').inner_text() == 'Move 3 of 3. Clue 3 no longer ticked off.', 'look back: and so does taking it back')
+    page.keyboard.press('Home')
+    check(page.locator('#tb-told').inner_text() == 'Move 0 of 3. The start.', 'look back: the start has its name')
+    page.keyboard.press('Escape')
+    page.locator('#tb-hint').click()
+    page.wait_for_timeout(300)
+    begin(page)
+    check(len(late) == 1, 'look back: the hint is still on its way')
+    late[0].continue_()
+    page.wait_for_timeout(700)
+    check(not page.locator('#dialog').evaluate('(d) => d.open') and page.locator('#tb-past').is_visible(), 'look back: a late hint stays away')
+    page.keyboard.press('Escape')
+    page.locator('#tb-hint').click()
+    page.wait_for_selector('#dialog[open]')
+    check(True, 'look back: and opens when asked again')
+    page.locator('#dialog [data-action="close-dialog"]').first.click()
+    page.wait_for_timeout(700)
+    # The same scene in a second tab: its move locks this one.
+    other = context.new_page()
+    other.set_default_timeout(8000)
+    other.goto(f'{URL}/#/play/{SCENE}')
+    other.wait_for_selector('.tb-cell')
+    begin(page)
+    other.locator(f'#who-{who[1]}').click()
+    other.locator(f"#cell-{puzzle['solution'][who[1]]}").click()
+    page.wait_for_selector('#tb-past', state='detached')
+    check(page.locator('.tb-dock').is_visible() and page.locator('.tb-disc').first.is_visible(), 'look back: a move in another tab brings this one back to now')
+    page.locator('#tb-menu').click()
+    check(page.locator('#tb-look-back').is_disabled(), 'look back: closed while the save is locked')
+    context.close()
+    # More moves than are kept: the first one left is not the start.
+    context, page = new_page(browser, 1280, 800)
+    open_scene(page)
+    for _ in range(81):
+        page.locator('#clue-2').click()
+    page.locator('#tb-undo').click()
+    page.locator('#tb-menu').click()
+    page.locator('#tb-look-back').click()
+    page.keyboard.press('Home')
+    check(page.locator('#tb-told').inner_text() == 'Move 0 of 80. As far back as is kept.', 'look back: a full line does not claim the start')
+    context.close()
+
+
 def held_keys(browser):
     context, page = new_page(browser, 1280, 800)
     puzzle = open_scene(page)
@@ -611,6 +744,8 @@ with sync_playwright() as playwright:
         offline(browser)
         printing(browser)
         clue_squares(browser)
+        look_back(browser)
+        look_back_ends(browser)
         held_keys(browser)
         clue_sheet(browser)
         small_windows(browser)

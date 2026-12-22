@@ -81,7 +81,9 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     held = null,
     pick = -1, // the clue whose squares are marked
     notes = false,
-    open = '',
+    past = 0, // the move in view while looking back
+    since, // and the state that was now when it began
+    open = '', // '', 'menu', 'clues' or 'back'
     cursor = 0,
     drag = null,
     skipClick = 0,
@@ -298,15 +300,78 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     const fits = p.clues.filter((c) => clueState(p, s, c) === 'yes').length;
     return `<div class="tb-dock" role="group" aria-label="Puzzle tools">${key('Undo', 'undo', `id="tb-undo" data-action="undo" ${run.undo.length ? '' : 'disabled'}`)}${key('Notes', 'pencil', 'id="tb-notes" data-tb="notes" aria-pressed="false"')}${key(`Clues ${fits}/${p.clues.length}`, 'dossier', 'id="tb-clues" data-tb="clues" aria-expanded="false" aria-controls="tb-evidence"', 'tb-main')}${key('Check', 'check', 'id="tb-check" data-action="check"')}${key('Hint', 'lightup', 'id="tb-hint" data-action="hint"')}</div>`;
   }
-  function more() {
-    return `<div class="tb-more" id="tb-more" hidden>${act('How to play', 'lesson', 'book', 'id="play-help" data-type="scene"')}${act('My notes', 'quick-panel', 'pencil', 'data-value="notes"')}${act('Redo', 'redo', 'redo', run.redo.length ? '' : 'disabled')}${ui.paused ? '' : act('Pause', 'pause', 'pause', 'id="play-pause"')}<button data-tb="look" data-look="day" id="tb-look-day">${icon(look.day ? 'moon' : 'sun')}${look.day ? 'Lamplight' : 'Daylight'}</button>${toggle('squares', 'Light the open squares', look.squares)}${toggle('plain', still() ? 'Plain light (reduced motion)' : 'Plain light', plainNow(), still() ? 'disabled' : '')}${act('Settings', 'navigate', 'settings', 'data-page="settings"')}<div class="play-secondary">${ui.more}</div></div>`;
+  /* Looking back: the kept states in order, of which `run.undo.length` is now. */
+  const frames = () => [...run.undo, run.state, ...[...run.redo].reverse()],
+    seen = () => (open === 'back' && frames()[past]) || run.state;
+  function told(p) {
+    const all = frames(),
+      s = all[past],
+      was = all[past - 1];
+    // Eighty moves are kept, so a full line may have lost its first ones.
+    if (!was) return all.length < 81 ? 'The start.' : 'As far back as is kept.';
+    const who = p.people.find((w) => s.placements[w.id] !== was.placements[w.id]);
+    if (!who) {
+      const tick = p.clues.findIndex(
+        (_, i) => s.clueMarks.includes(i) !== was.clueMarks.includes(i),
+      );
+      if (tick >= 0)
+        return `Clue ${tick + 1} ${s.clueMarks.includes(tick) ? '' : 'no longer '}ticked off.`;
+      return s.accused === was.accused ? 'A note.' : 'An answer.';
+    }
+    const cell = s.placements[who.id];
+    return `${first(p, who)} ${cell === undefined ? 'back in the tray' : 'to ' + at(p, cell)}.`;
   }
+  function back(p) {
+    const last = frames().length - 1,
+      words = `Move ${past} of ${last}. ${told(p)}`;
+    return `<section class="tb-back-row" aria-label="Look back"><p id="tb-told">${esc(words)}</p><input type="range" id="tb-past" min="0" max="${last}" value="${past}" aria-label="Move" aria-valuetext="${esc(words)}"><div class="tb-quiet"><button data-tb="now" id="tb-now">Back to now</button><button data-tb="from" id="tb-from" ${past === run.undo.length ? 'disabled' : ''}>Play on from here</button></div></section>`;
+  }
+  // Show another move without a redraw, which would take the slider out of the hand.
+  function glance(k) {
+    const p = run.puzzle,
+      was = seen().placements;
+    past = k;
+    const s = seen();
+    shown = { ...was };
+    $('.tb-cells').innerHTML = cells(p, s, clashes(p, s));
+    all('.tb-clue').forEach((el, i) => (el.outerHTML = clueRow(p, s, p.clues[i], i)));
+    shown = { ...s.placements };
+    const box = $('.tb-cells').getBoundingClientRect().width / p.size;
+    if (!still())
+      for (const w of p.people) {
+        const a = was[w.id],
+          b = s.placements[w.id];
+        if (a === undefined || b === undefined || a === b) continue;
+        const el = $(`#cell-${b} .tb-disc`),
+          x = ((a % p.size) - (b % p.size)) * box,
+          y = (Math.floor(a / p.size) - Math.floor(b / p.size)) * box;
+        el.parentNode.style.zIndex = 3;
+        el.classList.remove('tb-new');
+        el.animate([{ translate: `${x}px ${y}px` }, { translate: '0 0' }], {
+          duration: 320,
+          easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        });
+      }
+    const slider = id('tb-past'),
+      words = `Move ${past} of ${slider.max}. ${told(p)}`;
+    id('tb-told').textContent = words;
+    slider.setAttribute('aria-valuetext', words);
+    id('tb-from').disabled = past === run.undo.length;
+    sync();
+  }
+  function more() {
+    return `<div class="tb-more" id="tb-more" hidden>${act('How to play', 'lesson', 'book', 'id="play-help" data-type="scene"')}${act('My notes', 'quick-panel', 'pencil', 'data-value="notes"')}${act('Redo', 'redo', 'redo', run.redo.length ? '' : 'disabled')}<button data-tb="back" id="tb-look-back" ${run.undo.length + run.redo.length && !ui.paused && !ui.locked ? '' : 'disabled'}>${icon('undo')}Look back through moves</button>${ui.paused ? '' : act('Pause', 'pause', 'pause', 'id="play-pause"')}<button data-tb="look" data-look="day" id="tb-look-day">${icon(look.day ? 'moon' : 'sun')}${look.day ? 'Lamplight' : 'Daylight'}</button>${toggle('squares', 'Light the open squares', look.squares)}${toggle('plain', still() ? 'Plain light (reduced motion)' : 'Plain light', plainNow(), still() ? 'disabled' : '')}${act('Settings', 'navigate', 'settings', 'data-page="settings"')}<div class="play-secondary">${ui.more}</div></div>`;
+  }
+  const cells = (p, s, bad) =>
+    C.range(p.size ** 2)
+      .map((i) => square(p, s, i, bad))
+      .join('');
   function view(next) {
     ui = next;
     // Paper keeps the ordinary page. So does a restored record that says solved with nobody placed.
     if (printing || (ui.run.completedAt && !C.murderer(ui.run.puzzle, ui.run.state))) return '';
-    const p = ui.run.puzzle,
-      s = ui.run.state;
+    const p = ui.run.puzzle;
+    let s = ui.run.state;
     // Another puzzle, the same one come back to, or one restarted.
     if (run !== ui.run || again) {
       drag?.ghost?.remove();
@@ -321,21 +386,22 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       solvedShown = !!run.completedAt;
       cursor = C.range(p.size ** 2).find((i) => !thing(p, i)) ?? 0;
     }
-    const done = !!run.completedAt,
-      asking = !done && C.sceneComplete(p, s);
-    if (done || asking || ui.paused) ((held = null), (pick = -1));
-    const bad = clashes(p, s, ui.checking),
+    // A move made or a save locked elsewhere, such as in another tab, ends looking back.
+    if (open === 'back' && (ui.locked || s !== since)) open = '';
+    const then = open === 'back';
+    if (then) {
+      past = Math.min(past, frames().length - 1);
+      s = seen();
+    }
+    const done = !then && !!run.completedAt,
+      asking = !then && !done && C.sceneComplete(p, s);
+    if (then || done || asking || ui.paused) ((held = null), (pick = -1));
+    const bad = clashes(p, s, ui.checking && !then),
       axis = (cls, name) =>
         `<div class="tb-axis ${cls}" aria-hidden="true">${C.range(p.size)
           .map((k) => `<span>${name(k)}</span>`)
           .join('')}</div>`,
-      sheet = `<section class="tb-sheet" aria-label="Floor plan"><span id="tb-fits" hidden>Fits the chosen clue.</span>${axis('', letter)}${axis('tb-rows', (k) => k + 1)}<div class="tb-board">${plan(p)}<div class="tb-cells" role="group" aria-label="${p.size} by ${p.size} floor plan">${C.range(
-        p.size ** 2,
-      )
-        .map((i) => square(p, s, i, bad))
-        .join(
-          '',
-        )}</div></div>${done ? `<div class="tb-stamp ${solvedShown ? '' : 'tb-new'}" aria-hidden="true">${ui.conclusion[0] === 'Case closed.' ? 'Case closed' : 'Solved'}</div>` : ''}</section>`,
+      sheet = `<section class="tb-sheet" aria-label="Floor plan"><span id="tb-fits" hidden>Fits the chosen clue.</span>${axis('', letter)}${axis('tb-rows', (k) => k + 1)}<div class="tb-board">${plan(p)}<div class="tb-cells" role="group" aria-label="${p.size} by ${p.size} floor plan">${cells(p, s, bad)}</div></div>${done ? `<div class="tb-stamp ${solvedShown ? '' : 'tb-new'}" aria-hidden="true">${ui.conclusion[0] === 'Case closed.' ? 'Case closed' : 'Solved'}</div>` : ''}</section>`,
       up = open === 'clues' ? 'tb-up' : '',
       evidence = `<div class="tb-scrim ${up}" data-tb="close"></div><aside class="tb-evidence ${up}" id="tb-evidence" data-scroll-key="tb-evidence" aria-label="Clues"><div class="tb-top"><h2>What they remember</h2><button class="tb-round" id="tb-close" data-tb="close" aria-label="Close clues">${icon('close')}</button></div><p class="tb-story">${esc(p.story)}</p>${p.clues.map((cl, i) => clueRow(p, s, cl, i)).join('')}<p class="tb-fine">Every clue is true. Tap one to see its squares, or its number to tick it off.</p>${ui.context}</aside>`,
       cover = `<div class="paused-cover">${icon('pause')}<h2>Take your time.</h2><p>Your place is kept. There is no rush.</p><button class="btn" data-action="pause">${icon('play')}Return to the puzzle</button></div>`;
@@ -344,11 +410,13 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       ui.paused
         ? cover
         : sheet +
-          (done
-            ? solved(p, s)
-            : asking
-              ? asks(p)
-              : `<div class="tb-slip" id="tb-slip">${slip(p, s)}</div>${tray(p, s)}${dock(p, s)}`) +
+          (then
+            ? back(p)
+            : done
+              ? solved(p, s)
+              : asking
+                ? asks(p)
+                : `<div class="tb-slip" id="tb-slip">${slip(p, s)}</div>${tray(p, s)}${dock(p, s)}`) +
           evidence
     }</div>${more()}</div>`;
   }
@@ -358,7 +426,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     const root = $('.tb');
     if (!root) return;
     const p = run.puzzle,
-      s = run.state,
+      s = seen(),
       done = !!run.completedAt,
       asking = root.classList.contains('tb-asking'),
       dark = doc.documentElement.classList;
@@ -367,6 +435,8 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     all('.tb-head, .tb-sheet, .tb-slip, .tb-tray, .tb-dock').forEach(
       (el) => (el.inert = open === 'clues'),
     );
+    // Marks made now would not belong to the move in view.
+    all('.tb-evidence').forEach((el) => (el.inert = open === 'back'));
     dark.toggle('tb-plain', plainNow());
     dark.toggle('tb-daylight', look.day);
     all('.tb-seat[data-hold]').forEach((el) =>
@@ -423,7 +493,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     if (!$('.tb')) return;
     room();
     sync();
-    shown = { ...run.state.placements };
+    shown = { ...seen().placements };
     if (run.completedAt && !solvedShown) id('tb-next')?.focus({ preventScroll: true });
     solvedShown = !!run.completedAt;
     // Pause lives in the menu, which is closed by the time play resumes.
@@ -476,7 +546,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
 
   /* Input: tap then tap, drag, or keys. */
   const here = () => $('.tb') && !$('#dialog').open && !ui.paused,
-    playing = () => here() && !$('.tb-asking');
+    playing = () => here() && open !== 'back' && !$('.tb-asking');
   // A short answer goes on the slip, where nothing covers the plan or the tools.
   function tell(text) {
     ui.reply = `<div class="feedback">${esc(text)}</div>`;
@@ -525,11 +595,33 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     sync();
     focus?.focus({ preventScroll: true });
   }
-  const close = () => show('', id(open === 'menu' ? 'tb-menu' : 'tb-clues'));
+  const close = () => {
+    const was = open;
+    open = '';
+    if (was === 'back') ui.render();
+    show('', id(was === 'clues' ? 'tb-clues' : 'tb-menu'));
+  };
   const DO = {
     menu: () => (open ? close() : show('menu', $('#tb-more button'))),
     clues: () => show('clues', id('tb-close')),
     close,
+    now: close,
+    back: () => {
+      past = run.undo.length;
+      since = run.state;
+      open = 'back';
+      ui.reply = '';
+      ui.render();
+      id('tb-past').focus({ preventScroll: true });
+    },
+    from: () => {
+      const steps = past - run.undo.length;
+      open = '';
+      ui.undo(steps > 0, Math.abs(steps));
+      // Undo declines while the app is updating or restoring.
+      if (id('tb-past')) ui.render();
+      id('tb-menu').focus({ preventScroll: true });
+    },
     pick: (el) => {
       const i = Number(el.dataset.pick);
       pick = pick === i ? -1 : i;
@@ -616,8 +708,8 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       const undoing = (e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key);
       if (e.repeat && (undoing || (e.key === 'Enter' && e.target.closest('.tb button'))))
         return take();
-      // Nothing under the clue sheet answers to a key while it is up.
-      if (open === 'clues') return e.stopPropagation();
+      // The board does not answer to a key under the clue sheet or while looking back.
+      if (open === 'clues' || open === 'back') return e.stopPropagation();
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const p = run.puzzle,
         n = p.size,
@@ -646,6 +738,9 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     },
     true,
   );
+  doc.addEventListener('input', (e) => {
+    if (e.target.id === 'tb-past') glance(Number(e.target.value));
+  });
   // Drag is an addition to tap then tap, never the only way.
   doc.addEventListener(
     'pointerdown',
