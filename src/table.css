@@ -1047,8 +1047,9 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
     margin: 0 0 10px;
     font-size: 15px;
   }
-  .tb-slip:not(:has(.feedback)) {
-    display: none;
+  .tb-slip:not(:has(.feedback)),
+  .tb-slip > :not(.feedback) {
+    display: none !important;
   }
   .tb-dock {
     grid-area: 3 / 2;

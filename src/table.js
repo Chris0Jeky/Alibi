@@ -35,22 +35,23 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       if (a === undefined || (cl.other && b === undefined)) return '';
       return (cl.other ? C.scenePair(p, cl, a, b) : C.sceneSingle(p, cl, a)) ? 'yes' : 'no';
     },
-    // Whom a clue still speaks about, and the squares it leaves them on its own.
-    allowed = (p, s, cl) => {
-      const a = s.placements[cl.who],
-        b = s.placements[cl.other],
-        turned = a !== undefined && cl.other && b === undefined,
-        free = C.range(p.size ** 2).filter((i) => !thing(p, i));
+    // Whom a clue speaks about now, and the squares it leaves them: the person in hand if it names
+    // them, or whoever is still to place. The other one stands where they are, or anywhere.
+    allowed = (p, s, cl, hand) => {
+      const later =
+          cl.other && s.placements[cl.who] !== undefined && s.placements[cl.other] === undefined,
+        who = hand && hand === cl.other ? hand : hand !== cl.who && later ? cl.other : cl.who,
+        partner = s.placements[who === cl.who ? cl.other : cl.who],
+        free = C.range(p.size ** 2).filter((i) => !thing(p, i)),
+        fits = (i, j) => (who === cl.who ? C.scenePair(p, cl, i, j) : C.scenePair(p, cl, j, i));
       return {
-        who: turned ? cl.other : cl.who,
+        who,
         cells: free.filter((i) =>
-          !cl.other
-            ? C.sceneSingle(p, cl, i)
-            : turned
-              ? C.scenePair(p, cl, a, i)
-              : b !== undefined
-                ? C.scenePair(p, cl, i, b)
-                : free.some((j) => !crosses(p, i, j) && C.scenePair(p, cl, i, j)),
+          cl.other
+            ? (partner === undefined ? free : [partner]).some(
+                (j) => !crosses(p, i, j) && fits(i, j),
+              )
+            : C.sceneSingle(p, cl, i),
         ),
       };
     },
@@ -251,7 +252,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
   }
   // The slip under the plan: a reply, or the clues for whoever is in hand.
   function slip(p, s) {
-    if (ui.reply) return ui.reply;
+    if (ui.reply && !p.clues[pick]) return ui.reply;
     const mine = p.clues[pick]
       ? [p.clues[pick]]
       : held
@@ -273,17 +274,16 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
         i = p.clues.indexOf(c);
       return `<button class="${state && 'tb-' + state}" id="tb-said-${i}" data-tb="pick" data-pick="${i}" aria-pressed="${i === pick}"><i>${state ? icon(MARK[state][0]) : '·'}</i><span>${state ? `<span class="sr-only">${MARK[state][1]}: </span>` : ''}${esc(C.clueText(p, c))}</span></button>`;
     });
-    if (p.clues[pick]) lines.push(`<small>${said(p, s)}</small>`);
-    return lines.join('');
+    if (p.clues[pick]) lines.push(`<small>${esc(said(p, s))}</small>`);
+    return ui.reply + lines.join('');
   }
   function said(p, s) {
-    const { who, cells } = allowed(p, s, p.clues[pick]);
-    return `The ${cells.length} striped squares fit this clue for ${esc(
-      first(
+    const { who, cells } = allowed(p, s, p.clues[pick], held),
+      name = first(
         p,
         p.people.find((w) => w.id === who),
-      ),
-    )}.`;
+      );
+    return `The ${cells.length} striped squares fit this clue for ${name}.`;
   }
   function tray(p, s) {
     return `<div class="tb-tray" role="group" aria-label="People">${p.people
@@ -328,7 +328,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
         `<div class="tb-axis ${cls}" aria-hidden="true">${C.range(p.size)
           .map((k) => `<span>${name(k)}</span>`)
           .join('')}</div>`,
-      sheet = `<section class="tb-sheet" aria-label="Floor plan">${axis('', letter)}${axis('tb-rows', (k) => k + 1)}<div class="tb-board">${plan(p)}<div class="tb-cells" role="group" aria-label="${p.size} by ${p.size} floor plan">${C.range(
+      sheet = `<section class="tb-sheet" aria-label="Floor plan"><span id="tb-fits" hidden>Fits the chosen clue.</span>${axis('', letter)}${axis('tb-rows', (k) => k + 1)}<div class="tb-board">${plan(p)}<div class="tb-cells" role="group" aria-label="${p.size} by ${p.size} floor plan">${C.range(
         p.size ** 2,
       )
         .map((i) => square(p, s, i, bad))
@@ -347,7 +347,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
             ? solved(p, s)
             : asking
               ? asks(p)
-              : `<div class="tb-slip" id="tb-slip"></div>${tray(p, s)}${dock(p, s)}`) +
+              : `<div class="tb-slip" id="tb-slip">${slip(p, s)}</div>${tray(p, s)}${dock(p, s)}`) +
           evidence
     }</div>${more()}</div>`;
   }
@@ -374,7 +374,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     const tones = all('.tb-tone'),
       paint = held && look.squares,
       cl = p.clues[pick],
-      may = cl && allowed(p, s, cl).cells;
+      may = cl && allowed(p, s, cl, held).cells;
     id('tb-may')?.setAttribute(
       'd',
       (may || [])
@@ -394,6 +394,9 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
               : ''),
       );
       el.classList.toggle('tb-open', !!free);
+      may?.includes(i)
+        ? el.setAttribute('aria-describedby', 'tb-fits')
+        : el.removeAttribute('aria-describedby');
     });
     all('.tb-clue').forEach((el) =>
       el.classList.toggle('tb-mine', !!held && el.dataset.who.split(' ').includes(held)),

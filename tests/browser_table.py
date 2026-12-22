@@ -337,18 +337,23 @@ def clue_squares(browser):
                 page.wait_for_selector('.tb-evidence.tb-up')
             page.locator(f'#tb-clue-{i}').click()
 
-        def expected(i, placements):
+        def expected(i, placements, hand=None):
             # Written out again from the clue kinds, so it does not lean on the code under test.
             clue, n = puzzle['clues'][i], puzzle['size']
+            apart = lambda c, d: d // n != c // n and d % n != c % n
             free = [c for c in range(n * n) if c not in {o['cell'] for o in puzzle['objects']}]
             if clue['kind'] == 'edge':
                 return {c for c in free if c // n in (0, n - 1) or c % n in (0, n - 1)}
             assert clue['kind'] == 'above', clue
             if clue['other'] in placements:
-                return {c for c in free if c // n < placements[clue['other']] // n}
+                other = placements[clue['other']]
+                return {c for c in free if c // n < other // n and apart(c, other)}
             if clue['who'] in placements:
-                return {c for c in free if c // n > placements[clue['who']] // n}
-            return {c for c in free if any(d // n > c // n and d % n != c % n for d in free)}
+                other = placements[clue['who']]
+                return {c for c in free if c // n > other // n and apart(c, other)}
+            if hand == clue['other']:
+                return {c for c in free if any(d // n < c // n and apart(c, d) for d in free)}
+            return {c for c in free if any(d // n > c // n and apart(c, d) for d in free)}
 
         edge = next(i for i, c in enumerate(puzzle['clues']) if c['kind'] == 'edge')
         above = next(i for i, c in enumerate(puzzle['clues']) if c['kind'] == 'above')
@@ -364,6 +369,14 @@ def clue_squares(browser):
         choose(above)
         check(striped() == expected(above, {}), f'{size}: a clue about two people counts both')
         page.screenshot(path=str(OUT / f'clue-{width}.png'))
+        fits = page.evaluate("[...document.querySelectorAll('.tb-cell')].flatMap((e, i) => e.getAttribute('aria-describedby') === 'tb-fits' ? [i] : [])")
+        check(set(fits) == striped(), f'{size}: each striped square says so to a screen reader')
+        page.locator(f"#who-{clue['other']}").click()
+        check(striped() == expected(above, {}, clue['other']), f'{size}: the stripes follow whoever is in hand')
+        page.keyboard.press('n')
+        if phone:
+            check(page.locator('.tb-slip .feedback').count() == 1 and page.locator(f'#tb-said-{above}').is_visible(), f'{size}: a reply does not hide the chosen clue')
+        page.keyboard.press('n')
         page.locator(f"#who-{clue['who']}").click()
         check(striped() and lit(page) == open_squares(puzzle, {}, clue['who']), f'{size}: picking up someone it names keeps the stripes')
         page.locator(f"#cell-{solution[clue['who']]}").click()
@@ -371,6 +384,10 @@ def clue_squares(browser):
         check(not striped(), f'{size}: placing them puts the clue away')
         choose(above)
         check(striped() == expected(above, {clue['who']: solution[clue['who']]}), f'{size}: then it speaks about the other one')
+        kept = page.evaluate('document.activeElement.id')
+        page.keyboard.press('Control+z')
+        wait_state(page, '(s, w) => s.placements[w] === undefined', clue['who'])
+        check(page.evaluate('document.activeElement.id') == kept and striped() == expected(above, {}), f'{size}: an Undo keeps the clue and the focus')
         stranger = next(p['id'] for p in puzzle['people'] if p['id'] not in (clue['who'], clue['other']))
         page.locator(f'#who-{stranger}').click()
         check(not striped(), f'{size}: picking up anyone else puts the clue away')
