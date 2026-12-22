@@ -35,6 +35,26 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       if (a === undefined || (cl.other && b === undefined)) return '';
       return (cl.other ? C.scenePair(p, cl, a, b) : C.sceneSingle(p, cl, a)) ? 'yes' : 'no';
     },
+    // Whom a clue speaks about now, and the squares it leaves them: the person in hand if it names
+    // them, or whoever is still to place. The other one stands where they are, or anywhere.
+    allowed = (p, s, cl, hand) => {
+      const later =
+          cl.other && s.placements[cl.who] !== undefined && s.placements[cl.other] === undefined,
+        who = hand && hand === cl.other ? hand : hand !== cl.who && later ? cl.other : cl.who,
+        partner = s.placements[who === cl.who ? cl.other : cl.who],
+        free = C.range(p.size ** 2).filter((i) => !thing(p, i)),
+        fits = (i, j) => (who === cl.who ? C.scenePair(p, cl, i, j) : C.scenePair(p, cl, j, i));
+      return {
+        who,
+        cells: free.filter((i) =>
+          cl.other
+            ? (partner === undefined ? free : [partner]).some(
+                (j) => !crosses(p, i, j) && fits(i, j),
+              )
+            : C.sceneSingle(p, cl, i),
+        ),
+      };
+    },
     clashes = (p, s, checked) => {
       const cells = Object.values(s.placements),
         bad = new Set(cells.filter((a) => cells.some((b) => a !== b && crosses(p, a, b))));
@@ -59,6 +79,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     run = null,
     shown = {},
     held = null,
+    pick = -1, // the clue whose squares are marked
     notes = false,
     open = '',
     cursor = 0,
@@ -171,7 +192,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
           `<g class="tb-thing" transform="translate(${(o.cell % n) * 100 + 50} ${Math.floor(o.cell / n) * 100 + 54})">${THINGS[o.kind] || THINGS.table}</g>`,
       );
     planKey = key;
-    planSvg = `<svg class="tb-plan" viewBox="-6 -6 ${N + 12} ${N + 12}" aria-hidden="true"><g class="tb-wash">${each((i) => rect(i, 100.5, 'tb-room-' + p.rooms[i]))}</g><g>${each((i) => rect(i, 100, 'tb-tone'))}</g><path class="tb-hair" d="${hair.join('')}"/><path class="tb-door" d="${doors}"/>${things.join('')}<path class="tb-wall tb-outer" d="M0 0H${N}V${N}H0Z"/><path class="tb-wall" d="${walls}"/><g class="tb-names">${[...new Set(p.rooms)].map((r) => roomName(p, r)).join('')}</g></svg>`;
+    planSvg = `<svg class="tb-plan" viewBox="-6 -6 ${N + 12} ${N + 12}" aria-hidden="true"><pattern id="tb-lines" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V12"/></pattern><g class="tb-wash">${each((i) => rect(i, 100.5, 'tb-room-' + p.rooms[i]))}</g><g>${each((i) => rect(i, 100, 'tb-tone'))}</g><path id="tb-may" fill="url(#tb-lines)"/><path class="tb-hair" d="${hair.join('')}"/><path class="tb-door" d="${doors}"/>${things.join('')}<path class="tb-wall tb-outer" d="M0 0H${N}V${N}H0Z"/><path class="tb-wall" d="${walls}"/><g class="tb-names">${[...new Set(p.rooms)].map((r) => roomName(p, r)).join('')}</g></svg>`;
     return planSvg;
   }
   const disc = (p, w, cls = '') =>
@@ -227,14 +248,16 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
   function clueRow(p, s, cl, i) {
     const state = clueState(p, s, cl),
       kept = s.clueMarks.includes(i);
-    return `<button class="tb-clue ${state && 'tb-' + state} ${kept ? 'tb-kept' : ''}" id="clue-${i}" data-action="clue" data-index="${i}" data-who="${esc(cl.who)} ${esc(cl.other || '')}" aria-pressed="${kept}"><i>${kept ? icon('check') : i + 1}</i><span>${esc(C.clueText(p, cl))}</span><em>${state ? icon(MARK[state][0]) + MARK[state][1] : ''}</em></button>`;
+    return `<div class="tb-clue ${state && 'tb-' + state} ${kept ? 'tb-kept' : ''}" data-who="${esc(cl.who)} ${esc(cl.other || '')}"><button class="tb-tick" id="clue-${i}" data-action="clue" data-index="${i}" aria-label="Tick off clue ${i + 1}" aria-pressed="${kept}">${kept ? icon('check') : i + 1}</button><button id="tb-clue-${i}" data-tb="pick" data-pick="${i}" aria-pressed="false"><span>${esc(C.clueText(p, cl))}</span><em>${state ? icon(MARK[state][0]) + MARK[state][1] : ''}</em></button></div>`;
   }
   // The slip under the plan: a reply, or the clues for whoever is in hand.
   function slip(p, s) {
-    if (ui.reply) return ui.reply;
-    const mine = held
-      ? p.clues.filter((c) => c.who === held || c.other === held)
-      : p.clues.filter((c) => clueState(p, s, c) !== 'yes').slice(0, 2);
+    if (ui.reply && !p.clues[pick]) return ui.reply;
+    const mine = p.clues[pick]
+      ? [p.clues[pick]]
+      : held
+        ? p.clues.filter((c) => c.who === held || c.other === held)
+        : p.clues.filter((c) => clueState(p, s, c) !== 'yes').slice(0, 2);
     if (!mine.length)
       return `<p>${
         held
@@ -246,12 +269,22 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
             )}. Use what the others leave.`
           : 'Every clue fits. Place whoever is left.'
       }</p>`;
-    return mine
-      .map((c) => {
-        const state = clueState(p, s, c);
-        return `<p class="${state && 'tb-' + state}"><i>${state ? icon(MARK[state][0]) : '·'}</i><span>${state ? `<span class="sr-only">${MARK[state][1]}: </span>` : ''}${esc(C.clueText(p, c))}</span></p>`;
-      })
-      .join('');
+    const lines = mine.map((c) => {
+      const state = clueState(p, s, c),
+        i = p.clues.indexOf(c);
+      return `<button class="${state && 'tb-' + state}" id="tb-said-${i}" data-tb="pick" data-pick="${i}" aria-pressed="${i === pick}"><i>${state ? icon(MARK[state][0]) : '·'}</i><span>${state ? `<span class="sr-only">${MARK[state][1]}: </span>` : ''}${esc(C.clueText(p, c))}</span></button>`;
+    });
+    // The chosen clue comes first: on a short screen the slip shows two lines or so.
+    if (p.clues[pick]) lines.push(`<small>${esc(said(p, s))}</small>`, ui.reply);
+    return lines.join('');
+  }
+  function said(p, s) {
+    const { who, cells } = allowed(p, s, p.clues[pick], held),
+      name = first(
+        p,
+        p.people.find((w) => w.id === who),
+      );
+    return `The ${cells.length} striped squares fit this clue for ${name}.`;
   }
   function tray(p, s) {
     return `<div class="tb-tray" role="group" aria-label="People">${p.people
@@ -282,6 +315,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       run = ui.run;
       shown = { ...s.placements };
       held = null;
+      pick = -1;
       notes = false;
       open = '';
       solvedShown = !!run.completedAt;
@@ -289,13 +323,13 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     }
     const done = !!run.completedAt,
       asking = !done && C.sceneComplete(p, s);
-    if (done || asking || ui.paused) held = null;
+    if (done || asking || ui.paused) ((held = null), (pick = -1));
     const bad = clashes(p, s, ui.checking),
       axis = (cls, name) =>
         `<div class="tb-axis ${cls}" aria-hidden="true">${C.range(p.size)
           .map((k) => `<span>${name(k)}</span>`)
           .join('')}</div>`,
-      sheet = `<section class="tb-sheet" aria-label="Floor plan">${axis('', letter)}${axis('tb-rows', (k) => k + 1)}<div class="tb-board">${plan(p)}<div class="tb-cells" role="group" aria-label="${p.size} by ${p.size} floor plan">${C.range(
+      sheet = `<section class="tb-sheet" aria-label="Floor plan"><span id="tb-fits" hidden>Fits the chosen clue.</span>${axis('', letter)}${axis('tb-rows', (k) => k + 1)}<div class="tb-board">${plan(p)}<div class="tb-cells" role="group" aria-label="${p.size} by ${p.size} floor plan">${C.range(
         p.size ** 2,
       )
         .map((i) => square(p, s, i, bad))
@@ -303,7 +337,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
           '',
         )}</div></div>${done ? `<div class="tb-stamp ${solvedShown ? '' : 'tb-new'}" aria-hidden="true">${ui.conclusion[0] === 'Case closed.' ? 'Case closed' : 'Solved'}</div>` : ''}</section>`,
       up = open === 'clues' ? 'tb-up' : '',
-      evidence = `<div class="tb-scrim ${up}" data-tb="close"></div><aside class="tb-evidence ${up}" id="tb-evidence" data-scroll-key="tb-evidence" aria-label="Clues"><div class="tb-top"><h2>What they remember</h2><button class="tb-round" id="tb-close" data-tb="close" aria-label="Close clues">${icon('close')}</button></div><p class="tb-story">${esc(p.story)}</p>${p.clues.map((cl, i) => clueRow(p, s, cl, i)).join('')}<p class="tb-fine">Every clue is true. Tap one to tick it off for yourself.</p>${ui.context}</aside>`,
+      evidence = `<div class="tb-scrim ${up}" data-tb="close"></div><aside class="tb-evidence ${up}" id="tb-evidence" data-scroll-key="tb-evidence" aria-label="Clues"><div class="tb-top"><h2>What they remember</h2><button class="tb-round" id="tb-close" data-tb="close" aria-label="Close clues">${icon('close')}</button></div><p class="tb-story">${esc(p.story)}</p>${p.clues.map((cl, i) => clueRow(p, s, cl, i)).join('')}<p class="tb-fine">Every clue is true. Tap one to see its squares, or its number to tick it off.</p>${ui.context}</aside>`,
       cover = `<div class="paused-cover">${icon('pause')}<h2>Take your time.</h2><p>Your place is kept. There is no rush.</p><button class="btn" data-action="pause">${icon('play')}Return to the puzzle</button></div>`;
     queueMicrotask(after);
     return `${ui.banner}<div class="tb ${look.day ? 'tb-day' : ''} ${done || asking ? 'tb-asking' : ''}" style="--n:${p.size}"><div class="tb-in"><header class="tb-head"><button class="tb-back" id="play-back" data-action="back-to-collection" aria-label="${esc(ui.back)}">${icon('back')}<span>${esc(ui.back)}</span></button><div class="tb-title"><h1>${esc(p.title)}</h1><div>${ui.difficulty(p.difficulty, p)}${ui.save}</div></div><button class="tb-round" id="tb-menu" data-tb="menu" aria-label="More tools and settings" aria-expanded="false" aria-controls="tb-more">${icon('more')}</button></header>${
@@ -314,7 +348,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
             ? solved(p, s)
             : asking
               ? asks(p)
-              : `<div class="tb-slip" id="tb-slip"></div>${tray(p, s)}${dock(p, s)}`) +
+              : `<div class="tb-slip" id="tb-slip">${slip(p, s)}</div>${tray(p, s)}${dock(p, s)}`) +
           evidence
     }</div>${more()}</div>`;
   }
@@ -339,21 +373,42 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       el.setAttribute('aria-pressed', el.dataset.hold === held),
     );
     const tones = all('.tb-tone'),
-      paint = held && look.squares;
+      paint = held && look.squares,
+      cl = p.clues[pick],
+      may = cl && allowed(p, s, cl, held).cells;
+    id('tb-may')?.setAttribute(
+      'd',
+      (may || [])
+        .map((i) => `M${(i % p.size) * 100} ${Math.floor(i / p.size) * 100}h100v100h-100z`)
+        .join(''),
+    );
     all('.tb-cell').forEach((el, i) => {
       const free = paint && (s.placements[held] === i || !shut(p, s, held, i)),
         lit = asking ? p.rooms[i] === p.rooms[s.placements[p.victim]] : free;
       tones[i].setAttribute(
         'class',
-        'tb-tone' + (lit ? ' tb-lit' : paint || (asking && !done) ? ' tb-dim' : ''),
+        'tb-tone' +
+          (lit
+            ? ' tb-lit'
+            : paint || (asking && !done) || (may && !held && !may.includes(i))
+              ? ' tb-dim'
+              : ''),
       );
       el.classList.toggle('tb-open', !!free);
+      may?.includes(i)
+        ? el.setAttribute('aria-describedby', 'tb-fits')
+        : el.removeAttribute('aria-describedby');
     });
     all('.tb-clue').forEach((el) =>
       el.classList.toggle('tb-mine', !!held && el.dataset.who.split(' ').includes(held)),
     );
-    const paper = id('tb-slip');
+    all('[data-pick]').forEach((el) =>
+      el.setAttribute('aria-pressed', Number(el.dataset.pick) === pick),
+    );
+    const paper = id('tb-slip'),
+      was = paper?.contains(doc.activeElement) && doc.activeElement.id;
     if (paper) paper.innerHTML = slip(p, s);
+    if (was) (id(was) || $('.tb-seat'))?.focus({ preventScroll: true });
     id('tb-notes')?.setAttribute('aria-pressed', notes);
     id('tb-more').hidden = open !== 'menu';
     id('tb-menu').setAttribute('aria-expanded', open === 'menu');
@@ -431,6 +486,9 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
   function hold(who, quiet) {
     held = held === who ? null : who;
     ui.reply = '';
+    // The clue in view stays only for the people it names.
+    const cl = run.puzzle.clues[pick];
+    if (held && cl && cl.who !== held && cl.other !== held) pick = -1;
     if (held && !quiet) {
       const p = run.puzzle,
         free = C.range(p.size ** 2).filter((i) => !shut(p, run.state, held, i)).length;
@@ -439,10 +497,11 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     sync();
   }
   function mark(s, i) {
-    if (!held) return ui.act({ type: 'board-cross', cell: i });
+    // A cross says nobody, so it comes off before anyone can be marked there.
+    if (!held || s.crosses?.includes(i)) return ui.act({ type: 'board-cross', cell: i });
     if (s.notes[held]?.includes(i)) return ui.act({ type: 'exclude', who: held, cell: i });
     // One step from maybe to not, so one Undo takes it back.
-    const step = s.candidates?.[i]?.includes(held) && !s.crosses?.includes(i);
+    const step = s.candidates?.[i]?.includes(held);
     ui.act({ type: step ? 'cycle-mark' : 'candidate', who: held, cell: i });
   }
   function drop(i, marking = notes) {
@@ -458,7 +517,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     live.textContent =
       who === there ? `${who.name} back in the tray.` : `${who.name} at ${at(p, i)}.`;
     // act() drew with the piece still in hand.
-    if (who !== there) held = null;
+    if (who !== there) ((held = null), (pick = -1));
     sync();
   }
   function show(name, focus) {
@@ -471,6 +530,20 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     menu: () => (open ? close() : show('menu', $('#tb-more button'))),
     clues: () => show('clues', id('tb-close')),
     close,
+    pick: (el) => {
+      const i = Number(el.dataset.pick);
+      pick = pick === i ? -1 : i;
+      ui.reply = '';
+      const cl = run.puzzle.clues[pick];
+      if (cl && held !== cl.who && held !== cl.other) held = null;
+      // On a phone the squares are under the sheet, so choosing a clue puts the sheet away.
+      const sheet = open;
+      open = '';
+      sync();
+      if (sheet) (id('tb-said-' + i) || id('tb-clues')).focus({ preventScroll: true });
+      if (cl) $('.tb-sheet').scrollIntoView({ block: 'nearest' });
+      if (cl) live.textContent = said(run.puzzle, run.state);
+    },
     notes: () => {
       notes = !notes;
       tell(
@@ -529,10 +602,14 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
         e.stopPropagation();
       };
       if (!here()) return;
-      if (e.key === 'Escape' && (open || held)) {
+      if (e.key === 'Escape' && (open || held || pick >= 0)) {
         take();
-        if (!e.repeat) open ? close() : hold(held);
-        return;
+        if (e.repeat) return;
+        if (open) return close();
+        // One thing at a time: the clue, then whoever is in hand.
+        if (pick >= 0) pick = -1;
+        else held = null;
+        return sync();
       }
       if (['INPUT', 'TEXTAREA', 'SELECT', 'SUMMARY'].includes(e.target.tagName)) return;
       // A held key would place, lift and undo in turn. Only moving about repeats.
