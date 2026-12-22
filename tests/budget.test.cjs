@@ -378,9 +378,47 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       const standalone = fs.readFileSync(path.join(root, 'alibi-deluxe-play.html'), 'utf8');
       assert.match(standalone, /"table":null/, 'The standalone file keeps the ordinary scene page');
       assert.doesNotMatch(standalone, /tb-seat/);
-      // Measured 45,744 bytes / 16,037 gzip for the plan, its rules, input and styles.
+      // Measured 46,351 bytes / 16,307 gzip for the plan, its rules, input and styles.
       assert.ok(info.tableChunkBytes < 56 * 1024, 'The table chunk stays under 56 KiB');
       assert.ok(info.tableChunkGzipBytes < 16 * 1024, 'The table chunk stays under 16 KiB gzip');
+    },
+  );
+  await t.test(
+    'a sealed case is optional, and its link page previews without naming a puzzle',
+    () => {
+      const matches = assetNames.filter((name) => /^envelope\.[a-f0-9]{12}\.js$/.test(name)),
+        pictures = assetNames.filter((name) => /^sealed-case\.[a-f0-9]{12}\.jpg$/.test(name));
+      assert.equal(matches.length, 1, 'One hashed envelope chunk is emitted');
+      assert.equal(pictures.length, 1, 'One preview picture is emitted');
+      const chunk = fs.readFileSync(path.join(root, 'dist/assets', matches[0])),
+        table = assetNames.find((name) => /^table\.[a-f0-9]{12}\.js$/.test(name)),
+        page = fs.readFileSync(path.join(root, 'dist/case/index.html')),
+        picture = fs.statSync(path.join(root, 'dist/assets', pictures[0])).size;
+      assert.equal(info.sealedCaseBytes, chunk.length + page.length + picture);
+      assert.equal(zlib.gzipSync(chunk).length, info.envelopeChunkGzipBytes);
+      assert.ok(!chunk.includes('ENVELOPE_CSS'), 'The chunk carries its own styles');
+      assert.ok(
+        fs
+          .readFileSync(path.join(root, 'dist/assets', table), 'utf8')
+          .includes(`"./assets/${matches[0]}"`),
+        'Only the table names the chunk',
+      );
+      for (const name of [matches[0], pictures[0], 'case/index.html'])
+        assert.ok(!serviceWorker.includes(name), `${name} is not precached`);
+      // Chat apps read this page; the puzzle is in the fragment, which never leaves the browser.
+      const html = String(page);
+      assert.match(html, /property="og:image" content="https:\/\/[^"]+\/assets\/sealed-case\./);
+      assert.ok(html.includes(pictures[0]), 'The preview names the emitted picture');
+      assert.match(html, /name="robots" content="noindex"/);
+      const script = html.match(/<script>([\s\S]*)<\/script>/)[1],
+        allowed = `'sha256-${require('node:crypto').createHash('sha256').update(script).digest('base64')}'`;
+      assert.ok(
+        fs.readFileSync(path.join(root, 'dist/_headers'), 'utf8').includes(allowed),
+        'The page policy admits its forwarding script',
+      );
+      // Measured 4,748 gzip for the envelope, its motion and styles, and a 35,839 byte picture.
+      assert.ok(info.envelopeChunkGzipBytes < 5 * 1024, 'The envelope stays under 5 KiB gzip');
+      assert.ok(picture < 48 * 1024, 'The preview picture stays under 48 KiB');
     },
   );
   await t.test('platform and identity stay within their gzip budget', () => {

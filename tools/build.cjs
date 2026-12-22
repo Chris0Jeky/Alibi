@@ -60,6 +60,39 @@ function writePathRouteAliases(dist) {
     write(path.join(dist, alias, 'index.html'), document);
   }
 }
+/* A link to a sealed case goes through /case/, so a chat shows an envelope instead of a bare address.
+The page is the About alias plus those preview tags: it forwards the fragment, which names the
+puzzle and is never sent to a server. It is not an app route, so no boot table lists it. An installed
+service worker answers it with a redirect home, which keeps the fragment, so a link opens offline. */
+function writeSealedCasePage(dist, origin) {
+  const picture = fs.readFileSync(path.join(ROOT, 'src/sealed-case.jpg')),
+    file = `assets/sealed-case.${hash(picture)}.jpg`,
+    tags = {
+      'og:type': 'website',
+      'og:site_name': 'Alibi',
+      'og:title': 'A sealed case, for you',
+      'og:description': 'Break the seal, place everyone, and say who did it. Free, no account.',
+      'og:url': `${origin}/case/`,
+      'og:image': `${origin}/${file}`,
+      'og:image:width': '1200',
+      'og:image:height': '630',
+      'og:image:alt': 'An envelope closed with red wax, under a lamp',
+      'twitter:card': 'summary_large_image',
+    },
+    page = pathRouteAliasDocument('a sealed case', 'about').replace(
+      '<title>',
+      () =>
+        `<meta name="robots" content="noindex">${Object.entries(tags)
+          .map(
+            ([key, value]) =>
+              `<meta ${key.startsWith('og:') ? 'property' : 'name'}="${key}" content="${value}">`,
+          )
+          .join('')}<title>`,
+    );
+  write(path.join(dist, file), picture);
+  write(path.join(dist, 'case/index.html'), page);
+  return picture.length + Buffer.byteLength(page);
+}
 function files(dir) {
   return fs
     .readdirSync(dir, { withFileTypes: true })
@@ -340,20 +373,35 @@ function build() {
   // The lamplit table: the play screen for scenes with its own styles, loaded when one opens and
   // not precached. Without it, and in the standalone file, scenes use the ordinary play page.
   const esbuild = require('esbuild'),
-    tableCss = esbuild.transformSync(read(path.join(SRC, 'table.css')), {
-      loader: 'css',
-      minify: true,
-      target: 'es2022',
-    }).code,
-    tableSource = read(path.join(SRC, 'table.js'));
-  if (tableSource.split("'TABLE_CSS'").length !== 2)
-    throw new Error('Expected one table style slot.');
-  const tableChunk = esbuild.transformSync(
-      tableSource.replace("'TABLE_CSS'", () => JSON.stringify(tableCss.trim())),
-      { minify: true, target: 'es2022', charset: 'utf8' },
-    ).code,
-    tableURL = `./assets/table.${hash(tableChunk)}.js`;
-  write(path.join(DIST, tableURL), tableChunk);
+    // A chunk that carries its own styles, and may name another chunk.
+    styledChunk = (name, slots = {}) => {
+      const styles = esbuild.transformSync(read(path.join(SRC, `${name}.css`)), {
+        loader: 'css',
+        minify: true,
+        target: 'es2022',
+      }).code;
+      let text = read(path.join(SRC, `${name}.js`));
+      for (const [slot, value] of Object.entries({
+        [`${name.toUpperCase()}_CSS`]: styles.trim(),
+        ...slots,
+      })) {
+        if (text.split(`'${slot}'`).length !== 2) throw new Error(`Expected one ${slot} slot.`);
+        text = text.replace(`'${slot}'`, () => JSON.stringify(value));
+      }
+      const code = esbuild.transformSync(text, {
+          minify: true,
+          target: 'es2022',
+          charset: 'utf8',
+        }).code,
+        url = `./assets/${name}.${hash(code)}.js`;
+      write(path.join(DIST, url), code);
+      return [code, url];
+    },
+    // A sealed case: the envelope a scene is sent in. The table loads it when one arrives or leaves.
+    [envelopeChunk, envelopeURL] = styledChunk('envelope'),
+    [tableChunk, tableURL] = styledChunk('table', { ENVELOPE_URL: envelopeURL }),
+    // Written here, before the payload identity is taken below.
+    sealedCaseBytes = Buffer.byteLength(envelopeChunk) + writeSealedCasePage(DIST, PRIMARY_ORIGIN);
   const base = [
     read(path.join(SRC, 'updates.js')),
     core,
@@ -413,6 +461,7 @@ function build() {
         privacyChunk +
         coversChunk +
         tableChunk +
+        envelopeChunk +
         boot +
         worker +
         clubEngineBundle +
@@ -546,7 +595,7 @@ async function priorRelease(request){const keys=(await caches.keys()).filter(key
 const ALIAS_ROUTES=${JSON.stringify(Object.keys(PATH_ROUTE_ALIASES))};
 function aliasRoute(pathname){const clean=String(pathname||'').replace(/\\/+$/,'').toLowerCase().replace(/(?:\\/index)?\\.html$/,'');const leaf=clean.charAt(0)==='/'?clean.slice(1):clean;return leaf&&leaf.indexOf('/')<0&&ALIAS_ROUTES.indexOf(leaf)>=0?leaf:null;}
 async function missingNavigation(request,cache){try{return await fetch(request);}catch(error){const hit=await cache.match(new URL('./404.html',self.registration.scope).href);if(!hit)throw error;return new Response(hit.body,{status:404,statusText:'Not Found',headers:hit.headers});}}
-self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==self.location.origin||(u.pathname.endsWith('/sw.js')||u.pathname.startsWith('/api/')))return;event.respondWith((async()=>{const c=await caches.open(CACHE),rel=u.pathname.slice(self.registration.scope.replace(self.location.origin,'').length);if(/^quiet-wing-sources(?:\\.[a-f0-9]{12})?\\.html$/.test(rel))return await c.match(r)||await priorRelease(r)||fetch(r);if(r.mode==='navigate'){const alias=aliasRoute(u.pathname);if(alias){const hit=await c.match(new URL('./'+alias+'.html',self.registration.scope).href);return hit?.redirected?new Response(hit.body,{status:hit.status,statusText:hit.statusText,headers:hit.headers}):hit||fetch(r);}if(rel!=='404'&&/^(?:[^/.]*|index\\.html)$/.test(rel))return await c.match(new URL('./',self.registration.scope).href)||fetch(r);return missingNavigation(r,c);}const hit=await c.match(r);if(hit)return hit;if(u.pathname.includes('/assets/')){const prior=await priorRelease(r);if(prior)return prior;}return fetch(r);})());});
+self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==self.location.origin||(u.pathname.endsWith('/sw.js')||u.pathname.startsWith('/api/')))return;event.respondWith((async()=>{const c=await caches.open(CACHE),rel=u.pathname.slice(self.registration.scope.replace(self.location.origin,'').length);if(/^quiet-wing-sources(?:\\.[a-f0-9]{12})?\\.html$/.test(rel))return await c.match(r)||await priorRelease(r)||fetch(r);if(r.mode==='navigate'){const alias=aliasRoute(u.pathname);if(alias){const hit=await c.match(new URL('./'+alias+'.html',self.registration.scope).href);return hit?.redirected?new Response(hit.body,{status:hit.status,statusText:hit.statusText,headers:hit.headers}):hit||fetch(r);}if(rel==='case/')return Response.redirect(self.registration.scope);if(rel!=='404'&&/^(?:[^/.]*|index\\.html)$/.test(rel))return await c.match('./')||fetch(r);return missingNavigation(r,c);}const hit=await c.match(r);if(hit)return hit;if(u.pathname.includes('/assets/')){const prior=await priorRelease(r);if(prior)return prior;}return fetch(r);})());});
 `;
   write(
     path.join(DIST, 'sw.js'),
@@ -636,7 +685,8 @@ self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(
       house.bytes -
       workshopShelf.bytes -
       Buffer.byteLength(coversChunk) -
-      Buffer.byteLength(tableChunk),
+      Buffer.byteLength(tableChunk) -
+      sealedCaseBytes,
     houseBytes: house.bytes,
     houseScriptGzipBytes: house.scriptGzipBytes,
     houseCssGzipBytes: house.cssGzipBytes,
@@ -655,6 +705,8 @@ self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(
     coversChunkGzipBytes: zlib.gzipSync(coversChunk).length,
     tableChunkBytes: Buffer.byteLength(tableChunk),
     tableChunkGzipBytes: zlib.gzipSync(tableChunk).length,
+    envelopeChunkGzipBytes: zlib.gzipSync(envelopeChunk).length,
+    sealedCaseBytes,
     officialContentBytes:
       Buffer.byteLength(contentSource) + Buffer.byteLength(deferredSource) + curation.bytes,
     curationMediaBytes: curation.bytes,

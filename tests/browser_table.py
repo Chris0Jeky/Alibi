@@ -745,39 +745,182 @@ def first_visit(browser):
     page.wait_for_function('() => navigator.serviceWorker.controller && AlibiDiagnostics.getStatus().offlineReady')
     page.wait_for_timeout(500)
     check(page.evaluate("document.querySelector('.tb').dataset.kept") == 'yes', 'finishing offline setup leaves the table alone')
+    # A link a friend sent earlier still opens without a connection, on the plain table if need be.
+    page.reload()
+    page.wait_for_selector('.tb-cell')
+    page.wait_for_timeout(1000)
+    context.set_offline(True)
+    page.goto('about:blank')
+    page.goto(f'{URL}/case/#/play/scene-02@1?sealed')
+    page.wait_for_selector('.tb-cell')
+    check(page.url.split('?')[0] == f'{URL}/#/play/scene-02@1' and page.evaluate('AlibiDiagnostics.getCurrent().puzzle.id') == 'scene-02', 'a sent case opens offline')
+    context.close()
+
+
+PRIMARY = 'https://alibi-after-hours-preview.commit-atlas.workers.dev'
+
+
+def at_primary(route):
+    # Only the primary address rates and sends puzzles, so serve this build there. Nothing leaves the browser.
+    url = route.request.url
+    if not url.startswith(PRIMARY + '/'):
+        return route.abort()
+    name = url.split('#')[0].split('?')[0][len(PRIMARY):].lstrip('/')
+    if not name or name.endswith('/'):
+        name += 'index.html'
+    path = ROOT / 'dist' / name
+    if not path.is_file():
+        return route.fulfill(status=404, body='')
+    route.fulfill(path=str(path), content_type=mimetypes.guess_type(name)[0] or 'application/octet-stream')
+
+
+def solve_scene(page):
+    puzzle = page.evaluate('AlibiDiagnostics.getCurrent().puzzle')
+    for who, cell in puzzle['solution'].items():
+        page.locator(f'#who-{who}').click()
+        page.locator(f'#cell-{cell}').click()
+    room = puzzle['rooms'][puzzle['solution'][puzzle['victim']]]
+    page.locator('#ask-' + next(w for w, c in puzzle['solution'].items() if w != puzzle['victim'] and puzzle['rooms'][c] == room)).click()
+    return puzzle
+
+
+def sealed_case(browser):
+    link = f'/#/play/{SCENE}@1?sealed'
+    for width, height in ((390, 844), (1280, 800)):
+        context, page = new_page(browser, width, height, service_workers='block')
+        context.route('**/*', at_primary)
+        page.add_init_script('navigator.share = async (data) => { window.shared = data }')
+        page.goto(PRIMARY + '/case' + link)
+        page.locator('#ev-break').wait_for()
+        check(page.url == PRIMARY + link, f'{width}: the link page opens the case')
+        check(page.locator('#dialog[open]').count() == 0, f'{width}: no lesson in front of the envelope')
+        check(page.evaluate("getComputedStyle(document.querySelector('.tb')).opacity") == '0', f'{width}: the plan stays hidden until the seal is broken')
+        page.keyboard.press('1')
+        check(page.locator('[data-hold][aria-pressed=true]').count() == 0, f'{width}: keys do not reach the table under the envelope')
+        page.wait_for_timeout(700)
+        page.screenshot(path=str(OUT / f'sealed-{width}.png'))
+        page.locator('#ev-break').click() if width < 900 else page.keyboard.press('Enter')
+        page.locator('dialog.ev').wait_for(state='detached')
+        check(page.url == PRIMARY + link.removesuffix('?sealed'), f'{width}: once opened, the address is the plain puzzle')
+        check('Pick someone up' in page.locator('#tb-slip').inner_text() and plan_on_screen(page), f'{width}: the plan is on the table with a first word of help')
+        page.wait_for_timeout(700)
+        puzzle = solve_scene(page)
+        page.locator('#ev-send').click()
+        page.wait_for_timeout(2000)
+        page.screenshot(path=str(OUT / f'send-{width}.png'))
+        page.locator('#ev-share').click()
+        sent = page.evaluate('shared')
+        check(sent['url'] == PRIMARY + '/case' + link and puzzle['title'] in sent['text'], f'{width}: sharing sends the title and the link')
+        names = [w['name'] for w in puzzle['people']]
+        check(sorted(sent) == ['text', 'title', 'url'] and not any(n in sent['text'] for n in names), f'{width}: and nothing about the answer')
+        page.keyboard.press('Escape')
+        page.locator('dialog.ev').wait_for(state='detached')
+        check(page.evaluate('document.activeElement.id') == 'ev-send', f'{width}: closing goes back to where it was opened')
+        page.goto(PRIMARY + link)
+        page.wait_for_function('() => window.AlibiDiagnostics?.getCurrent()?.completedAt')
+        page.wait_for_timeout(300)
+        check(page.locator('dialog.ev').count() == 0 and page.locator('.tb-solved').is_visible(), f'{width}: a case already solved opens on its table')
+        context.close()
+
+    # Away from the primary address a case opens, and there is nothing to send. Plain light skips the show.
+    context, page = new_page(browser, 390, 844, service_workers='block', reduced_motion='reduce')
+    page.goto(URL + link)
+    page.locator('#ev-break').click()
+    check(page.locator('dialog.ev').count() == 0, 'reduced motion: the seal opens at once')
+    solve_scene(page)
+    page.locator('.tb-solved').wait_for()
+    page.wait_for_timeout(300)
+    check(page.locator('#ev-send').count() == 0, 'another address offers nothing to send')
+    page.goto(URL + '/#/play/scene-03@1?sealed')
+    page.locator('#ev-break').wait_for()
+    page.evaluate("location.hash = '#/play/scene-02@1?sealed'")
+    page.wait_for_function("() => AlibiDiagnostics.getCurrent()?.puzzle.id === 'scene-02'")
+    page.locator('#ev-break').wait_for()
+    check(page.url.endswith('scene-02@1?sealed'), 'a second case arrives in its own envelope')
+    page.evaluate("location.hash = '#/library'")
+    page.locator('dialog.ev').wait_for(state='detached')
+    check(page.url.endswith('#/library'), 'leaving puts the envelope away')
+    context.close()
+
+    # A case left behind while its envelope was still loading does not touch the next puzzle.
+    context, page = new_page(browser, 390, 844, service_workers='block')
+    waiting = []
+    context.route('**/assets/envelope.*.js', lambda route: waiting.append(route))
+    page.goto(URL + link)
+    page.wait_for_function("() => document.querySelector('.tb')?.inert")
+    page.evaluate("location.hash = '#/play/scene-02@1?sealed'")
+    page.wait_for_function("() => AlibiDiagnostics.getCurrent()?.puzzle.id === 'scene-02'")
+    page.wait_for_timeout(300)
+    for route in waiting:
+        route.continue_()
+    page.locator('#ev-break').first.wait_for()
+    page.wait_for_timeout(500)
+    check(page.locator('#ev-title').all_inner_texts() == [page.evaluate('AlibiDiagnostics.getCurrent().puzzle.title')], 'only the case in view opens its envelope')
+    context.close()
+
+    # A started case keeps its lesson for someone who has not seen it, as before.
+    context, page = new_page(browser, 390, 844, service_workers='block')
+    page.goto(f'{URL}/#/play/{SCENE}')
+    page.locator('#dialog[open]').wait_for()
+    page.evaluate("document.querySelector('#dialog').close()")
+    page.locator('#who-june').click()
+    page.locator('#cell-1').click()
+    page.wait_for_function('() => AlibiDiagnostics.getCurrent().moves === 1 && !AlibiDiagnostics.getStatus().pendingSaves')
+    page.evaluate("location.hash = '#/library'")
+    page.wait_for_function('() => !AlibiDiagnostics.getCurrent()')
+    page.goto(URL + link)
+    page.locator('#dialog[open]').wait_for()
+    check(page.locator('dialog.ev').count() == 0, 'a started case has no envelope, and its lesson is still offered')
+    context.close()
+
+    # Nobody can play behind the envelope, so the clock waits and nothing there answers a tap.
+    context, page = new_page(browser, 390, 844, service_workers='block')
+    page.clock.install()
+    waiting = []
+    context.route('**/assets/envelope.*.js', lambda route: waiting.append(route))
+    page.goto(URL + link)
+    page.wait_for_function("() => document.querySelector('.tb')?.inert")
+    page.mouse.click(30, 26)
+    page.wait_for_timeout(200)
+    check(page.url.endswith('?sealed'), 'the hidden table does not answer a tap')
+    page.clock.run_for(5000)
+    page.wait_for_function("() => !document.querySelector('.tb').inert")
+    check('Pick someone up' in page.locator('#tb-slip').inner_text(), 'a slow envelope is not waited for')
+    waiting[0].abort()
+    context.close()
+    context, page = new_page(browser, 390, 844, service_workers='block')
+    page.clock.install()
+    page.goto(URL + link)
+    page.locator('#ev-break').wait_for()
+    page.clock.run_for(40000)
+    page.evaluate("location.hash = '#/play/scene-02@1'")
+    page.wait_for_function("() => AlibiDiagnostics.getCurrent()?.puzzle.id === 'scene-02'")
+    page.evaluate(f"location.hash = '#/play/{SCENE}@1'")
+    page.wait_for_function(f"() => AlibiDiagnostics.getCurrent()?.puzzle.id === '{SCENE}'")
+    check(page.evaluate('AlibiDiagnostics.getCurrent().elapsed') < 5, 'time behind the envelope is not counted')
+    context.close()
+
+    # Without its chunk the case is still playable.
+    context, page = new_page(browser, 390, 844, service_workers='block')
+    context.route('**/assets/envelope.*.js', lambda route: route.abort())
+    page.goto(URL + link)
+    page.locator('#tb-slip .feedback').wait_for()
+    check(page.evaluate("getComputedStyle(document.querySelector('.tb')).opacity") == '1', 'without the envelope the table opens by itself')
     context.close()
 
 
 def rating_row(browser):
-    # Only the primary address adds the rating row, so serve this build there. Nothing leaves the browser.
-    origin = 'https://alibi-after-hours-preview.commit-atlas.workers.dev'
-
-    def serve(route):
-        url = route.request.url
-        if not url.startswith(origin + '/'):
-            return route.abort()
-        name = url.split('#')[0].split('?')[0][len(origin):].lstrip('/') or 'index.html'
-        path = ROOT / 'dist' / name
-        if not path.is_file():
-            return route.fulfill(status=404, body='')
-        route.fulfill(path=str(path), content_type=mimetypes.guess_type(name)[0] or 'application/octet-stream')
-
     for width, height, day in ((390, 844, False), (1280, 800, False), (390, 844, True)):
         context, page = new_page(browser, width, height, service_workers='block')
-        context.route('**/*', serve)
+        context.route('**/*', at_primary)
         if day:
             page.add_init_script("localStorage.setItem('alibi:table:v1', '{\"day\":true}')")
-        page.goto(f'{origin}/#/play/{SCENE}')
+        page.goto(f'{PRIMARY}/#/play/{SCENE}')
         page.wait_for_selector('.tb-cell')
         page.wait_for_timeout(500)
         if page.locator('#dialog[open]').count():
             page.locator('#dialog [data-action="close-dialog"]').first.click()
-        puzzle = page.evaluate('AlibiDiagnostics.getCurrent().puzzle')
-        for who, cell in puzzle['solution'].items():
-            page.locator(f'#who-{who}').click()
-            page.locator(f'#cell-{cell}').click()
-        room = puzzle['rooms'][puzzle['solution'][puzzle['victim']]]
-        page.locator('#ask-' + next(w for w, c in puzzle['solution'].items() if w != puzzle['victim'] and puzzle['rooms'][c] == room)).click()
+        solve_scene(page)
         page.locator('#vo-rate button').first.wait_for()
         page.locator('#vo-just-right').click()
         page.wait_for_timeout(1200)
@@ -866,6 +1009,7 @@ with sync_playwright() as playwright:
         notice_above(browser)
         first_visit(browser)
         rating_row(browser)
+        sealed_case(browser)
         two_loads(browser)
         unusual_records(browser)
         check(not errors, f'no page errors {errors}')

@@ -240,6 +240,23 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
         '',
       )}</div><div class="tb-quiet"><button data-action="undo">Back to the plan</button></div></section>`;
   }
+  // A sealed case (src/envelope.js): a scene that came from a friend, or a solved one to send on.
+  let sealed = false;
+  function envelope(job, done) {
+    const s = doc.createElement('script'),
+      from = run,
+      go = () => {
+        clearTimeout(s.late);
+        s.onload = s.onerror = null;
+        // Another puzzle may be open by now; it asks for itself.
+        if (from === run) (G.AlibiEnvelope || done)(job, run.puzzle, done);
+      };
+    if (G.AlibiEnvelope) return go();
+    s.late = setTimeout(go, 4000);
+    s.onload = s.onerror = go;
+    s.src = 'ENVELOPE_URL';
+    doc.head.append(s);
+  }
   function solved(p, s) {
     const who = p.people.find((w) => w.id === C.murderer(p, s)),
       victim = p.people.find((w) => w.id === p.victim),
@@ -396,6 +413,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       notes = false;
       open = '';
       solvedShown = !!run.completedAt;
+      sealed = /\?sealed$/.test(G.location.hash) && !run.moves && !solvedShown;
       cursor = C.range(p.size ** 2).find((i) => !thing(p, i)) ?? 0;
     }
     // A move made or a save locked elsewhere, such as in another tab, ends looking back.
@@ -418,7 +436,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       evidence = `<div class="tb-scrim ${up}" data-tb="close"></div><aside class="tb-evidence ${up}" id="tb-evidence" data-scroll-key="tb-evidence" aria-label="Clues"><div class="tb-top"><h2>What they remember</h2><button class="tb-round" id="tb-close" data-tb="close" aria-label="Close clues">${icon('close')}</button></div><p class="tb-story">${esc(p.story)}</p>${p.clues.map((cl, i) => clueRow(p, s, cl, i)).join('')}<p class="tb-fine">Every clue is true. Tap one to see its squares, or its number to tick it off.</p>${ui.context}</aside>`,
       cover = `<div class="paused-cover">${icon('pause')}<h2>Take your time.</h2><p>Your place is kept. There is no rush.</p><button class="btn" data-action="pause">${icon('play')}Return to the puzzle</button></div>`;
     queueMicrotask(after);
-    return `${ui.banner}<div class="tb ${look.day ? 'tb-day' : ''} ${done || asking ? 'tb-asking' : ''}" style="--n:${p.size}"><div class="tb-in"><header class="tb-head"><button class="tb-back" id="play-back" data-action="back-to-collection" aria-label="${esc(ui.back)}">${icon('back')}<span>${esc(ui.back)}</span></button><div class="tb-title"><h1>${esc(p.title)}</h1><div>${ui.difficulty(p.difficulty, p)}${ui.save}</div></div><button class="tb-round" id="tb-menu" data-tb="menu" aria-label="More tools and settings" aria-expanded="false" aria-controls="tb-more">${icon('more')}</button></header>${
+    return `${ui.banner}<div class="tb ${look.day ? 'tb-day' : ''} ${done || asking ? 'tb-asking' : ''}" style="--n:${p.size}" ${sealed ? 'inert' : ''}><div class="tb-in"><header class="tb-head"><button class="tb-back" id="play-back" data-action="back-to-collection" aria-label="${esc(ui.back)}">${icon('back')}<span>${esc(ui.back)}</span></button><div class="tb-title"><h1>${esc(p.title)}</h1><div>${ui.difficulty(p.difficulty, p)}${ui.save}</div></div><button class="tb-round" id="tb-menu" data-tb="menu" aria-label="More tools and settings" aria-expanded="false" aria-controls="tb-more">${icon('more')}</button></header>${
       ui.paused
         ? cover
         : sheet +
@@ -514,6 +532,16 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     // Pause lives in the menu, which is closed by the time play resumes.
     if (wasPaused && !ui.paused) id('tb-menu').focus({ preventScroll: true });
     wasPaused = ui.paused;
+    if (sealed === true) {
+      sealed = 1;
+      envelope('open', () => {
+        sealed = false;
+        if (!$('.tb')) return;
+        $('.tb').inert = false;
+        tell('Pick someone up, then tap the square where they stood. Every clue is true.');
+        id('main').focus({ preventScroll: true });
+      });
+    } else if (run.completedAt) envelope('solved', () => {});
   }
   // The wood, the lamp and the spoken line live outside #app, so a redraw never restarts them.
   function room() {
@@ -560,7 +588,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
   }
 
   /* Input: tap then tap, drag, or keys. */
-  const here = () => $('.tb') && !$('#dialog').open && !ui.paused,
+  const here = () => $('.tb') && !sealed && !$('dialog[open]') && !ui.paused,
     playing = () => here() && open !== 'back' && !$('.tb-asking');
   // A short answer goes on the slip, where nothing covers the plan or the tools.
   function tell(text) {

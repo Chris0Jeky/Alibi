@@ -4598,7 +4598,11 @@
       !storageFatal &&
       !saveError
     )
-      startLesson(current.puzzle.type, true);
+      // A case from a friend opens with its envelope, and the table says what to do.
+      if (table && query === 'sealed' && !current.moves) {
+        prefs.seen.push('scene');
+        savePreferences();
+      } else startLesson(current.puzzle.type, true);
     else revealPlayBoard();
     if ((closedDialog || (focusSerial && focusSerial === routeFocusSerial)) && !$('#dialog').open) {
       if (route.page !== 'quiet' || !AlibiActivities.focusDestination?.())
@@ -4614,7 +4618,7 @@
     loadRoute(focusSerial).catch((e) => toast(e.message, true));
   });
   setInterval(() => {
-    if (current && !paused && !document.hidden && !$('#dialog').open && !current.completedAt) {
+    if (current && !paused && !document.hidden && !$('dialog[open]') && !current.completedAt) {
       sessionSeconds++;
       if ($('#timer')) $('#timer').textContent = time(sessionSeconds);
       if (sessionSeconds % 15 === 0) enqueueSave();

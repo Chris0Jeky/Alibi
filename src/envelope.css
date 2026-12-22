@@ -1,0 +1,296 @@
+/* A sealed case (src/envelope.js). Its own materials are the --ev-* tokens; type and text colours
+come from the table's --tb-* tokens. */
+html {
+  --ev-paper: #eadfc8;
+  --ev-paper-2: #dccdae;
+  --ev-paper-3: #f3ead7;
+  --ev-lining: #1f4a4d;
+  --ev-lining-2: #173a3e;
+  --ev-wax: #9c3327;
+  --ev-wax-2: #6d1d16;
+  --ev-wax-3: #c9604f;
+  --ev-shadow: rgba(0, 0, 0, 0.5);
+  --ev-glow: #f0c67a;
+}
+/* On the solved panel, beside the way on. The wax dot stands for the envelope. */
+.tb .tb-next:has(+ .ev-send-on) {
+  display: inline-flex;
+  width: calc(100% - 88px);
+  min-height: 72px;
+  vertical-align: middle;
+}
+.tb .ev-send-on {
+  display: inline-grid;
+  width: 80px;
+  min-height: 72px;
+  margin-left: 8px;
+  padding: 6px;
+  border: 1px solid var(--tb-edge);
+  border-radius: 15px;
+  background: var(--tb-sunk);
+  font-size: 13px;
+  line-height: 1.2;
+  place-content: center;
+  text-align: center;
+  vertical-align: middle;
+}
+.ev-send-on i {
+  width: 18px;
+  height: 18px;
+  margin: 0 auto 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ev-wax) 45%, var(--ev-wax-2) 52%, var(--ev-wax) 66%);
+}
+dialog.ev {
+  --w: min(82vw, 440px, 52vh);
+  --y: 40%;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #f3ead7;
+}
+.ev::backdrop {
+  background: none;
+  backdrop-filter: none;
+}
+.ev-dark {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 90vmin 74vmin at 50% 40%,
+    rgba(10, 8, 6, 0.1),
+    rgba(10, 8, 6, 0.78) 78%
+  );
+}
+.ev-send .ev-dark {
+  background: rgba(10, 8, 6, 0.94);
+}
+.ev-stage {
+  position: absolute;
+  inset: 0;
+  perspective: 1200px;
+}
+.ev:focus {
+  outline: none;
+}
+.ev-open .ev-stage {
+  cursor: pointer;
+  rotate: -2deg;
+}
+.ev-box {
+  position: absolute;
+  top: calc(var(--y) - var(--w) * 0.32);
+  left: calc(50% - var(--w) / 2);
+  width: var(--w);
+  height: calc(var(--w) * 0.64);
+}
+.ev-back {
+  z-index: 0;
+  border-radius: 5px;
+  background: repeating-linear-gradient(45deg, var(--ev-lining) 0 7px, var(--ev-lining-2) 7px 14px);
+  box-shadow:
+    0 3px 5px var(--ev-shadow),
+    0 34px 60px -8px var(--ev-shadow);
+}
+.ev-sheet {
+  position: fixed;
+  z-index: 2;
+  background: var(--tb-paper);
+  box-shadow: 0 2px 6px var(--ev-shadow);
+}
+.ev-pocket {
+  z-index: 3;
+  filter: drop-shadow(0 -1px 1px rgba(0, 0, 0, 0.28));
+}
+.ev-pocket i {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background: linear-gradient(100deg, var(--ev-paper), var(--ev-paper-2));
+  clip-path: polygon(0 0, 52% 54%, 0 100%);
+}
+.ev-pocket i:nth-child(2) {
+  background: linear-gradient(-100deg, var(--ev-paper), var(--ev-paper-2));
+  clip-path: polygon(100% 0, 48% 54%, 100% 100%);
+}
+.ev-pocket i:nth-child(3) {
+  background: linear-gradient(0deg, var(--ev-paper-3), var(--ev-paper) 60%);
+  clip-path: polygon(0 100%, 47% 47%, 50% 45.5%, 53% 47%, 100% 100%);
+}
+/* The third fold lies on the other two, so its edge needs a line of shade. */
+.ev-pocket::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(transparent 44%, rgba(80, 55, 20, 0.22) 47%, transparent 62%);
+  clip-path: polygon(0 100%, 47% 47%, 50% 45.5%, 53% 47%, 100% 100%);
+  mix-blend-mode: multiply;
+}
+.ev-flap {
+  z-index: 4;
+  filter: drop-shadow(0 3px 4px rgba(40, 24, 8, 0.45));
+  transform-origin: 50% 0;
+}
+.ev-flap i {
+  position: absolute;
+  inset: 0 0 38%;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(var(--ev-paper), var(--ev-paper-3) 85%);
+  clip-path: polygon(0 0, 100% 0, 54% 96%, 50% 100%, 46% 96%);
+}
+.ev-flap i:last-child {
+  background: repeating-linear-gradient(45deg, var(--ev-lining) 0 7px, var(--ev-lining-2) 7px 14px);
+  clip-path: polygon(5% 0, 95% 0, 53% 88%, 50% 91%, 47% 88%);
+  opacity: 0;
+}
+.ev-seal {
+  z-index: 5;
+  pointer-events: none;
+}
+.ev-wax {
+  --d: calc(var(--w) * 0.23);
+  position: absolute;
+  top: calc(60% - var(--d) / 2);
+  left: calc(50% - var(--d) / 2);
+  display: grid;
+  width: var(--d);
+  height: var(--d);
+  place-items: center;
+  border-radius: 47% 53% 50% 50% / 52% 47% 53% 48%;
+  background:
+    radial-gradient(circle at 36% 28%, rgba(255, 220, 200, 0.5), transparent 26%),
+    radial-gradient(
+      circle,
+      var(--ev-wax) 52%,
+      var(--ev-wax-2) 57%,
+      var(--ev-wax-3) 63%,
+      var(--ev-wax) 76%
+    );
+  box-shadow: 0 2px 5px var(--ev-shadow);
+  color: #5a150f;
+  text-shadow: 0 1.5px 0 var(--ev-wax-3);
+  clip-path: polygon(-20% -20%, 58% -20%, 47% 22%, 57% 44%, 44% 66%, 52% 120%, -20% 120%);
+}
+.ev-wax + .ev-wax {
+  clip-path: polygon(58% -20%, 120% -20%, 120% 120%, 52% 120%, 44% 66%, 57% 44%, 47% 22%);
+}
+/* Whole until it is broken, so no hairline shows between the halves. */
+.ev:not(.ev-broken) .ev-wax {
+  clip-path: none;
+}
+.ev-wax b {
+  font: 600 calc(var(--d) * 0.5) / 1 var(--tb-serif);
+  translate: 0 -6%;
+}
+.ev-open .ev-stage:hover .ev-seal {
+  filter: brightness(1.12);
+}
+.ev-words {
+  position: absolute;
+  top: calc(var(--y) + var(--w) * 0.32 + 30px);
+  right: 0;
+  left: 0;
+  max-width: 460px;
+  margin: auto;
+  padding: 0 20px;
+  text-align: center;
+}
+.ev-words small {
+  color: var(--ev-glow);
+  font-size: 14px;
+}
+.ev h2 {
+  max-width: none;
+  margin: 2px 0 4px;
+  color: inherit;
+  font: 600 clamp(25px, 4.6vh, 38px) / 1.15 var(--tb-serif);
+}
+.ev p {
+  margin: 0 0 18px;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.ev-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+.ev button {
+  min-height: 50px;
+  padding: 0 22px;
+  border: 1px solid rgba(255, 240, 210, 0.3);
+  border-radius: 15px;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+}
+.ev button:focus-visible {
+  outline: 3px solid var(--tb-brass);
+  outline-offset: 3px;
+}
+.ev .ev-go {
+  border: 0;
+  background: var(--tb-go);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 8px 18px rgba(0, 0, 0, 0.35);
+  color: var(--tb-on-ink);
+  font: 600 19px/1.2 var(--tb-serif);
+}
+.ev button:active {
+  transform: scale(0.97);
+}
+.ev p.ev-fine {
+  margin: 16px 0 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.ev .ev-close {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top));
+  right: 8px;
+  display: grid;
+  width: 48px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+}
+/* Short and wide: the envelope on the left, the words beside it. */
+@media (max-height: 520px) and (min-width: 620px) {
+  dialog.ev {
+    --w: min(44vw, 82vh);
+    --y: 54%;
+  }
+  .ev-box {
+    left: calc(27% - var(--w) / 2);
+  }
+  .ev-words {
+    top: 50%;
+    left: 52%;
+    margin: 0;
+    transform: translateY(-50%);
+  }
+}
+/* A phone with half its screen taken. */
+@media (max-height: 520px) and (max-width: 619px) {
+  dialog.ev {
+    --w: 42vh;
+    --y: 27%;
+  }
+  .ev-words {
+    margin-top: -14px;
+  }
+}
