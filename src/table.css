@@ -14,6 +14,7 @@ html {
   --tb-well-in: inset 0 3px 8px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 232, 190, 0.14);
   --tb-text: #ece3cf;
   --tb-glow: #f0c67a;
+  --tb-held: #f0c67a;
   --tb-gone: rgba(255, 240, 210, 0.72);
   --tb-gone-edge: rgba(255, 232, 190, 0.34);
   --tb-panel: #1d292c;
@@ -57,6 +58,7 @@ html.tb-daylight {
   --tb-well-in: inset 0 3px 8px rgba(60, 40, 10, 0.35), 0 1px 0 rgba(255, 255, 255, 0.5);
   --tb-text: #23302f;
   --tb-glow: #7c5a1c;
+  --tb-held: #1b2625;
   --tb-gone: rgba(50, 35, 10, 0.82);
   --tb-gone-edge: rgba(60, 40, 10, 0.4);
   --tb-panel: #f7f2e7;
@@ -621,7 +623,7 @@ body:has(.tb) > #tb-room {
   display: none;
 }
 .tb .tb-seat[aria-pressed='true'] {
-  color: var(--tb-glow);
+  color: var(--tb-held);
   font-weight: 600;
 }
 .tb-seat[aria-pressed='true'] .tb-disc {

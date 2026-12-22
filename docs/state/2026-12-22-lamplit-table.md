@@ -4,7 +4,7 @@ The owner picked the Lamplit table on 2026-12-22. Crime scenes now open on it: a
 
 ## How it is built
 
-- `src/table.js` and `src/table.css` are one optional hashed file (13,740 bytes gzip), fetched when a scene opens. If it is missing or takes over four seconds, the ordinary scene page opens instead. The standalone file always uses the ordinary page.
+- `src/table.js` and `src/table.css` are one optional hashed file (13,758 bytes gzip), fetched when a scene opens. If it is missing or takes over four seconds, the ordinary scene page opens instead. The standalone file always uses the ordinary page.
 - The file draws and reads input only. Every move goes through the reducer actions `src/app.js` already had, so saves, undo, hints, pauses and rehearsals are the same. No save format, storage identifier or puzzle changed.
 - Every colour, material and light is a `--tb-*` token in the first block of `src/table.css`. Rules, drawing and input are separate sections of `src/table.js`.
 
