@@ -60,6 +60,39 @@ function writePathRouteAliases(dist) {
     write(path.join(dist, alias, 'index.html'), document);
   }
 }
+/* A link to a sealed case goes through /case/, so a chat shows an envelope instead of a bare address.
+The page is the About alias plus those preview tags: it forwards the fragment, which names the
+puzzle and is never sent to a server. It is not an app route, so no boot or service-worker table
+lists it. */
+function writeSealedCasePage(dist, origin) {
+  const picture = fs.readFileSync(path.join(ROOT, 'src/sealed-case.jpg')),
+    file = `assets/sealed-case.${hash(picture)}.jpg`,
+    tags = {
+      'og:type': 'website',
+      'og:site_name': 'Alibi',
+      'og:title': 'A sealed case, for you',
+      'og:description': 'Break the seal, place everyone, and say who did it. Free, no account.',
+      'og:url': `${origin}/case/`,
+      'og:image': `${origin}/${file}`,
+      'og:image:width': '1200',
+      'og:image:height': '630',
+      'og:image:alt': 'An envelope closed with red wax, under a lamp',
+      'twitter:card': 'summary_large_image',
+    },
+    page = pathRouteAliasDocument('a sealed case', 'about').replace(
+      '<title>',
+      () =>
+        `<meta name="robots" content="noindex">${Object.entries(tags)
+          .map(
+            ([key, value]) =>
+              `<meta ${key.startsWith('og:') ? 'property' : 'name'}="${key}" content="${value}">`,
+          )
+          .join('')}<title>`,
+    );
+  write(path.join(dist, file), picture);
+  write(path.join(dist, 'case/index.html'), page);
+  return picture.length + Buffer.byteLength(page);
+}
 function files(dir) {
   return fs
     .readdirSync(dir, { withFileTypes: true })
@@ -340,20 +373,33 @@ function build() {
   // The lamplit table: the play screen for scenes with its own styles, loaded when one opens and
   // not precached. Without it, and in the standalone file, scenes use the ordinary play page.
   const esbuild = require('esbuild'),
-    tableCss = esbuild.transformSync(read(path.join(SRC, 'table.css')), {
-      loader: 'css',
-      minify: true,
-      target: 'es2022',
-    }).code,
-    tableSource = read(path.join(SRC, 'table.js'));
-  if (tableSource.split("'TABLE_CSS'").length !== 2)
-    throw new Error('Expected one table style slot.');
-  const tableChunk = esbuild.transformSync(
-      tableSource.replace("'TABLE_CSS'", () => JSON.stringify(tableCss.trim())),
-      { minify: true, target: 'es2022', charset: 'utf8' },
-    ).code,
-    tableURL = `./assets/table.${hash(tableChunk)}.js`;
-  write(path.join(DIST, tableURL), tableChunk);
+    // A chunk that carries its own styles, and may name another chunk.
+    styledChunk = (name, slots = {}) => {
+      const styles = esbuild.transformSync(read(path.join(SRC, `${name}.css`)), {
+        loader: 'css',
+        minify: true,
+        target: 'es2022',
+      }).code;
+      let text = read(path.join(SRC, `${name}.js`));
+      for (const [slot, value] of Object.entries({
+        [`${name.toUpperCase()}_CSS`]: styles.trim(),
+        ...slots,
+      })) {
+        if (text.split(`'${slot}'`).length !== 2) throw new Error(`Expected one ${slot} slot.`);
+        text = text.replace(`'${slot}'`, () => JSON.stringify(value));
+      }
+      const code = esbuild.transformSync(text, {
+          minify: true,
+          target: 'es2022',
+          charset: 'utf8',
+        }).code,
+        url = `./assets/${name}.${hash(code)}.js`;
+      write(path.join(DIST, url), code);
+      return [code, url];
+    },
+    // A sealed case: the envelope a scene is sent in. The table loads it when one arrives or leaves.
+    [envelopeChunk, envelopeURL] = styledChunk('envelope'),
+    [tableChunk, tableURL] = styledChunk('table', { ENVELOPE_URL: envelopeURL });
   const base = [
     read(path.join(SRC, 'updates.js')),
     core,
@@ -413,6 +459,7 @@ function build() {
         privacyChunk +
         coversChunk +
         tableChunk +
+        envelopeChunk +
         boot +
         worker +
         clubEngineBundle +
@@ -576,6 +623,8 @@ self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(
     '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alibi · No clue here</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f1eee7;color:#213c43;font:17px/1.6 system-ui,sans-serif}main{box-sizing:border-box;max-width:440px;margin:24px;padding:32px;background:#fffcf5;border:1px solid #d9ddd6;border-radius:18px}small{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#55666a}h1{font:500 32px/1.2 Georgia,serif;margin:8px 0 12px}a{display:inline-block;margin-top:8px;padding:12px 22px;border-radius:999px;background:#235861;color:#fff;font-weight:600;text-decoration:none}a:focus-visible{outline:3px solid #c29350;outline-offset:3px}</style><body><main><small>alibi: · page not found</small><h1>This clue leads nowhere.</h1><p>This address is not part of Alibi. Nothing here changes your saved progress.</p><a href="/">Return to Alibi</a></main></body></html>',
   );
   writePathRouteAliases(DIST);
+  const sealedCaseBytes =
+    Buffer.byteLength(envelopeChunk) + writeSealedCasePage(DIST, PRIMARY_ORIGIN);
   const standalone = `globalThis.ALIBI_BUILD_TARGET='standalone';\nglobalThis.ALIBI_HOUSE_CONFIG=${JSON.stringify(house.standalone)};\nglobalThis.ALIBI_BLOCK_MOTION=${JSON.stringify(blockMotion.standalone)};\nglobalThis.ALIBI_THEATRE=${JSON.stringify({ ...theatre, audio: [], films: [] })};\nglobalThis.ALIBI_CURATION_MEDIA=${JSON.stringify(curation.inlineMedia)};\n globalThis.ALIBI_QUIET_CONFIG=${JSON.stringify(quiet.standalone)};\nglobalThis.ALIBI_CONFIG=${JSON.stringify({ ...cfg, standalone: true, insights: null, privacy: null, covers: null, table: null })};\nglobalThis.ALIBI_MEDIA=${JSON.stringify(inlineMedia)};\nglobalThis.ALIBI_WORKER_SOURCE=${JSON.stringify(worker)};\nglobalThis.ALIBI_CLUB_CONFIG=${JSON.stringify({ engineSource: clubEngine, apiBase: '' })};\n${voicesConfig(null)}${base}\n${read(path.join(SRC, 'block-motion-loader.js'))}\n${voicesSources.join('\n')}`;
   write(
     path.join(ROOT, 'alibi-deluxe-play.html'),
@@ -636,7 +685,8 @@ self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(
       house.bytes -
       workshopShelf.bytes -
       Buffer.byteLength(coversChunk) -
-      Buffer.byteLength(tableChunk),
+      Buffer.byteLength(tableChunk) -
+      sealedCaseBytes,
     houseBytes: house.bytes,
     houseScriptGzipBytes: house.scriptGzipBytes,
     houseCssGzipBytes: house.cssGzipBytes,
@@ -655,6 +705,8 @@ self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(
     coversChunkGzipBytes: zlib.gzipSync(coversChunk).length,
     tableChunkBytes: Buffer.byteLength(tableChunk),
     tableChunkGzipBytes: zlib.gzipSync(tableChunk).length,
+    envelopeChunkGzipBytes: zlib.gzipSync(envelopeChunk).length,
+    sealedCaseBytes,
     officialContentBytes:
       Buffer.byteLength(contentSource) + Buffer.byteLength(deferredSource) + curation.bytes,
     curationMediaBytes: curation.bytes,

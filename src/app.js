@@ -4598,7 +4598,11 @@
       !storageFatal &&
       !saveError
     )
-      startLesson(current.puzzle.type, true);
+      // A case from a friend opens with its envelope, and the table says what to do.
+      if (table && query === 'sealed') {
+        prefs.seen.push('scene');
+        savePreferences();
+      } else startLesson(current.puzzle.type, true);
     else revealPlayBoard();
     if ((closedDialog || (focusSerial && focusSerial === routeFocusSerial)) && !$('#dialog').open) {
       if (route.page !== 'quiet' || !AlibiActivities.focusDestination?.())
