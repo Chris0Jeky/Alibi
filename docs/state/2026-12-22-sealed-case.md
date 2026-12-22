@@ -22,7 +22,7 @@ difficulty and link; no board, no time; nothing sent by itself; primary address 
   a case arrives or a scene is solved. Its colours are `--ev-*` tokens. The table keeps a small hook.
 - `tools/build.cjs`: `writeSealedCasePage` and `src/sealed-case.jpg` (drawn from the real envelope).
 - `src/app.js`: a sealed scene counts its lesson as seen. No save format or identifier changed.
-- Bytes left: 201 at startup, 87 in the table file. No limit was raised.
+- Bytes left: 201 at startup, 87 in the table file, 21 in the offline shell. No limit was raised.
 
 ## Verified
 
