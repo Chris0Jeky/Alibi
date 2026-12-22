@@ -20,8 +20,17 @@ Branch `feat/table-look-tokens`, from `6d781ca6`. Prepares the table for a secon
 - `tests/browser_table.py`: all checks pass at 390 and 1280 px and the small sizes.
 - Its 14 pictures compared with those from `6d781ca6`: the same, apart from rounding and frames
   caught mid-animation, which differ in the same way between two runs of one build.
-- The token test fails when a colour is put back into a rule.
+- The token test fails when a rule gets a hex, `oklch()` or named colour, and when a token is removed
+  or left empty.
 
 ## Not verified
 
 - A second look itself. Not checked on a physical phone.
+
+## For whoever adds a look
+
+- A token in the first block is resolved there, so it cannot use `--hue`, which each disc sets.
+- `--tb-text` and `--tb-glow` serve both the bare table and the glass panels. A look with a light
+  table and dark panels must also set those two on `.tb-dock`, `.tb-tray` and `.tb-ask`.
+- Review: Codex Terra (`gpt-6.1-terra`, high) found no fault in the styles and two gaps in the test,
+  both fixed.
