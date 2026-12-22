@@ -85,6 +85,7 @@ function fixture({ verified = true, busy = false } = {}) {
     AlibiClub: { assistance: () => 'off', projected: (_p, state) => ({ state }) },
     AlibiTheatre: { moment() {} },
     $: () => ({ textContent: '', scrollIntoView() {} }),
+    byId: () => null,
     setSaveLabel() {},
     feedbackSound() {},
     render() {},
