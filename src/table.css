@@ -182,6 +182,10 @@ body:has(.tb) > #tb-room {
   font-size: 16px;
   line-height: 1.45;
 }
+/* A case that arrived sealed, until its envelope is opened. */
+.tb[inert] {
+  opacity: 0;
+}
 .tb button {
   padding: 0;
   border: 0;

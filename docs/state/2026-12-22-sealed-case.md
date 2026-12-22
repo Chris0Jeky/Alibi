@@ -22,7 +22,7 @@ difficulty and link; no board, no time; nothing sent by itself; primary address 
   a case arrives or a scene is solved. Its colours are `--ev-*` tokens. The table keeps a small hook.
 - `tools/build.cjs`: `writeSealedCasePage` and `src/sealed-case.jpg` (drawn from the real envelope).
 - `src/app.js`: a sealed scene counts its lesson as seen. No save format or identifier changed.
-- Bytes left: 196 at startup, 80 in the table file, 8 in the offline shell. No limit was raised.
+- Bytes left: 186 at startup, 77 in the table file, 8 in the offline shell. No limit was raised.
 
 ## Verified
 
@@ -35,6 +35,9 @@ difficulty and link; no board, no time; nothing sent by itself; primary address 
   late envelope could open on the next puzzle; the closing sheet could block leaving in a hidden tab
   (no test); a started case lost its lesson. Declined: "ready offline" can wait for the next move,
   because drawing it sooner is what lost taps (#1002).
+- Second lens over this and #1002: Codex Astra (`gpt-6.3-astra`, low), three points, all fixed with a
+  test: going from one unopened case to another lost the second envelope; the puzzle clock ran behind
+  the envelope; the hidden table answered taps while the envelope was still loading.
 
 ## Not verified
 

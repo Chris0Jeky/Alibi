@@ -4618,7 +4618,7 @@
     loadRoute(focusSerial).catch((e) => toast(e.message, true));
   });
   setInterval(() => {
-    if (current && !paused && !document.hidden && !$('#dialog').open && !current.completedAt) {
+    if (current && !paused && !document.hidden && !$('dialog[open]') && !current.completedAt) {
       sessionSeconds++;
       if ($('#timer')) $('#timer').textContent = time(sessionSeconds);
       if (sessionSeconds % 15 === 0) enqueueSave();

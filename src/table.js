@@ -436,7 +436,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       evidence = `<div class="tb-scrim ${up}" data-tb="close"></div><aside class="tb-evidence ${up}" id="tb-evidence" data-scroll-key="tb-evidence" aria-label="Clues"><div class="tb-top"><h2>What they remember</h2><button class="tb-round" id="tb-close" data-tb="close" aria-label="Close clues">${icon('close')}</button></div><p class="tb-story">${esc(p.story)}</p>${p.clues.map((cl, i) => clueRow(p, s, cl, i)).join('')}<p class="tb-fine">Every clue is true. Tap one to see its squares, or its number to tick it off.</p>${ui.context}</aside>`,
       cover = `<div class="paused-cover">${icon('pause')}<h2>Take your time.</h2><p>Your place is kept. There is no rush.</p><button class="btn" data-action="pause">${icon('play')}Return to the puzzle</button></div>`;
     queueMicrotask(after);
-    return `${ui.banner}<div class="tb ${look.day ? 'tb-day' : ''} ${done || asking ? 'tb-asking' : ''}" style="--n:${p.size}${sealed ? ';opacity:0' : ''}"><div class="tb-in"><header class="tb-head"><button class="tb-back" id="play-back" data-action="back-to-collection" aria-label="${esc(ui.back)}">${icon('back')}<span>${esc(ui.back)}</span></button><div class="tb-title"><h1>${esc(p.title)}</h1><div>${ui.difficulty(p.difficulty, p)}${ui.save}</div></div><button class="tb-round" id="tb-menu" data-tb="menu" aria-label="More tools and settings" aria-expanded="false" aria-controls="tb-more">${icon('more')}</button></header>${
+    return `${ui.banner}<div class="tb ${look.day ? 'tb-day' : ''} ${done || asking ? 'tb-asking' : ''}" style="--n:${p.size}" ${sealed ? 'inert' : ''}><div class="tb-in"><header class="tb-head"><button class="tb-back" id="play-back" data-action="back-to-collection" aria-label="${esc(ui.back)}">${icon('back')}<span>${esc(ui.back)}</span></button><div class="tb-title"><h1>${esc(p.title)}</h1><div>${ui.difficulty(p.difficulty, p)}${ui.save}</div></div><button class="tb-round" id="tb-menu" data-tb="menu" aria-label="More tools and settings" aria-expanded="false" aria-controls="tb-more">${icon('more')}</button></header>${
       ui.paused
         ? cover
         : sheet +
@@ -537,7 +537,7 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
       envelope('open', () => {
         sealed = false;
         if (!$('.tb')) return;
-        $('.tb').style.opacity = '';
+        $('.tb').inert = false;
         tell('Pick someone up, then tap the square where they stood. Every clue is true.');
         id('main').focus({ preventScroll: true });
       });

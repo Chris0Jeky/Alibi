@@ -53,6 +53,7 @@ else; it is made here, and leaves the device only when the player shares or copi
     if (!doc.querySelector('.tb-sheet') || (job === 'open' && !SEALED.test(G.location.hash)))
       return done();
     const opening = job === 'open',
+      arrived = G.location.hash,
       calm = doc.documentElement.classList.contains('tb-plain'),
       level = (doc.querySelector('.tb .difficulty')?.textContent || puzzle.difficulty).split(
         ' · ',
@@ -100,7 +101,7 @@ else; it is made here, and leaves the device only when the player shares or copi
       el.close();
       el.remove();
       // Opened once: a reload, or coming back, finds the plan and not the envelope.
-      if (opening && SEALED.test(G.location.hash))
+      if (opening && G.location.hash === arrived)
         G.history.replaceState(null, '', G.location.hash.slice(0, -7));
       done();
     }
