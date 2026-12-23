@@ -73,6 +73,37 @@ with sync_playwright() as playwright:
 
         route("/salon/blockcabinet")
         page.locator('.bc-host .bc-cell').first.wait_for(timeout=20000)
+        if width == 390:
+            # Every shape, drawn in the first card: the piece and its name stay inside it,
+            # and only pieces four and five squares long are drawn smaller.
+            for size in ((320, 640), (390, 844), (820, 1180), (844, 390), (1440, 1000)):
+                page.set_viewport_size({"width": size[0], "height": size[1]})
+                outside = page.evaluate('''() => {
+                    const card = document.querySelector('.bc-host .bc-piece').cloneNode(true),
+                        shape = card.querySelector('.bc-piece-shape'), name = card.querySelector('.bc-piece-name');
+                    document.querySelector('.bc-host .bc-piece').before(card);
+                    document.querySelectorAll('.bc-host .bc-piece')[1].style.display = 'none';
+                    const box = card.getBoundingClientRect(), out = [];
+                    for (const { name: label, cells } of AlibiClubEngines.blockCabinet.shapes) {
+                        shape.style.setProperty('--pw', Math.max(...cells.map(([x]) => x)) + 1);
+                        shape.style.setProperty('--ph', Math.max(...cells.map(([, y]) => y)) + 1);
+                        name.textContent = label;
+                        const long = Math.max(...cells.flat()) + 1,
+                            square = parseFloat(getComputedStyle(shape).gridTemplateRows),
+                            full = innerWidth <= 370 ? 17 : innerWidth <= 760 ? 19 : 21;
+                        if (long < 4 ? square !== full : !(square >= 12)) out.push(`${label} ${square}`);
+                        for (const part of [shape, name]) {
+                            const r = part.getBoundingClientRect();
+                            if (r.top < box.top || r.bottom > box.bottom || r.left < box.left || r.right > box.right)
+                                out.push(label);
+                        }
+                    }
+                    card.remove();
+                    document.querySelector('.bc-host .bc-piece').style.display = '';
+                    return out;
+                }''')
+                check(not outside, f"Every piece has its size and stays inside its card at {size[0]}px {outside}")
+            page.set_viewport_size({"width": width, "height": height})
         first_cell = page.locator('.bc-host .bc-cell[data-cell="0"]')
         first_cell.focus()
         for chord in ('Alt+ArrowRight', 'Control+ArrowDown', 'Meta+ArrowRight'):
