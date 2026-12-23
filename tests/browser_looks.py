@@ -59,9 +59,9 @@ TEXT = """async (shot) => {
   }
   return { seen, low };
 }"""
-COLLECT = """() => {
+COLLECT = """(where) => {
   window.texts = [];
-  const walk = document.createTreeWalker(document.querySelector('.playing'), NodeFilter.SHOW_TEXT);
+  const walk = document.createTreeWalker(document.querySelector(where), NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const node = walk.currentNode, el = node.parentElement, words = node.data.trim();
     if (!words || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest(':disabled, [aria-disabled=true], .sr-only, [data-pulseboard-slot]')) continue;
@@ -163,10 +163,10 @@ def play(page, part=1):
     page.evaluate("document.querySelector('#dialog').open && document.querySelector('#dialog').close()")
 
 
-def low_text(page, whole=True):
+def low_text(page, whole=True, where='.playing'):
     found, seen, y = [], 0, 0
     while True:
-        page.evaluate(COLLECT)
+        page.evaluate(COLLECT, where)
         page.evaluate("document.documentElement.classList.add('probe')")
         shot = base64.b64encode(page.screenshot()).decode()
         page.evaluate("document.documentElement.classList.remove('probe')")
@@ -235,6 +235,22 @@ def shade(page, selector, spread=False):
         }""",
         [shot, spread],
     )
+
+
+def envelope(browser):
+    context, page = new_page(browser)
+    page.goto(f'{URL}/#/play/scene-02?sealed')
+    page.wait_for_selector('#ev-break')
+    page.wait_for_timeout(1500)
+    page.add_style_tag(content=HIDE.replace('.playing', '.ev'))
+    for look in LOOKS:
+        for theme in ('light', 'night'):
+            page.evaluate('([look, theme]) => Object.assign(document.documentElement.dataset, { look, theme })', [look, theme])
+            page.wait_for_timeout(200)
+            seen, low = low_text(page, False, '.ev-words')
+            assert seen == 4 and not low, (look, theme, seen, low)
+    check(True, 'the envelope of a sealed case reads in every look')
+    context.close()
 
 
 def without_colour(browser):
@@ -385,6 +401,7 @@ if __name__ == '__main__':
         every = [f'{f}-01' for f in FAMILIES] + ['scene-01']
         try:
             choosing(browser)
+            envelope(browser)
             without_colour(browser)
             paper(browser)
             without_the_file(browser)

@@ -199,8 +199,12 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --tb-brass: #f0c67a;
     color: var(--tb-text);
   }
-  html[data-look='book'] .tb .tb-next {
+  html[data-look='book'] :is(.tb .tb-next, .ev .ev-go) {
     color: var(--tb-face);
+  }
+  /* An envelope lies on the binding, not on the bright page. */
+  html[data-look='book'] .ev .ev-dark {
+    background-color: #1b2f36f2;
   }
   /* Pressed in wax, so not quite round. */
   html[data-look='book'] .tb-disc {
