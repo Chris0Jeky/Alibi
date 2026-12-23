@@ -397,16 +397,18 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     border-radius: var(--lk-corner);
     box-shadow: var(--lk-drop);
   }
-  html[data-look] .playing :is(h1, h2, .statement p, .witness-rule strong) {
+  html[data-look] :is(.playing, .ev-sheet) :is(h1, h2, .statement p, .witness-rule strong) {
     font-family: var(--lk-type);
   }
   html[data-look='desk'] .playing :is(h1, h2) {
     letter-spacing: 0;
   }
-  html[data-look='desk'] .playing :is(.cell, .axis, .nono-clue, .number-key, .island) {
+  html[data-look='desk']
+    :is(.playing, .ev-sheet)
+    :is(.cell, .axis, .nono-clue, .number-key, .island) {
     font-family: var(--lk-type);
   }
-  html[data-look='book'] .playing :is(.cell, .number-key, .island strong) {
+  html[data-look='book'] :is(.playing, .ev-sheet) :is(.cell, .number-key, .island strong) {
     font-family: var(--lk-serif);
   }
   html[data-look] .playing .locked-question {
@@ -441,7 +443,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     border-style: dashed;
     opacity: 0.8;
   }
-  html[data-look] .playing .water-cell .tank-code {
+  html[data-look] :is(.playing, .ev-sheet) .water-cell .tank-code {
     color: var(--ink);
     opacity: 1;
   }
@@ -455,7 +457,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   html[data-look] .playing .play-context > summary {
     border-color: transparent;
   }
-  html[data-look] .playing .witness-rule {
+  html[data-look] :is(.playing, .ev-sheet) .witness-rule {
     border-color: var(--line);
     background: var(--green-soft);
     color: var(--ink);
@@ -466,23 +468,23 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   html[data-look] .playing .light-floor.lit {
     background: var(--lk-lit);
   }
-  html[data-look] .playing .network-cell {
+  html[data-look] :is(.playing, .ev-sheet) .network-cell {
     border-color: var(--lk-pipe-edge) !important;
     background: var(--lk-pipe-back);
   }
-  html[data-look] .playing .network-cell.selected {
+  html[data-look] :is(.playing, .ev-sheet) .network-cell.selected {
     background: color-mix(in srgb, var(--lk-pipe-back) 80%, #fff);
   }
-  html[data-look] .playing .network-cell .pipe {
+  html[data-look] :is(.playing, .ev-sheet) .network-cell .pipe {
     stroke: var(--lk-pipe);
   }
-  html[data-look] .playing .network-cell .pipe-center {
+  html[data-look] :is(.playing, .ev-sheet) .network-cell .pipe-center {
     fill: var(--lk-pipe);
   }
-  html[data-look] .playing .network-cell.live .pipe {
+  html[data-look] :is(.playing, .ev-sheet) .network-cell.live .pipe {
     stroke: var(--lk-live);
   }
-  html[data-look] .playing .network-cell.live .pipe-center {
+  html[data-look] :is(.playing, .ev-sheet) .network-cell.live .pipe-center {
     fill: var(--lk-live);
   }
 
