@@ -28,8 +28,7 @@ with sync_playwright() as pw:
             page.locator('#library-browse-all').click()
             page.locator('.curation-collections > summary').click() if page.locator('.curation-collections').get_attribute('open') is None else None
             expect(page.locator('.collection-card')).to_have_count(4)
-            page.locator(f'.collection-card[data-value="{venue}"]').scroll_into_view_if_needed()
-            page.wait_for_function("()=>[...document.querySelectorAll('.collection-card img')].every(i=>i.complete&&i.naturalWidth>0)")
+            page.wait_for_function("()=>{const all=[...document.querySelectorAll('.collection-card img')];all.forEach(i=>i.loading='eager');return all.length===4&&all.every(i=>i.complete&&i.naturalWidth>0)}")
             page.locator(f'.collection-card[data-value="{venue}"]').click()
             expect(page.locator('.collection-scope')).to_contain_text('Showing:')
             expect(page.locator('.puzzle-card')).to_have_count(24)

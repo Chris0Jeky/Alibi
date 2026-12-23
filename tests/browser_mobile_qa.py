@@ -515,7 +515,7 @@ class MobileQA(unittest.TestCase):
                 expect(page.locator('.island')).to_have_count(4)
                 geometry = page.evaluate('''() => {
                     const nav = document.querySelector('.mobile-nav');
-                    const edge = nav && getComputedStyle(nav).position === 'fixed'
+                    const edge = nav && getComputedStyle(nav).display !== 'none' && getComputedStyle(nav).position === 'fixed'
                         ? nav.getBoundingClientRect().top : innerHeight;
                     const islands = [...document.querySelectorAll('.island')].map(el => {
                         const r = el.getBoundingClientRect();
@@ -692,7 +692,8 @@ class MobileQA(unittest.TestCase):
                 box = starter.bounding_box()
                 self.assertGreaterEqual(box['height'], 43.5, box)
                 self.assertLessEqual(box['x'] + box['width'], width, box)
-                self.assertLessEqual(box['y'] + box['height'], page.locator('.mobile-nav').bounding_box()['y'], box)
+                bar = page.locator('.mobile-nav')
+                self.assertLessEqual(box['y'] + box['height'], bar.bounding_box()['y'] if bar.is_visible() else 844, box)
                 self.assertFalse(page.evaluate('document.documentElement.scrollWidth>innerWidth+1'))
                 if width == 390:
                     page.screenshot(path=str(OUT / 'home-newcomer-390.png'), full_page=True)
@@ -701,8 +702,8 @@ class MobileQA(unittest.TestCase):
                 expect(page.locator('#dialog[open] [data-action="lesson-finish"]')).to_be_visible()
 
     def test_navigation_leaves_room_for_the_page_between_phone_and_desktop(self):
-        """One navigation at each width, above 960 px at the top and below it at the foot, never over a title."""
-        for width, height in [(800, 1100), (801, 1100), (844, 390), (960, 700), (961, 700), (1001, 700)]:
+        """One navigation at each width, above 760 px at the top and below it at the foot, never over a title."""
+        for width, height in [(760, 1000), (761, 1000), (800, 1100), (801, 1100), (820, 1180), (844, 390), (960, 700), (961, 700)]:
             page = self.open_page(width, height)
             for route, title in [('library', 'Puzzles.'), ('settings', 'Settings and saves.'), ('home', 'Every window is a case.')]:
                 with self.subTest(width=width, route=route):
@@ -721,7 +722,7 @@ class MobileQA(unittest.TestCase):
                             main: document.querySelector('.main').getBoundingClientRect().width,
                             title: clear, wide: document.documentElement.scrollWidth};
                     }""")
-                    self.assertEqual(seen['navs'], ['mobile-nav' if width <= 960 else 'topnav'], seen)
+                    self.assertEqual(seen['navs'], ['mobile-nav' if width <= 760 else 'topnav'], seen)
                     self.assertTrue(seen['title'], seen)
                     self.assertLessEqual(seen['wide'], width + 1, seen)
                     self.assertGreaterEqual(seen['main'], width - 1, seen)
@@ -814,7 +815,7 @@ class MobileQA(unittest.TestCase):
         tonight = page.locator('.tw-card .tw-go[data-action="open"]')
         expect(tonight).to_be_visible()
         self.assertNotIn('nonogram-01', tonight.get_attribute('data-id'))
-        another = page.locator('.tw-below a[href="#/library"]')
+        another = page.locator('.tw-below .tw-kinds a.family-card').first
         expect(another).to_be_visible()
         page.screenshot(path=str(OUT / 'home-solved-390.png'), full_page=True)
         another.tap()
@@ -826,7 +827,7 @@ class MobileQA(unittest.TestCase):
         for name in ['The town', 'Puzzles', 'Long cases', 'Games room', 'Quiet wing', 'Castle']:
             expect(nav.get_by_role('button', name=name, exact=True)).to_be_visible()
         page.evaluate('location.hash = "#/library"')
-        expect(page.locator('.page-head p')).to_contain_text(f'{OFFICIAL_COUNT} cases')
+        expect(page.locator('.tw-all > header p')).to_contain_text(f'{OFFICIAL_COUNT} cases')
         page.evaluate('location.hash = "#/library/bridges"')
         card = page.locator('.puzzle-card').first
         expect(card.locator('.card-art')).to_have_attribute('aria-hidden', 'true')

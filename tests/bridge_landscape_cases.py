@@ -7,7 +7,7 @@ def check_bridge_landscape(page, screenshot=None):
     expect(page.locator('.island')).to_have_count(4)
     geometry = page.evaluate('''() => {
         const nav = document.querySelector('.mobile-nav');
-        const edge = nav && getComputedStyle(nav).position === 'fixed'
+        const edge = nav && getComputedStyle(nav).display !== 'none' && getComputedStyle(nav).position === 'fixed'
             ? nav.getBoundingClientRect().top : innerHeight;
         const islands = [...document.querySelectorAll('.island')].map(el => {
             const r = el.getBoundingClientRect();

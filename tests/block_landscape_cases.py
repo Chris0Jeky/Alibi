@@ -56,7 +56,8 @@ def check_landscape(page, isolated=False, screenshot=None):
             topnav:topnav && getComputedStyle(topnav).display,
             overflow:document.documentElement.scrollWidth > innerWidth + 1};
     }''')
-    assert geometry['topnav'] == 'none', geometry
+    # From 761 px the navigation is at the top; the board, tray and exit must still fit under it.
+    assert (geometry['topnav'] == 'none') == (geometry['width'] <= 760), geometry
     assert not geometry['overflow'], geometry
     assert geometry['exit']['width'] >= 44 and geometry['exit']['height'] >= 44, geometry
     assert geometry['cell']['width'] >= 24 and geometry['cell']['height'] >= 24, geometry
