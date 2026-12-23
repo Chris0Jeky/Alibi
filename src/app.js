@@ -1396,6 +1396,12 @@
         settings.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches,
       );
     (globalThis.AlibiEnvelope || done)(job, current.puzzle, done, paper);
+    // The solved panel covers the page's own button, so it offers the same one.
+    if (job === 'solved' && $('#ev-send') && !$('#dialog [data-action="send-friend"]'))
+      $('#dialog[open] [data-action="review-record"]')?.insertAdjacentHTML(
+        'afterend',
+        B('Send to a friend', 'send-friend', '', 'secondary'),
+      );
   }
   // The board as it first lies, with nothing chosen or checked: the paper in the envelope.
   function blankBoard() {
@@ -2323,7 +2329,7 @@
     if (l.step === 0) {
       dialog(
         m.title + '.',
-        `<div class="dialog-eyebrow">${m.tag} · A short hands-on lesson</div><div class="lesson-art">${art(l.type)}</div><p>${esc(m.goal)}</p><div class="hint-box">${esc(m.gesture)}</div><p class="fine">Replay from the puzzle’s How to play button.</p>`,
+        `<div class="dialog-eyebrow">${m.tag} · A short hands-on lesson</div><div class="lesson-art">${art(l.type)}</div><p>${esc(m.goal)}</p><div class="guide-rules">${m.rules.map((r) => `<div class="guide-rule">${esc(r)}</div>`).join('')}</div><div class="hint-box">${esc(m.gesture)}</div><p class="fine">Replay from the puzzle’s How to play button.</p>`,
         [
           { label: 'Try a tiny example', action: 'lesson-example', icon: 'arrow' },
           { label: 'Start playing', action: 'lesson-finish', secondary: true },
@@ -3566,6 +3572,10 @@
         break;
       case 'review-record':
         reviewRecord();
+        break;
+      case 'send-friend':
+        closeDialog();
+        $('#ev-send')?.click();
         break;
       case 'reveal-confirm':
         revealConfirm();

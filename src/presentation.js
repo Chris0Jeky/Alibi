@@ -73,7 +73,7 @@
       icon: 'witness',
       goal: 'Identify the only candidate who makes exactly the stated number of accounts true.',
       gesture:
-        'Mark accounts as true or false while thinking. Select a candidate, then submit your conclusion.',
+        'Mark accounts as true or false while thinking. Then name the person, below the accounts, and submit your conclusion.',
       rules: [
         'Exactly one listed candidate fits the event in the record. There is no unlisted candidate.',
         'The file tells you exactly how many statements are true. The rest are false.',
