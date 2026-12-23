@@ -16,6 +16,7 @@ second value of each var() is Lamplit. The app's own tokens are set here so that
   position: fixed;
   inset: auto auto 10px 50%;
   width: min(520px, calc(100vw - 16px));
+  max-width: none;
   max-height: none;
   margin: 0;
   padding: 0;
