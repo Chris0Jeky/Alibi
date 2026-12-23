@@ -9,7 +9,7 @@ def check_duel_landscape(page, screenshot=None):
         const nav = document.querySelector('.mobile-nav');
         const edge = nav && getComputedStyle(nav).display !== 'none'
             ? nav.getBoundingClientRect().top : innerHeight;
-        const sidebar = document.querySelector('.sidebar');
+        const topnav = document.querySelector('.topnav');
         const cells = [...document.querySelectorAll('.duel-cell')].map(el => {
             const r = el.getBoundingClientRect();
             return {id:el.id, top:r.top, bottom:r.bottom, left:r.left, right:r.right,
@@ -17,11 +17,11 @@ def check_duel_landscape(page, screenshot=None):
                 exposed:el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))};
         });
         return {width:innerWidth, height:innerHeight, edge, scrollY, cells,
-            sidebar:sidebar && getComputedStyle(sidebar).display,
+            topnav:topnav && getComputedStyle(topnav).display,
             overflow:document.documentElement.scrollWidth > innerWidth + 1};
     }''')
     assert geometry['scrollY'] == 0, geometry
-    assert geometry['sidebar'] == 'none', geometry
+    assert geometry['topnav'] == 'none', geometry
     assert not geometry['overflow'], geometry
     assert len(geometry['cells']) == 36, geometry
     for cell in geometry['cells']:
@@ -29,16 +29,15 @@ def check_duel_landscape(page, screenshot=None):
         assert cell['left'] >= 0 and cell['right'] <= geometry['width'], geometry
         assert cell['width'] >= 28 and cell['height'] >= 28, geometry
         assert cell['exposed'], geometry
-    # The page title stays reachable, and a way back exists: the bottom nav up to 800px wide,
-    # the Games room button above it (no bottom nav there).
+    # The page title stays reachable, and a way back exists: the bottom nav up to 960px wide,
+    # and above 800px the Games room button by the title as well.
     assert page.locator('h1').count() == 1
     if geometry['width'] > 800:
         back = page.locator('.club-gameheading').get_by_role('button', name='Games room')
         expect(back).to_be_visible()
         box = back.bounding_box()
         assert box['y'] >= 0 and box['y'] + box['height'] <= geometry['height'], box
-    else:
-        expect(page.locator('.mobile-nav')).to_be_visible()
+    expect(page.locator('.mobile-nav')).to_be_visible()
     if screenshot:
         page.screenshot(path=str(screenshot))
     before = page.evaluate('AlibiClub.diagnostics().state.runs.duel.log.length')

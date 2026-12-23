@@ -108,8 +108,9 @@ class MobileQA(unittest.TestCase):
                 self.assertTrue(page.evaluate('workshopProbe.result.ok'))
                 if route_change:
                     page.evaluate('() => location.hash = "#/home"')
-                    expect(page.locator('.club-welcome')).to_be_visible()
-                    page.locator('[data-action="navigate"][data-page="workshop"]').first.click()
+                    expect(page.locator('.tw-front')).to_be_visible()
+                    page.locator('.top-actions [data-action="menu"]').click()
+                    page.locator('#dialog [data-page="workshop"]').click()
                     expect(page.locator('.draft-editor')).to_be_visible()
                 desired = (before['rooms'][0] + 1) % len(before['roomNames'])
                 page.locator(f'[data-action="draft-paint"][data-value="{desired}"]').click()
@@ -205,11 +206,11 @@ class MobileQA(unittest.TestCase):
                     # A real successful result must not reopen a dialog after leaving Settings.
                     select_backup()
                     page.evaluate('() => location.hash = "#/home"')
-                    expect(page.locator('.club-welcome')).to_be_visible()
+                    expect(page.locator('.tw-front')).to_be_visible()
                     expect(page.locator('dialog')).not_to_be_visible()
                     page.evaluate('() => window.__backupRouteProbe.release()')
                     self.assertEqual(page.evaluate('() => location.hash'), '#/home')
-                    expect(page.locator('.club-welcome')).to_be_visible()
+                    expect(page.locator('.tw-front')).to_be_visible()
                     expect(page.locator('dialog')).not_to_be_visible()
                     self.assertFalse(errors, errors)
                 finally:
@@ -275,12 +276,12 @@ class MobileQA(unittest.TestCase):
         })''')
         self.assertIn('sudoku', preferences['seen'])
         page.evaluate('() => location.hash = "#/home"')
-        expect(page.locator('.club-welcome')).to_be_visible()
+        expect(page.locator('.tw-front')).to_be_visible()
         expect(page.locator('#dialog')).not_to_be_visible()
         self.assertEqual(page.evaluate('location.hash'), '#/home')
         page.evaluate('() => lessonRouteProbe.release()')
         self.assertEqual(page.evaluate('location.hash'), '#/home')
-        expect(page.locator('.club-welcome')).to_be_visible()
+        expect(page.locator('.tw-front')).to_be_visible()
         expect(page.locator('#dialog')).not_to_be_visible()
         self.assertFalse(errors, errors)
 
@@ -433,7 +434,7 @@ class MobileQA(unittest.TestCase):
                 self.assertGreaterEqual(size['height'], 44)
                 self.assertEqual(host.locator('.bc-stage').evaluate('el => getComputedStyle(el).display'), 'block')
                 if width == 1280:
-                    expect(page.locator('.sidebar')).to_be_visible()
+                    expect(page.locator('.topnav')).to_be_visible()
                 target.click()
                 expect(host).to_have_count(0)
                 self.assertEqual(page.evaluate('location.hash'), '#/salon')
@@ -681,43 +682,49 @@ class MobileQA(unittest.TestCase):
         expect(page.locator('.play-head [data-action="lesson"]')).to_be_focused()
 
     def test_home_starter_is_visible_and_tappable_on_phones(self):
-        """#891: the newcomer starter and 'Find another puzzle' lived in a letter phones hid."""
+        """#891: a phone's newcomer must see the way into a first case and be able to tap it."""
         for width in [360, 390, 430, 768]:
             with self.subTest(width=width):
                 page = self.open_page(width, 844)
-                starter = page.locator('.club-letter [data-action="open"][data-id="nonogram-01"]')
+                starter = page.locator('.tw-card .tw-go[data-action="open"]')
                 expect(starter).to_be_visible()
-                self.assertIn('Find my first puzzle', starter.inner_text())
+                expect(starter).to_have_text('Look inside')
                 box = starter.bounding_box()
                 self.assertGreaterEqual(box['height'], 43.5, box)
                 self.assertLessEqual(box['x'] + box['width'], width, box)
+                self.assertLessEqual(box['y'] + box['height'], page.locator('.mobile-nav').bounding_box()['y'], box)
                 self.assertFalse(page.evaluate('document.documentElement.scrollWidth>innerWidth+1'))
                 if width == 390:
                     page.screenshot(path=str(OUT / 'home-newcomer-390.png'), full_page=True)
                 starter.tap()
-                page.wait_for_function('() => location.hash.startsWith("#/play/nonogram-01")')
+                page.wait_for_function('() => location.hash.startsWith("#/play/scene-01")')
                 expect(page.locator('#dialog[open] [data-action="lesson-finish"]')).to_be_visible()
 
-    def test_side_menu_leaves_room_for_the_page_between_phone_and_desktop(self):
-        """From 801 to 1000 px the menu covered every page but the puzzles until 23 December 2026."""
-        for width, height in [(800, 1100), (801, 1100), (820, 1180), (844, 390), (1000, 700), (1001, 700)]:
+    def test_navigation_leaves_room_for_the_page_between_phone_and_desktop(self):
+        """One navigation at each width, above 960 px at the top and below it at the foot, never over a title."""
+        for width, height in [(800, 1100), (801, 1100), (844, 390), (960, 700), (961, 700), (1001, 700)]:
             page = self.open_page(width, height)
-            for route, title in [('library', 'The puzzle collection.'), ('settings', 'Your space.'), ('home', 'Make yourself at home.')]:
+            for route, title in [('library', 'Puzzles.'), ('settings', 'Settings and saves.'), ('home', 'Every window is a case.')]:
                 with self.subTest(width=width, route=route):
                     page.evaluate('(route) => location.hash = "#/" + route', route)
                     expect(page.locator('.main h1')).to_have_text(title)
                     page.evaluate('scrollTo(0, 0)')
                     seen = page.evaluate("""() => {
-                        const menu = document.querySelector('.sidebar').getBoundingClientRect(),
-                            title = document.querySelector('.main h1'), box = title.getBoundingClientRect();
-                        return {menu: menu.width, main: document.querySelector('.main').getBoundingClientRect().width,
-                            title: title.contains(document.elementFromPoint(box.x + 4, box.y + box.height / 2)),
-                            wide: document.documentElement.scrollWidth};
+                        const title = document.querySelector('.main h1'), box = title.getBoundingClientRect(),
+                            through = title.style.pointerEvents;
+                        // The front page lets clicks through its words; take hits only while measuring.
+                        title.style.pointerEvents = 'auto';
+                        const clear = title.contains(document.elementFromPoint(box.x + 4, box.y + box.height / 2));
+                        title.style.pointerEvents = through;
+                        return {navs: [...document.querySelectorAll('.topnav, .mobile-nav')]
+                                .filter(el => getComputedStyle(el).display !== 'none').map(el => el.className),
+                            main: document.querySelector('.main').getBoundingClientRect().width,
+                            title: clear, wide: document.documentElement.scrollWidth};
                     }""")
+                    self.assertEqual(seen['navs'], ['mobile-nav' if width <= 960 else 'topnav'], seen)
                     self.assertTrue(seen['title'], seen)
                     self.assertLessEqual(seen['wide'], width + 1, seen)
-                    self.assertLess(seen['menu'], 250, seen)
-                    self.assertGreaterEqual(seen['menu'] + seen['main'], width - 1, seen)
+                    self.assertGreaterEqual(seen['main'], width - 1, seen)
 
     def test_quiet_wing_tabs_keep_whole_words_and_the_atlas_its_shape_on_phones(self):
         for width, height in [(320, 640), (390, 844)]:
@@ -756,18 +763,31 @@ class MobileQA(unittest.TestCase):
     def test_home_first_screen_starts_a_first_case_on_phones(self):
         """First-use, 23 December 2026: the first screen of a phone had nothing to press but tabs."""
         page = self.open_page(390, 760)
-        start = page.locator('.club-start [data-action="story-play"]')
+        start = page.locator('.tw-card .tw-go[data-action="open"]')
         expect(start).to_be_visible()
-        self.assertTrue(start.evaluate('''el => el.getBoundingClientRect().bottom + 120 <=
-            document.querySelector('.mobile-nav').getBoundingClientRect().top'''),
-            'the start button must stay on the first screen with the 120 px notice above it')
-        self.assertLessEqual(page.locator('.theatre-rail').bounding_box()['height'], 70)
+        room = start.evaluate('''el => document.querySelector('.mobile-nav').getBoundingClientRect().top -
+            el.getBoundingClientRect().bottom''')
+        self.assertGreaterEqual(room, 0, 'the start button is on the first screen')
+        # The hosted site's Beta notice sits in the page above the app and is 120 px at this width.
+        with self.subTest(notice=120):
+            self.assertGreaterEqual(room, 120,
+                'the start button must stay on the first screen with the 120 px notice above it')
         start.tap()
         page.locator('#dialog[open] .guide-rule').first.wait_for()
         self.assertTrue(page.locator('#dialog [data-action="lesson-finish"]').evaluate(
             'el => el.getBoundingClientRect().bottom <= innerHeight'), 'the lesson fits one phone screen')
         page.locator('#dialog [data-action="lesson-finish"]').tap()
-        self.assertGreaterEqual(page.locator('.accuse-options .btn').first.bounding_box()['height'], 43.5)
+        # Tonight's first case is a floor plan: its people and tools are what a newcomer presses next.
+        page.locator('.tb [id^="who-"]').first.wait_for()
+        presses = page.evaluate('''() => [...document.querySelectorAll(
+            '.tb [id^="who-"], #tb-undo, #tb-notes, #tb-clues, #tb-check, #tb-hint')].map(el => {
+            const r = el.getBoundingClientRect();
+            return {id:el.id, width:r.width, height:r.height, bottom:r.bottom, screen:innerHeight};
+        })''')
+        self.assertGreaterEqual(len(presses), 7, presses)
+        for press in presses:
+            self.assertGreaterEqual(min(press['width'], press['height']), 43.5, press)
+            self.assertLessEqual(press['bottom'], press['screen'], press)
 
     def test_opening_lesson_states_the_rules_a_newcomer_breaks(self):
         """First-use, 23 December 2026: Sun & moon was refused twice for rules its lesson left out."""
@@ -789,18 +809,24 @@ class MobileQA(unittest.TestCase):
         if page.locator('#dialog[open]').count():
             page.locator('#dialog[open] [data-action="close-dialog"]').first.click()
         page.evaluate('location.hash = "#/home"')
-        another = page.locator('.club-letter [data-action="navigate"][data-page="library"]')
+        expect(page.locator('.tw-say')).to_contain_text('1 lit')
+        expect(page.locator('.tw-say')).not_to_contain_text('The town has gone dark')
+        tonight = page.locator('.tw-card .tw-go[data-action="open"]')
+        expect(tonight).to_be_visible()
+        self.assertNotIn('nonogram-01', tonight.get_attribute('data-id'))
+        another = page.locator('.tw-below a[href="#/library"]')
         expect(another).to_be_visible()
-        expect(page.locator('.club-start')).to_have_count(0)
-        self.assertIn('Find another puzzle', another.inner_text())
         page.screenshot(path=str(OUT / 'home-solved-390.png'), full_page=True)
         another.tap()
         page.wait_for_function('() => location.hash.startsWith("#/library")')
 
     def test_readable_navigation_and_card_names(self):
         page = self.open_page(1280, 900)
-        expect(page.get_by_role('button', name=f'The puzzle collection, {OFFICIAL_COUNT} puzzles', exact=True)).to_be_visible()
-        expect(page.get_by_role('button', name='The games room', exact=True)).to_be_visible()
+        nav = page.get_by_role('navigation', name='Main navigation')
+        for name in ['The town', 'Puzzles', 'Long cases', 'Games room', 'Quiet wing', 'Castle']:
+            expect(nav.get_by_role('button', name=name, exact=True)).to_be_visible()
+        page.evaluate('location.hash = "#/library"')
+        expect(page.locator('.page-head p')).to_contain_text(f'{OFFICIAL_COUNT} cases')
         page.evaluate('location.hash = "#/library/bridges"')
         card = page.locator('.puzzle-card').first
         expect(card.locator('.card-art')).to_have_attribute('aria-hidden', 'true')
@@ -810,89 +836,48 @@ class MobileQA(unittest.TestCase):
         self.assertIn('5 × 5', name)
         self.assertIn('Not started', name)
 
-    def test_mobile_navigation_and_edition_are_readable(self):
+    def test_mobile_navigation_and_tonight_card_are_readable(self):
         for width in [320, 390, 430]:
             with self.subTest(width=width):
                 page = self.open_page(width, 844)
-                expect(page.locator('.club-welcome')).to_be_visible()
+                expect(page.locator('.tw-front')).to_be_visible()
                 buttons = page.locator('.mobile-nav button')
+                expect(buttons).to_have_count(5)
                 sizes = buttons.evaluate_all('els => els.map(el => el.getBoundingClientRect().height)')
                 self.assertLessEqual(max(sizes) - min(sizes), 1, sizes)
                 expect(page.locator('.mobile-nav [data-page="salon"]')).to_have_accessible_name('Games room')
                 expect(page.locator('.mobile-nav [data-page="salon"] span')).to_have_text('Games')
-                sizes = page.locator('.club-welcome .eyebrow, .club-welcome .club-new').evaluate_all(
+                sizes = page.locator('.tw-card .tw-when, .mobile-nav button span').evaluate_all(
                     'els => els.map(el => parseFloat(getComputedStyle(el).fontSize))')
                 self.assertTrue(sizes and min(sizes) >= 11, sizes)
                 self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width + 1)
 
 
-    def test_feature_heading_respects_page_hierarchy(self):
+    def test_tonight_heading_respects_page_hierarchy(self):
         measurements = []
         for width in [320, 390, 768, 1280, 1440]:
             page = self.open_page(width, 900)
-            expect(page.locator('.club-welcome h1')).to_be_visible()
-            visited = set()
-            for _ in range(4):
-                edition = page.locator('.club-hero').get_attribute('data-theatre-story')
-                self.assertNotIn(edition, visited)
-                visited.add(edition)
-                with self.subTest(width=width, edition=edition):
-                    geometry = page.evaluate('''() => {
-                        const pageTitle = document.querySelector('.club-welcome h1');
-                        const feature = document.querySelector('.hero-copy h2');
-                        const title = feature.getBoundingClientRect();
-                        const card = document.querySelector('.club-hero').getBoundingClientRect();
-                        return {width:innerWidth, edition:document.querySelector('.club-hero').dataset.theatreStory,
-                            pageSize:parseFloat(getComputedStyle(pageTitle).fontSize),
-                            featureSize:parseFloat(getComputedStyle(feature).fontSize),
-                            contained:title.left >= card.left && title.right <= card.right + 1 &&
-                                title.top >= card.top && title.bottom <= card.bottom + 1,
-                            overflow:document.documentElement.scrollWidth > innerWidth + 1};
-                    }''')
-                    measurements.append(geometry)
-                    page.screenshot(path=str(OUT / f'type-{width}-{edition}.png'))
-                    self.assertLessEqual(geometry['featureSize'], geometry['pageSize'], geometry)
-                    self.assertGreaterEqual(geometry['featureSize'], 24, geometry)
-                    self.assertTrue(geometry['contained'], geometry)
-                    self.assertFalse(geometry['overflow'], geometry)
-                page.get_by_role('button', name='Next edition', exact=False).click()
-                expect(page.locator('.club-hero')).not_to_have_attribute('data-theatre-story', edition)
+            expect(page.locator('.tw-front h1')).to_be_visible()
+            with self.subTest(width=width):
+                geometry = page.evaluate('''() => {
+                    const pageTitle = document.querySelector('.tw-front h1');
+                    const feature = document.querySelector('.tw-card h2');
+                    const title = feature.getBoundingClientRect();
+                    const card = document.querySelector('.tw-card').getBoundingClientRect();
+                    return {width:innerWidth,
+                        pageSize:parseFloat(getComputedStyle(pageTitle).fontSize),
+                        featureSize:parseFloat(getComputedStyle(feature).fontSize),
+                        contained:title.left >= card.left && title.right <= card.right + 1 &&
+                            title.top >= card.top && title.bottom <= card.bottom + 1,
+                        overflow:document.documentElement.scrollWidth > innerWidth + 1};
+                }''')
+                measurements.append(geometry)
+                page.screenshot(path=str(OUT / f'type-{width}.png'))
+                self.assertLessEqual(geometry['featureSize'], geometry['pageSize'], geometry)
+                self.assertGreaterEqual(geometry['featureSize'], 24, geometry)
+                self.assertTrue(geometry['contained'], geometry)
+                self.assertFalse(geometry['overflow'], geometry)
         (OUT / 'typography-metrics.json').write_text(json.dumps(measurements, indent=2))
-
-    def test_desk_news_feature_cards_follow_type_ramp(self):
-        measurements = []
-        for width in [390, 1280]:
-            page = self.open_page(width, 900)
-            news = page.locator('.club-news')
-            expect(news).to_be_visible()
-            sizes = page.evaluate('''() => {
-                const token = role => parseFloat(getComputedStyle(document.documentElement)
-                    .getPropertyValue(`--text-${role}`));
-                const size = selector => parseFloat(getComputedStyle(document.querySelector(selector)).fontSize);
-                const cards = [...document.querySelectorAll('.news-features > button')];
-                return {
-                    width: innerWidth,
-                    title: size('.news-features strong'), titleToken: token('h3'),
-                    body: size('.news-features span span'), bodyToken: token('body'),
-                    action: size('.news-features b'), actionToken: token('meta'),
-                    eyebrow: size('.news-features .eyebrow'), eyebrowToken: token('eyebrow'),
-                    cardHeights: cards.map(card => card.getBoundingClientRect().height),
-                    documentWidth: document.documentElement.scrollWidth
-                };
-            }''')
-            measurements.append(sizes)
-            news.screenshot(path=str(OUT / f'desk-news-ramp-{width}.png'))
-            expected = (20 if width <= 600 else 22, 16, 13, 11)
-            actual = (sizes['title'], sizes['body'], sizes['action'], sizes['eyebrow'])
-            self.assertEqual(actual, expected, sizes)
-            self.assertEqual(
-                actual,
-                (sizes['titleToken'], sizes['bodyToken'], sizes['actionToken'], sizes['eyebrowToken']),
-                sizes,
-            )
-            self.assertTrue(all(height >= 44 for height in sizes['cardHeights']), sizes)
-            self.assertLessEqual(sizes['documentWidth'], width + 1, sizes)
-        (OUT / 'desk-news-ramp-metrics.json').write_text(json.dumps(measurements, indent=2))
 
     def test_shared_library_headings_follow_type_ramp(self):
         measurements = []
@@ -959,7 +944,7 @@ class MobileQA(unittest.TestCase):
                 self.assertEqual(size['w'], grid_width, size)
                 self.assertEqual(size['h'], grid_width, size)
                 if width == 1280:
-                    expect(page.locator('.sidebar')).to_be_visible()
+                    expect(page.locator('.topnav')).to_be_visible()
 
 
 if __name__ == '__main__':
