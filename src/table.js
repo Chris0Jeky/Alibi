@@ -242,21 +242,6 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
   }
   // A sealed case (src/envelope.js): a scene that came from a friend, or a solved one to send on.
   let sealed = false;
-  function envelope(job, done) {
-    const s = doc.createElement('script'),
-      from = run,
-      go = () => {
-        clearTimeout(s.late);
-        s.onload = s.onerror = null;
-        // Another puzzle may be open by now; it asks for itself.
-        if (from === run) (G.AlibiEnvelope || done)(job, run.puzzle, done);
-      };
-    if (G.AlibiEnvelope) return go();
-    s.late = setTimeout(go, 4000);
-    s.onload = s.onerror = go;
-    s.src = 'ENVELOPE_URL';
-    doc.head.append(s);
-  }
   function solved(p, s) {
     const who = p.people.find((w) => w.id === C.murderer(p, s)),
       victim = p.people.find((w) => w.id === p.victim),
@@ -534,14 +519,14 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     wasPaused = ui.paused;
     if (sealed === true) {
       sealed = 1;
-      envelope('open', () => {
+      ui.envelope('open', () => {
         sealed = false;
         if (!$('.tb')) return;
         $('.tb').inert = false;
         tell('Pick someone up, then tap the square where they stood. Every clue is true.');
         id('main').focus({ preventScroll: true });
       });
-    } else if (run.completedAt) envelope('solved', () => {});
+    } else if (run.completedAt) ui.envelope('solved', () => {});
   }
   // The wood, the lamp and the spoken line live outside #app, so a redraw never restarts them.
   function room() {

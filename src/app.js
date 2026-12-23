@@ -1368,20 +1368,51 @@
         : p.people.map((name, id) => ({ name, id }));
     return `<section class="accusation"><div class="eyebrow">${p.type === 'witness' ? 'Test your conclusion' : 'The final deduction'}</div><h3>${esc(p.question || (p.type === 'scene' ? 'Who was alone with the victim?' : p.type === 'witness' ? `Who ${X.witnessAction(p)}?` : 'Who took the missing object?'))}</h3><p>${p.questionContext ? esc(p.questionContext) : p.type === 'scene' ? 'Only one suspect shares the victim’s room. Select them, then make your accusation.' : p.type === 'dossier' ? `The evidence links the theft to whoever carried the ${esc(p.categories[1].values[p.targetItem])}.` : typeof p.action === 'string' && p.action.trim() ? `Choose the only candidate who ${esc(X.witnessAction(p))}; your T/F notes do not affect your answer.` : 'Choose the only suspect who makes the truth count work. Your T/F notes do not affect your answer.'}</p><div class="accuse-options">${people.map((person) => B(esc(person.name), 'choose-accuse', '', 'secondary ' + (String(accuseChoice) === String(person.id) ? 'active' : ''), `data-id="${esc(person.id)}" aria-pressed="${String(accuseChoice) === String(person.id)}"`)).join('')}</div><div style="margin-top:13px">${B(p.type === 'witness' || p.questionContext ? 'Submit conclusion' : 'Make accusation', 'submit-accuse', 'check', '', accuseChoice === null ? 'disabled' : '')}</div></section>`;
   }
+  // An optional chunk is waited for at most 4 s, and asked for again if it failed.
+  const loading = {};
+  const chunk = (url) =>
+    Promise.race([
+      (loading[url] ||= new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = url;
+        s.onload = s.onerror = () => resolve((loading[url] = null));
+        document.head.append(s);
+      })),
+      new Promise((resolve) => setTimeout(resolve, 4000)),
+    ]);
   // The lamplit table (src/table.js) is an optional chunk; without it a scene keeps the page below.
-  let tableLoad;
   async function openTable() {
-    if (cfg.table && !globalThis.AlibiTable)
-      await Promise.race([
-        (tableLoad ||= new Promise((resolve) => {
-          const s = document.createElement('script');
-          s.src = cfg.table;
-          s.onload = s.onerror = () => resolve((tableLoad = null));
-          document.head.append(s);
-        })),
-        new Promise((resolve) => setTimeout(resolve, 4000)),
-      ]);
+    if (cfg.table && !globalThis.AlibiTable) await chunk(cfg.table);
     return globalThis.AlibiTable;
+  }
+  // A sealed puzzle (src/envelope.js): one that came from a friend, or a solved one to send on.
+  async function envelope(job, done, paper) {
+    const from = routeSerial;
+    if (cfg.envelope && !globalThis.AlibiEnvelope) await chunk(cfg.envelope);
+    // Another puzzle may be open by now; it asks for itself.
+    if (from !== routeSerial) return;
+    // The table says when to skip the show; for the ordinary page it is said here.
+    if (paper)
+      document.documentElement.classList.toggle(
+        'tb-plain',
+        settings.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches,
+      );
+    (globalThis.AlibiEnvelope || done)(job, current.puzzle, done, paper);
+  }
+  // The board as it first lies, with nothing chosen or checked: the paper in the envelope.
+  function blankBoard() {
+    const p = current.puzzle,
+      was = [selectedCell, checking, zoomed, bridgeAnchor, dossierTab];
+    [selectedCell, checking, zoomed, bridgeAnchor, dossierTab] = [-1, false, false, null, 0];
+    const html = board(p, E[p.type].initial(p)).replace(/ id="[^"]*"/g, '');
+    [selectedCell, checking, zoomed, bridgeAnchor, dossierTab] = was;
+    return html;
+  }
+  // Behind an unopened envelope the page is unseen, takes no tap or key, and its clock waits.
+  function veil(on) {
+    const app = $('#app');
+    app.inert = on;
+    app.style.opacity = on ? 0 : '';
   }
   // One way back: every control names and opens the place this puzzle was opened from.
   function backLabel() {
@@ -1443,6 +1474,7 @@
         reveal: chapterReveal(p),
         act,
         undo,
+        envelope,
         checking,
         context,
         difficulty,
@@ -1677,6 +1709,9 @@
       $('#app').innerHTML = shell((views[route.page] || home)());
       globalThis.AlibiUsageSlot?.();
       globalThis.AlibiVoices?.(current, records);
+      // The table offers this itself.
+      if (current?.completedAt && !current.rehearsal && !$('.tb'))
+        envelope('solved', () => {}, blankBoard);
       {
         const mainEl = document.getElementById('main');
         if (mainEl) mainEl.inert = updateRequested;
@@ -4287,6 +4322,7 @@
     if (
       !current ||
       $('#dialog').open ||
+      $('#app').inert ||
       ['INPUT', 'TEXTAREA', 'SELECT', 'SUMMARY'].includes(e.target.tagName)
     )
       return;
@@ -4465,6 +4501,7 @@
     // This is not lesson completion: a route change must not mark a lesson seen.
     dialogOpener = null;
     closeDialog();
+    if ($('#app').inert) veil(false);
     const focusTarget = document.documentElement.dataset.ft;
     if (!focusTarget || focusTarget !== location.hash) {
       delete document.documentElement.dataset.f;
@@ -4591,19 +4628,36 @@
     window.scrollTo({ top: back?.hash === route.hash ? back.y : 0, behavior: 'instant' });
     if (rehearsed && route.page === 'workshop') $('.draft-editor')?.scrollIntoView();
     document.title = current ? `${current.puzzle.title} · Alibi` : 'Alibi · A little room to think';
-    if (
-      current &&
-      !current.rehearsal &&
-      !prefs.seen.includes(current.puzzle.type) &&
-      !storageFatal &&
-      !saveError
-    )
-      // A case from a friend opens with its envelope, and the table says what to do.
-      if (table && query === 'sealed' && !current.moves) {
-        prefs.seen.push('scene');
-        savePreferences();
-      } else startLesson(current.puzzle.type, true);
-    else revealPlayBoard();
+    const learn = () => {
+      if (
+        current &&
+        !current.rehearsal &&
+        !prefs.seen.includes(current.puzzle.type) &&
+        !storageFatal &&
+        !saveError
+      )
+        // A case from a friend opens with its envelope, and the table says what to do.
+        if (table && query === 'sealed' && !current.moves) {
+          prefs.seen.push('scene');
+          savePreferences();
+        } else startLesson(current.puzzle.type, true);
+      else revealPlayBoard();
+    };
+    // The table greets its own sealed case. A lesson, if due, follows the broken seal.
+    if (query === 'sealed' && current && !table && !current.moves && !current.completedAt) {
+      revealPlayBoard();
+      veil(true);
+      envelope(
+        'open',
+        () => {
+          if (serial !== routeSerial) return;
+          veil(false);
+          $('#main').focus({ preventScroll: true });
+          learn();
+        },
+        blankBoard,
+      );
+    } else learn();
     if ((closedDialog || (focusSerial && focusSerial === routeFocusSerial)) && !$('#dialog').open) {
       if (route.page !== 'quiet' || !AlibiActivities.focusDestination?.())
         $('#main')?.focus({ preventScroll: true });
@@ -4618,7 +4672,14 @@
     loadRoute(focusSerial).catch((e) => toast(e.message, true));
   });
   setInterval(() => {
-    if (current && !paused && !document.hidden && !$('dialog[open]') && !current.completedAt) {
+    if (
+      current &&
+      !paused &&
+      !document.hidden &&
+      !$('dialog[open]') &&
+      !$('#app').inert &&
+      !current.completedAt
+    ) {
       sessionSeconds++;
       if ($('#timer')) $('#timer').textContent = time(sessionSeconds);
       if (sessionSeconds % 15 === 0) enqueueSave();

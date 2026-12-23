@@ -1,7 +1,8 @@
-/* A sealed case: a crime scene one person sends to another. An optional chunk that the table
-(src/table.js) loads for two jobs: 'open' greets a scene that arrived through a link ending in
-?sealed, and 'solved' offers to send the scene just solved. The link names the puzzle and nothing
-else; it is made here, and leaves the device only when the player shares or copies it. */
+/* A sealed case: a puzzle one person sends to another. An optional chunk loaded for two jobs:
+'open' greets a puzzle that arrived through a link ending in ?sealed, and 'solved' offers to send the
+one just solved. The table (src/table.js) shows scenes; any other puzzle hands over `paper`, which
+draws its board as it first lies. The link names the puzzle and nothing else; it is made here, and
+leaves the device only when the player shares or copies it. */
 (function (G) {
   'use strict';
   if (G.AlibiEnvelope) return;
@@ -9,25 +10,34 @@ else; it is made here, and leaves the device only when the player shares or copi
     icon = G.AlibiUI.icon,
     SEALED = /\?sealed$/,
     EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)',
-    esc = (v) =>
-      String(v ?? '').replace(
-        /[&<>"']/g,
-        (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
-      ),
+    PARTS = '.board-scroll, .logic-table, .witness-rule, .statement-list',
     box = (cls, inner = '') => `<div class="ev-box ${cls}">${inner}</div>`,
     wax = '<span class="ev-wax"><b>a:</b></span>';
 
-  // The plan as a sheet of paper lying exactly where the table shows it.
-  function sheet() {
-    const from = doc.querySelector('.tb-sheet').getBoundingClientRect(),
-      plan = doc.querySelector('.tb-plan').getBoundingClientRect(),
-      el = doc.createElement('div'),
-      copy = doc.querySelector('.tb-plan').cloneNode(true);
-    copy.querySelectorAll('.tb-tone, #tb-may, pattern').forEach((x) => x.remove());
+  // The plan or board as a sheet of paper lying exactly where the page shows it.
+  function sheet(paper) {
+    const el = doc.createElement('div');
+    let from, height;
+    if (paper) {
+      // The same parts as on the page, cut to the shape of a page when they are tall.
+      el.innerHTML = paper();
+      el.replaceChildren(...el.querySelectorAll(PARTS));
+      const live = [...doc.querySelectorAll(PARTS)];
+      from = live[0].getBoundingClientRect();
+      height = Math.min(live.at(-1).getBoundingClientRect().bottom - from.top, from.width * 1.2);
+    } else {
+      from = doc.querySelector('.tb-sheet').getBoundingClientRect();
+      height = from.height;
+      const live = doc.querySelector('.tb-plan'),
+        plan = live.getBoundingClientRect(),
+        copy = live.cloneNode(true);
+      copy.querySelectorAll('.tb-tone, #tb-may, pattern').forEach((x) => x.remove());
+      copy.style.cssText = `position:absolute;inset:auto;left:${plan.left - from.left}px;top:${plan.top - from.top}px;width:${plan.width}px;height:${plan.height}px`;
+      el.append(copy);
+    }
     el.className = 'ev-sheet';
-    el.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px`;
-    copy.style.cssText = `position:absolute;inset:auto;left:${plan.left - from.left}px;top:${plan.top - from.top}px;width:${plan.width}px;height:${plan.height}px`;
-    el.append(copy);
+    el.inert = true;
+    el.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${height}px`;
     return el;
   }
 
@@ -35,38 +45,48 @@ else; it is made here, and leaves the device only when the player shares or copi
   const sendable = (p) =>
     G.ALIBI_VOICES?.origin === G.location.origin &&
     G.ALIBI_CATALOG.puzzles.some((q) => q.id === p.id && q.revision === p.revision);
-  function offer(puzzle) {
-    const next = doc.getElementById('tb-next');
+  function offer(puzzle, paper) {
+    const next = doc.querySelector('#tb-next, .play-end [data-action=review-record]');
     if (!next || doc.getElementById('ev-send') || !sendable(puzzle)) return;
     next.insertAdjacentHTML(
       'afterend',
-      '<button class="ev-send-on" id="ev-send"><i></i>Send to a friend</button>',
+      `<button class="ev-send-on${paper ? ' btn secondary' : ''}" id="ev-send"><i></i>Send to a friend</button>`,
     );
     doc.getElementById('ev-send').addEventListener('click', () => {
-      envelope('send', puzzle, () => doc.getElementById('ev-send')?.focus({ preventScroll: true }));
+      const back = () => doc.getElementById('ev-send')?.focus({ preventScroll: true });
+      envelope('send', puzzle, back, paper);
     });
   }
 
-  function envelope(job, puzzle, done) {
-    if (job === 'solved') return offer(puzzle);
+  function envelope(job, puzzle, done, paper) {
+    if (job === 'solved') return offer(puzzle, paper);
     // The player may have gone elsewhere while this chunk was on its way.
-    if (!doc.querySelector('.tb-sheet') || (job === 'open' && !SEALED.test(G.location.hash)))
+    if (
+      !doc.querySelector(paper ? PARTS : '.tb-sheet') ||
+      (job === 'open' && !SEALED.test(G.location.hash))
+    )
       return done();
     const opening = job === 'open',
       arrived = G.location.hash,
+      // Set by the table, or by the app for the ordinary page.
       calm = doc.documentElement.classList.contains('tb-plain'),
-      level = (doc.querySelector('.tb .difficulty')?.textContent || puzzle.difficulty).split(
-        ' · ',
-      )[0],
-      about = `${level} crime scene. ${puzzle.people.length} people, ${puzzle.clues.length} clues.`,
+      type = puzzle.type,
+      noun = /scene|dossier|witness/.test(type) ? 'case' : 'puzzle',
+      // The header above the board already gives the level and, beside it, the size.
+      level = doc.querySelector('#main .difficulty'),
+      about = `${level.textContent.split(' · ')[0]} ${
+        type === 'scene'
+          ? `crime scene. ${puzzle.people.length} people, ${puzzle.clues.length} clues`
+          : `${G.AlibiUI.data[type].title.toLowerCase()}. ${level.nextSibling.textContent}`
+      }.`,
       link = `${G.location.origin}/case/#/play/${puzzle.id}@${puzzle.revision}?sealed`,
-      text = `I sealed a case for you: “${puzzle.title}”. ${about}`,
+      text = `I sealed a ${noun} for you: “${puzzle.title}”. ${about}`,
       share = !!G.navigator.share,
       el = doc.createElement('dialog');
-    el.className = `ev ev-${job}`;
+    el.className = `ev ev-${job}${paper ? ' ev-page' : ''}`;
     el.setAttribute('aria-labelledby', 'ev-title');
     if (opening) el.tabIndex = -1;
-    el.innerHTML = `<div class="ev-dark"></div><div class="ev-stage" aria-hidden="true">${box('ev-back')}${box('ev-pocket', '<i></i><i></i><i></i>')}${box('ev-flap', '<i></i><i></i>')}${box('ev-seal', wax + wax)}</div><div class="ev-words"><small>${opening ? 'A sealed case, for you' : 'Sealed and ready'}</small><h2 id="ev-title">${esc(puzzle.title)}</h2><p>${esc(about)}</p>${
+    el.innerHTML = `<div class="ev-dark"></div><div class="ev-stage" aria-hidden="true">${box('ev-back')}${box('ev-pocket', '<i></i><i></i><i></i>')}${box('ev-flap', '<i></i><i></i>')}${box('ev-seal', wax + wax)}</div><div class="ev-words"><small>${opening ? `A sealed ${noun}, for you` : 'Sealed and ready'}</small><h2 id="ev-title"></h2><p></p>${
       opening
         ? '<button class="ev-go" id="ev-break">Break the seal</button>'
         : `<div class="ev-row"><button class="ev-go" id="ev-${share ? 'share' : 'copy'}" autofocus>${share ? 'Send it' : 'Copy the link'}</button>${share ? '<button id="ev-copy">Copy the link</button>' : ''}</div><p class="ev-fine" id="ev-said" role="status">The link holds only the puzzle. Your moves and your time stay here.</p>`
@@ -74,11 +94,11 @@ else; it is made here, and leaves the device only when the player shares or copi
     doc.body.append(el);
     const $ = (q) => el.querySelector(q),
       stage = $('.ev-stage'),
-      paper = sheet(),
+      page = sheet(paper),
       // Where the paper lies when it is inside: small, and square to the envelope.
       inside = () => {
         const e = $('.ev-back').getBoundingClientRect(),
-          p = paper.getBoundingClientRect();
+          p = page.getBoundingClientRect();
         return [
           e.left + e.width / 2 - (p.left + p.width / 2),
           e.top + e.height / 2 - (p.top + p.height / 2),
@@ -86,6 +106,8 @@ else; it is made here, and leaves the device only when the player shares or copi
         ];
       },
       running = [];
+    $('h2').textContent = puzzle.title;
+    $('.ev-words p').textContent = about;
     let over = false,
       opened = false;
     const move = (target, frames, duration, delay = 0, easing = EASE) => {
@@ -109,7 +131,7 @@ else; it is made here, and leaves the device only when the player shares or copi
     el.showModal();
     // The envelope itself takes the first focus, so Enter breaks the seal and no ring is drawn.
     if (opening) el.focus();
-    stage.children[0].after(paper);
+    stage.children[0].after(page);
     const [x, y, s] = inside(),
       at = (dy, size = s) => `translate(${x}px, ${y + dy}px) scale(${size})`,
       flap = $('.ev-flap'),
@@ -139,17 +161,19 @@ else; it is made here, and leaves the device only when the player shares or copi
         'ease-in-out',
       );
       move(flap.lastChild, { opacity: [0, 0, 1, 1], offset: [0, 0.5, 0.5, 1] }, 520, 230);
-      await move(paper, { transform: [at(0), at(-high * 0.62)] }, 460, 640);
+      await move(page, { transform: [at(0), at(-high * 0.62)] }, 460, 640);
       if (over) return;
       el.querySelectorAll('.ev-box:not(.ev-seal)').forEach((b) =>
         move(b, { translate: ['0 0', '0 70vh'], opacity: [1, 1, 0] }, 620, 0, 'ease-in'),
       );
       move($('.ev-dark'), { opacity: [1, 0] }, 700);
       move(stage, { rotate: ['-2deg', '0deg'] }, 720, 40);
-      await move(paper, { transform: [at(-high * 0.62), 'none'] }, 720, 40);
+      await move(page, { transform: [at(-high * 0.62), 'none'] }, 720, 40);
       if (over) return;
       doc
-        .querySelectorAll('.tb-head, .tb-slip, .tb-tray, .tb-dock, .tb-evidence')
+        .querySelectorAll(
+          '.tb-head, .tb-slip, .tb-tray, .tb-dock, .tb-evidence, .play-head, .controls, .main-tools, .evidence-column',
+        )
         .forEach((part, i) =>
           part.animate(
             { opacity: [0, 1], translate: ['0 10px', '0 0'] },
@@ -166,7 +190,7 @@ else; it is made here, and leaves the device only when the player shares or copi
     }
 
     if (opening) {
-      paper.style.transform = at(0);
+      page.style.transform = at(0);
       if (!calm) {
         move(
           stage,
@@ -178,7 +202,7 @@ else; it is made here, and leaves the device only when the player shares or copi
       stage.addEventListener('click', open);
       $('#ev-break').addEventListener('click', open);
     } else {
-      paper.style.transform = at(0);
+      page.style.transform = at(0);
       if (!calm) {
         move($('.ev-words'), { opacity: [0, 1] }, 360, 380);
         // The plan lifts off the table and goes in; the flap comes down; the wax is pressed.
@@ -188,7 +212,7 @@ else; it is made here, and leaves the device only when the player shares or copi
           480,
         );
         move($('.ev-back'), { translate: ['0 60vh', '0 0'] }, 480);
-        move(paper, { transform: ['none', at(-high * 0.62), at(0)], offset: [0, 0.62, 1] }, 1000);
+        move(page, { transform: ['none', at(-high * 0.62), at(0)], offset: [0, 0.62, 1] }, 1000);
         move(
           flap,
           [
