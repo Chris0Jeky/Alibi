@@ -191,6 +191,8 @@ jobs:
         run: python tests/browser_looks.py
       - name: Send and open every kind of puzzle in its envelope
         run: python tests/browser_sealed.py
+      - name: See how each kind of puzzle ends
+        run: python tests/browser_ending.py
       - name: Verify an in-progress game survives a release update
         run: python tests/browser_update.py
       - name: Exercise optional rooms in the local Cloudflare runtime
