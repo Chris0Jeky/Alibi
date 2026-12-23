@@ -503,3 +503,50 @@ html:not([data-look='book']) body:has(.boot) {
 #dialog-title:focus {
   outline: none;
 }
+/* Beside a board: the guide, the notes and the labels are read, so they get reading sizes. */
+.playing .evidence-column :is(p, li, .guide-rule, .guide-tip, .hint-box, textarea, .clue-text) {
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+.playing
+  :is(
+    .play-title .row,
+    .play-title .row span,
+    .save-state,
+    .info-note,
+    .play-context summary,
+    .evidence-tabs button
+  ) {
+  font-size: 14px;
+}
+.playing :is(.eyebrow, .board-key span, .board-instruction) {
+  font-size: 13px;
+}
+.playing .main-tools .tool {
+  font-size: 13px;
+}
+.playing
+  :is(
+    .board-legend,
+    .board-legend .row,
+    .witness-rule span,
+    .logic-summary div,
+    .logic-summary span
+  ) {
+  font-size: 13px;
+}
+.playing .logic-table :is(.logic-col, .logic-row) {
+  font-size: 13px;
+}
+.playing .evidence-column :is(.row.between, .row.between span, .clue-num) {
+  font-size: 13px;
+}
+.playing .evidence-column .case-intro {
+  font-size: 15.5px;
+}
+html[data-look] .shell .main .club-boardpanel.club-boardpanel {
+  --muted: color-mix(in srgb, var(--pk-muted) 78%, var(--pk-ink));
+}
+.playing :is(.accusation p, .person-btn) {
+  font-size: 14px;
+}
