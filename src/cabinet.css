@@ -125,9 +125,6 @@ body {
 .panel .fine {
   font-size: 13px;
 }
-.club-note p {
-  font-size: 14px;
-}
 .footer,
 .footer button {
   font-size: 12px;
@@ -329,9 +326,6 @@ html[data-large='true'] .evidence-list {
   }
   .mobile-nav button {
     font-size: 11px;
-  }
-  .club-note p {
-    font-size: 14px;
   }
 }
 .card-open:focus-visible {
