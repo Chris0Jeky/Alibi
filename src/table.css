@@ -1181,17 +1181,21 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
     color: var(--tb-ink);
     transition: transform var(--tb-t) var(--tb-ease);
   }
+  /* Not in the transform, or Firefox would tilt every slip again after a move. */
   .tb-clue:nth-of-type(odd) {
-    transform: rotate(-0.6deg);
+    rotate: -0.6deg;
   }
   .tb-clue:nth-of-type(even) {
-    transform: rotate(0.5deg) translateX(4px);
+    rotate: 0.5deg;
+    translate: 4px;
   }
   .tb-clue:is(.tb-mine, :has([data-pick][aria-pressed='true'])) {
     z-index: 1;
     box-shadow:
       0 0 0 2px var(--tb-glow),
       0 14px 22px -6px rgba(0, 0, 0, 0.6);
+    rotate: none;
+    translate: none;
     transform: translateX(-10px);
   }
   .tb-clue:has([data-pick][aria-pressed='true']) {
