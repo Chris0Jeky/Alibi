@@ -793,7 +793,7 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
     return `<section class="tw-front${town.fresh.size ? ' tw-lighting' : ''}" data-tw="${town.wide ? 'wide' : 'tall'}"><svg class="t-map" viewBox="0 0 ${L.w} ${L.h}" preserveAspectRatio="xMidYMax slice" role="group" aria-label="The town, ${total} windows">${map}</svg><div class="tw-say"><h1>Every window is a case.</h1><p>${
       town.count
         ? `<strong>${town.count} lit</strong>, ${total - town.count} still dark. ${near ? `${esc(HOUSES[near.id][0])} needs ${near.left} more.` : 'A new one every evening.'}`
-        : 'The town has gone dark. Solve a case and its light comes on. A new one every evening.'
+        : 'The lights are out all over town. Solve a case and one comes back on. A new case every evening.'
     }</p></div><div class="tw-card">${open ? `<a class="tw-back" href="${esc(open.href)}"><span>You left <b>${esc(open.title)}</b> open</span><span>Go on</span></a>` : ''}${card}</div>${town.spot ? `<span id="tw-spot" hidden data-x="${f(town.spot[0])}" data-y="${f(town.spot[1])}"></span>` : ''}</section><div class="tw-below">${town.count ? '' : trial()}<section><h2>What is behind the windows?</h2><p>${total} cases of ${app.kinds.length} kinds. Nothing is locked.</p><div class="tw-kinds">${app.kinds.map((k) => `<a href="#/library/${k.id}"><i>${k.icon}</i>${esc(k.name)}</a>`).join('')}<a href="#/town"><i class="tw-door"></i>All ${Object.keys(town.by).length} addresses</a></div></section><section><h2>Long cases</h2><p>One address, one story, a few evenings.</p><div class="tw-books">${books
       .map((b) => {
         const left = b.chapters.filter((c) => app.lit(app.find(c.id)) === 2).length;

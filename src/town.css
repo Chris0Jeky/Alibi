@@ -554,6 +554,7 @@ take the room's --lk-* tokens from src/looks.css. */
 }
 .tw-kinds a {
   display: grid;
+  align-content: start;
   justify-items: center;
   gap: 9px;
   color: inherit;
@@ -862,7 +863,7 @@ i.tw-who-N {
     gap: 52px;
     align-items: center;
     justify-items: start;
-    margin-top: 44px;
+    margin-block: 44px 64px;
   }
   .tw-kinds {
     grid-template-columns: repeat(7, 1fr);

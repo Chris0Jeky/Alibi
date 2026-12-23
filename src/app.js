@@ -586,7 +586,7 @@
     return places('mobile-nav', 'Mobile navigation', PLACES.slice(0, 4)).replace(
       '</nav>',
       () =>
-        `<button data-action="menu" aria-label="More places and settings" aria-haspopup="dialog">${icon('quiet')}<span>More</span></button></nav>`,
+        `<button data-action="menu" aria-label="More places and settings" aria-haspopup="dialog">${icon('more')}<span>More</span></button></nav>`,
     );
   }
   function menu() {
