@@ -1,6 +1,7 @@
 /* Player-facing engine metadata and original inline SVG illustrations. */
 (function (root) {
   'use strict';
+  // `first`: the rules a newcomer breaks before finding them, shown in the opening lesson.
   const data = {
     bridges: {
       title: 'Tidal bridges',
@@ -12,6 +13,7 @@
       goal: 'Connect the islands with bridges so every number is satisfied and the whole archipelago is connected.',
       gesture:
         'Tap an island, then its nearest neighbour in the same row or column. Repeat the pair for two bridges, then none.',
+      first: [2],
       rules: [
         'An island’s number is the total number of bridges touching it.',
         'Connect only the nearest island in a straight horizontal or vertical line. A pair can share one or two bridges.',
@@ -33,6 +35,7 @@
       icon: 'scene',
       goal: 'Reconstruct the floor plan, then identify who was alone with the victim.',
       gesture: 'Choose a person, then tap an empty square to place them.',
+      first: [0, 3],
       rules: [
         'Place every person, including the victim. Use exactly one square in each row and each column.',
         'Furniture blocks a square. Room boundaries do not block rows or columns.',
@@ -53,6 +56,7 @@
       icon: 'dossier',
       goal: 'Match each person to one room and one object, then answer the case’s final question.',
       gesture: 'Tap a square to cycle ✓ yes, × no, and blank. You can also choose a marking tool.',
+      first: [0],
       rules: [
         'Every person has exactly one match in each category. Every room and object is used once.',
         'A ✓ records a match. By default, the other cells in its row and column become ×.',
@@ -71,9 +75,10 @@
       tag: 'Truth & lies',
       color: 'amber',
       icon: 'witness',
-      goal: 'Identify the only candidate who makes exactly the stated number of accounts true.',
+      goal: 'One person did it. Find the only one for whom exactly the stated number of accounts is true.',
       gesture:
-        'Mark accounts as true or false while thinking. Select a candidate, then submit your conclusion.',
+        'To keep notes, tap ? once for true, twice for false. Then name the person, below the accounts.',
+      first: [1],
       rules: [
         'Exactly one listed candidate fits the event in the record. There is no unlisted candidate.',
         'The file tells you exactly how many statements are true. The rest are false.',
@@ -95,6 +100,7 @@
       icon: 'sudoku',
       goal: 'Fill the grid so each row, column and outlined box contains every number exactly once.',
       gesture: 'Select an empty square, then choose a number. Pencil mode records possibilities.',
+      first: [0],
       rules: [
         'Use 1–4, 1–6 or 1–9, depending on the grid size.',
         'Each number appears once in every row, column and bold-outlined box.',
@@ -114,6 +120,7 @@
       icon: 'nonogram',
       goal: 'Reveal the hidden picture by filling exactly the runs described along the edges.',
       gesture: 'Choose Fill, Cross or Erase, then tap or drag over squares.',
+      first: [1],
       rules: [
         'Each clue is the length of a consecutive run of filled squares. Read row clues left to right and column clues top to bottom.',
         'Separate different runs by at least one empty square. There may also be empty squares before and after the runs.',
@@ -136,6 +143,7 @@
       goal: 'Complete every row and column with an equal number of suns and moons.',
       gesture:
         'Tap an editable square to cycle sun, moon, blank. Or choose a symbol below the grid.',
+      first: [1, 2],
       rules: [
         'Each row and column contains the same number of suns and moons.',
         'Three identical symbols cannot be consecutive, horizontally or vertically.',
@@ -156,6 +164,7 @@
       icon: 'futoshiki',
       goal: 'Use each number once per row and column while respecting every inequality.',
       gesture: 'Select a square, then choose a number. Pencil mode records candidates.',
+      first: [1],
       rules: [
         'Fill each row and column with 1 through the grid size, each used exactly once.',
         'The pointed end of an inequality faces the smaller number. For example, 2 < 4.',
@@ -176,6 +185,7 @@
       goal: 'Light every floor square without letting any two lanterns shine directly at one another.',
       gesture:
         'Choose Lantern, Cross or Erase, then tap a floor square. Tap an existing lantern to remove it.',
+      first: [0, 2],
       rules: [
         'A lantern illuminates its own square and all visible squares in its row and column. Walls stop the light.',
         'Two lanterns cannot see each other in a straight, unblocked line. Light beams may cross; that is allowed.',
@@ -196,6 +206,7 @@
       icon: 'tents',
       goal: 'Place one tent for each tree while matching the row and column totals.',
       gesture: 'Choose Tent, Grass or Erase, then tap or drag. Trees cannot be moved.',
+      first: [2, 3],
       rules: [
         'Every tent pairs with exactly one tree, one square up, down, left or right. Every tree needs its own tent.',
         'A tent may happen to be beside multiple trees, provided a distinct one-to-one pairing is possible.',
@@ -218,6 +229,7 @@
       goal: 'Set each tank’s waterline to match the water-square totals along the edges.',
       gesture:
         'Tap a square to fill its tank from that height down. Tap the current waterline to lower it one level.',
+      first: [1, 3],
       rules: [
         'Bold outlines separate tanks. Each tank can be empty, full or partly filled.',
         'Within a tank, water fills all squares at a given height together, and every square below them. Water cannot float.',
@@ -238,6 +250,7 @@
       icon: 'network',
       goal: 'Rotate the tiles until every line joins a single network connected to the source.',
       gesture: 'Tap a tile to turn it clockwise, or use Turn left and Turn right.',
+      first: [0],
       rules: [
         'A line must meet a line on the neighbouring tile. No line may point outside the board or end against a blank edge.',
         'Every tile must connect to the circular source tile. Separate closed networks do not count.',
@@ -259,6 +272,7 @@
       goal: 'Place every number from 1 to the grid size squared in one continuous path.',
       gesture:
         'Choose a number, then tap a square. The next unused number is selected automatically.',
+      first: [1],
       rules: [
         'Every square contains one number, used exactly once.',
         'Consecutive numbers must share an edge, not merely a corner. The path cannot jump.',

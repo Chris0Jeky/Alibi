@@ -1932,7 +1932,8 @@ input[type='checkbox'] {
   color: var(--muted);
   margin-top: 13px;
 }
-.guide-rules {
+.guide-rules,
+.lesson-rules {
   counter-reset: rule;
   display: grid;
   gap: 14px;
@@ -2870,6 +2871,15 @@ dialog .dialog-actions {
 .lesson-art .puzzle-art {
   height: 142px;
   width: 100%;
+}
+.lesson-art ~ .hint-box {
+  margin-top: 18px;
+}
+@media (max-width: 700px) {
+  .lesson-art,
+  .lesson-art .puzzle-art {
+    height: 78px;
+  }
 }
 .lesson-demo {
   margin: 20px 0;
@@ -4301,8 +4311,13 @@ html[data-reduced='true'] *:after {
   .accusation p {
     font-size: 11px;
   }
+  .accuse-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
   .accuse-options .btn {
-    font-size: 10px;
+    font-size: 14px;
+    min-height: 44px;
     padding: 8px 11px;
   }
   .statement {

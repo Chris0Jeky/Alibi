@@ -245,7 +245,9 @@ def edges(browser):
           'a second sealed link shows its own envelope')
     page.evaluate("location.hash = '#/library'")
     page.locator('dialog.ev').wait_for(state='detached')
-    check(page.url.endswith('#/library') and page.evaluate("!document.querySelector('#app').inert && !document.querySelector('#app').style.opacity"),
+    # The page comes back when the last save is done, which on a busy computer is after the envelope goes.
+    page.wait_for_function("() => !document.querySelector('#app').inert && !document.querySelector('#app').style.opacity")
+    check(page.url.endswith('#/library'),
           'leaving puts the envelope away and gives the page back')
 
     # Leaving waits for the last save, and until then the board behind stays out of reach.
