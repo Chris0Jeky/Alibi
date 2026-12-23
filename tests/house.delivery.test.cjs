@@ -48,6 +48,7 @@ test('optional pack bytes remain part of the complete distribution accounting', 
     'workshopCollectionBytes',
     'coversChunkBytes',
     'tableChunkBytes',
+    'looksChunkBytes',
     'sealedCaseBytes',
   ];
   assert.equal(

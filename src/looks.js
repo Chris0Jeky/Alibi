@@ -1,19 +1,17 @@
 /* The look of the puzzle screens: Lamplit, Case desk or Open book. An optional chunk, loaded when a
 puzzle opens; without it the pages keep their ordinary colours. It holds styles and one choice. It
-never sees a puzzle or a save. The choice stays in this browser, beside the table's own settings. */
+never sees a puzzle or a save. The choice stays in this browser, under a key of its own. */
 (function (G) {
   'use strict';
   if (G.AlibiLooks) return;
   const doc = document,
     root = doc.documentElement,
-    KEY = 'alibi:table:v1',
+    KEY = 'alibi:look:v1',
     NAMES = { lamp: 'Lamplit', desk: 'Case desk', book: 'Open book' },
-    read = () => {
+    read = (key) => {
       try {
-        return JSON.parse(G.localStorage.getItem(KEY)) || {};
-      } catch {
-        return {};
-      }
+        return G.localStorage.getItem(key);
+      } catch {}
     },
     show = (name) => {
       root.dataset.look = Object.hasOwn(NAMES, name) ? name : 'lamp';
@@ -35,18 +33,21 @@ never sees a puzzle or a save. The choice stays in this browser, beside the tabl
     if (!name) return;
     show(name);
     try {
-      G.localStorage.setItem(KEY, JSON.stringify({ ...read(), look: name }));
+      G.localStorage.setItem(KEY, name);
     } catch {}
   });
   // Another tab may have chosen since.
   G.addEventListener('storage', (e) => {
-    if (e.key === KEY) show(read().look);
+    if (e.key === KEY) show(e.newValue);
   });
   const style = doc.createElement('style');
   style.textContent = 'LOOKS_CSS';
   doc.head.append(style);
-  root.classList.toggle('tb-daylight', !!read().day);
-  show(read().look);
+  // Daylight is a setting of the table; the other pages follow it from the first one opened.
+  root.classList.toggle('tb-daylight', /"day":true/.test(read('alibi:table:v1')));
+  show(read(KEY));
+  // A slow file can arrive after its page: add the choice there.
+  doc.querySelector('.play-secondary')?.insertAdjacentHTML('afterbegin', G.AlibiLooks());
   // Once seen, the looks also open offline: they join this release's shell cache.
   const cfg = G.ALIBI_CONFIG,
     shell = 'alibi-shell-' + cfg.build;
