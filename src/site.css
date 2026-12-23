@@ -359,3 +359,17 @@ html .lab-instruments .btn:not(.secondary, .ghost) {
 .shell:not(.playing) .main .generator-steps :is(i, strong, span) {
   font-size: 14px;
 }
+@media (min-width: 961px) {
+  .top-actions #vo-open {
+    width: auto;
+    padding: 0 16px;
+    border-radius: 22px;
+    font-size: 15px;
+  }
+  .top-actions #vo-open svg {
+    display: none;
+  }
+  .top-actions #vo-open::after {
+    content: 'Feedback';
+  }
+}

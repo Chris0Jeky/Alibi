@@ -667,6 +667,7 @@
       lit: (p) => (solved(rec(p)) ? 2 : activeRun(rec(p)) ? 1 : 0),
       about: (p) => M[p.type].goal,
       facts: (p) => [M[p.type].title, p.difficulty, timing(p)].filter(Boolean).join(' · '),
+      kinds: C.TYPES.map((id) => ({ id, name: M[id].title, icon: icon(M[id].icon) })),
       open: open && {
         title: open.puzzle.title,
         href: open.clubId ? `#/salon/${open.clubId}` : `#/play/${encodeURIComponent(open.key)}`,
@@ -677,6 +678,12 @@
     const T = globalThis.AlibiTown;
     if (T) {
       T.redraw = render;
+      // Whoever solved the small case on the front page knows the rule: no lesson before the first one.
+      T.tried = () => {
+        if (prefs.seen.includes('scene')) return;
+        prefs.seen.push('scene');
+        savePreferences();
+      };
       return T.page(townApp(), id);
     }
     return `<div class="page-head"><div><h1>Every window is a case.</h1><p>${lightCount()} of ${starter.puzzles.length} solved. The picture of the town could not load; the puzzles are all here.</p></div>${B('Solve a first case', 'open', 'arrow', '', `data-id="${starter.puzzles[0].id}"`)}</div><div class="family-grid">${C.TYPES.map(familyCard).join('')}</div>`;

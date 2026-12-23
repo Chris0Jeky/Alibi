@@ -237,7 +237,7 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       h: 700,
       sea: 632,
       k: 0.98,
-      castle: [112, 100, 0.66],
+      castle: [104, 112, 0.66],
       moon: [276, 122, 11],
       hill: [190, 132, 92, 104, 140, 196],
       light: [352, 672, 0.86],
@@ -257,7 +257,7 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       h: 640,
       sea: 530,
       k: 1.14,
-      castle: [742, 206, 1.1],
+      castle: [742, 222, 1.1],
       moon: [1092, 96, 24],
       hill: [560, 500, 372, 262, 210, 196, 236, 330, 430, 520],
       light: [1168, 596, 1.5],
@@ -601,7 +601,7 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       s += `<circle cx="${f(chance() * w)}" cy="${f(chance() * h * 0.7 - 260)}" r="${f(0.4 + chance() * 0.9)}" opacity="${f(0.25 + chance() * 0.7)}"/>`;
     const [mx, my, mr] = L.moon;
     s += `</g>${O(mx, my, mr * 6, 'moonlight')}${O(mx, my, mr, 'moon')}`;
-    s += `<g class="t-l0">${ridge(L.hill, 'hill')}</g>${place('castle', ...L.castle, town)}`;
+    s += `${place('castle', ...L.castle, town)}<g class="t-l0">${ridge(L.hill, 'hill')}</g>`;
     const railway = () => {
       const [tx, ty, tk, from, to] = L.train;
       s += `<g class="t-l5">${town.wide ? R(-10, sea - 14, 660, 30, 'wall') : ''}${R(from, ty + 2, to - from, 6, 'wall')}`;
@@ -645,13 +645,26 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       w = id === 'train' && !broad ? 88 : all,
       tall = Math.max(h * 1.25, w * (broad ? 0.42 : 1.12)),
       wide = broad ? tall * 7 : tall,
-      x = w / 2 - wide / 2,
+      // The engine comes first, also where the picture is cut.
+      x = id === 'train' && broad ? -34 : w / 2 - wide / 2,
       y = -tall * 0.88;
     let sky = '';
     seed = 7 + id.length * 31;
     for (let i = 0; i < (broad ? 90 : 7); i++)
       sky += `<circle cx="${f(x + chance() * wide)}" cy="${f(y + chance() * tall * 0.6)}" r="${f(0.3 + chance() * 0.6)}" opacity=".6"/>`;
-    return `<svg class="t-map" viewBox="${f(x)} ${f(y)} ${f(wide)} ${f(tall)}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${paint(n)}<defs>${doc.getElementById('t-halo') ? '' : fades}</defs><rect x="${f(x)}" y="${f(y)}" width="${f(wide)}" height="${f(tall)}" fill="url(#t-sky${n})"/><g class="t-stars">${sky}</g><g class="t-l3">${s}</g><rect x="${f(x)}" y="0" width="${f(wide)}" height="${f(tall)}" class="t-${/^(light|train)$/.test(id) ? 'deep' : 'ground'}"/></svg>`;
+    // Weather and hour, so that no two addresses look alike in a list.
+    const fall = (n, one) => Array.from({ length: n }, one).join(''),
+      at = () => [x + chance() * wide, y + chance() * tall * 0.88];
+    if (/^(briar|nocturne|light|vault|archive|pike)$/.test(id))
+      sky += `<g fill="var(--t-moon)">${O(w * (id === 'light' ? 1.1 : 0.12), -h * 0.92, h * 0.09, 'moon')}</g>`;
+    if (/^(glass|copper|custom|row)$/.test(id))
+      sky += fall(broad ? 260 : 26, () => {
+        const [a, b] = at();
+        return P('rain', 'M', a, b, 'l -2 7');
+      });
+    if (/^(lodge|winter|signal)$/.test(id))
+      sky += fall(broad ? 200 : 26, () => O(...at(), 0.7, 'snow'));
+    return `<svg class="t-map" viewBox="${f(x)} ${f(y)} ${f(wide)} ${f(tall)}" preserveAspectRatio="${id === 'train' && broad ? 'xMin' : 'xMid'}YMax slice" aria-hidden="true">${paint(n)}<defs>${doc.getElementById('t-halo') ? '' : fades}</defs><rect x="${f(x)}" y="${f(y)}" width="${f(wide)}" height="${f(tall)}" fill="url(#t-sky${n})"/><g class="t-stars">${sky}</g><g class="t-l${id === 'train' ? 5 : 1}">${s}</g><rect x="${f(x)}" y="0" width="${f(wide)}" height="${f(tall)}" class="t-${/^(light|train)$/.test(id) ? 'deep' : 'ground'}"/></svg>`;
   }
 
   function survey(app) {
@@ -703,6 +716,61 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       `0 ${f(Math.min(TALL.h - foot, y - (top + foot) / 2))} ${TALL.w} ${f(units(box.height))}`,
     );
   }
+  // The address closest to being fully lit gives the next small goal.
+  function nearest(town) {
+    let best;
+    for (const [id, list] of Object.entries(town.by)) {
+      const lit = list.filter((p) => town.lit(p) === 2).length,
+        part = lit / list.length;
+      if (lit && part < 1 && (!best || part > best.part))
+        best = { id, part, left: list.length - lit };
+    }
+    return best;
+  }
+
+  /* A case in one tap, for whoever has never solved one. The people and the plan are invented here and
+  belong to no puzzle, so nothing is given away. */
+  const TRIAL = {
+    rooms: 'llkllkhhk',
+    at: { 3: ['F', 'Mr Finch, dead'], 8: ['C', 'the cook'] },
+    goal: 1,
+  };
+  function trialCell(i, solved) {
+    const room = { l: 'Library', k: 'Kitchen', h: 'Hall' }[TRIAL.rooms[i]],
+      who = TRIAL.at[i] || (solved && i === TRIAL.goal ? ['N', 'the nephew'] : null),
+      edge = (j, side) =>
+        TRIAL.rooms[j] && TRIAL.rooms[j] !== TRIAL.rooms[i] ? ` tw-wall-${side}` : '';
+    return `<button type="button" data-try="${i}" class="tw-${TRIAL.rooms[i]}${i > 2 ? edge(i - 3, 'n') : ''}${i % 3 ? edge(i - 1, 'w') : ''}" aria-label="${room}, row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}${who ? ', ' + who[1] : ''}">${TRIAL.rooms.indexOf(TRIAL.rooms[i]) === i ? `<small>${room}</small>` : ''}${who ? `<i class="tw-who tw-who-${who[0]}">${who[0]}</i>` : ''}</button>`;
+  }
+  const trial = () =>
+    `<section class="tw-try" id="tw-try"><div class="tw-plan" role="group" aria-label="A floor plan, three squares by three">${[...TRIAL.rooms].map((_, i) => trialCell(i)).join('')}</div><div><h2>Solve one in a single tap.</h2><p>Everyone has a row and a column to themselves. <b class="tw-who-F">Mr Finch</b> lies dead in the library. <b class="tw-who-C">The cook</b> was in the kitchen. Which square was the nephew’s?</p><p class="tw-told" role="status"></p></div></section>`;
+  function tryCell(cell) {
+    const box = cell.closest('.tw-try'),
+      told = box.querySelector('.tw-told'),
+      i = +cell.dataset.try,
+      row = Math.floor(i / 3),
+      col = i % 3;
+    if (box.classList.contains('tw-solved')) return;
+    if (i === TRIAL.goal) {
+      cell.outerHTML = trialCell(i, true);
+      box.classList.add('tw-solved');
+      box.querySelector('h2').textContent = 'The nephew did it.';
+      told.innerHTML =
+        'He was in the library, alone with Mr Finch. That was a whole case, only smaller. The real ones have more people and true clues.<br><a class="btn tw-go" href="#tw-top">To the red window</a>';
+      G.AlibiTown.tried?.();
+      return;
+    }
+    told.textContent = TRIAL.at[i]
+      ? 'Somebody is already there.'
+      : row === 1
+        ? 'Mr Finch already has that row.'
+        : row === 2
+          ? 'The cook already has that row.'
+          : col === 0
+            ? 'Mr Finch already has that column.'
+            : 'The cook already has that column.';
+  }
+
   function front(app) {
     const town = survey(app),
       p = evening(app),
@@ -710,25 +778,26 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       done = p && app.lit(p) === 2,
       open = app.open;
     town.tonight = p?.id;
+    const near = nearest(town);
     const L = town.wide ? WIDE : TALL,
       map = picture(town),
       where = p && HOUSES[houseOf(p)][0],
       card = !p
         ? `<p class="tw-when">Every light is on.</p><h2>The whole town is awake.</h2><p>You solved all ${total}. Thank you for staying.</p>`
         : done
-          ? `<p class="tw-when">Tonight’s light is on</p><h2>${esc(p.title)}, solved.</h2><p>Another red light comes tomorrow evening. Until then, any dark window will do.</p><a class="btn tw-go" href="#/library">Find another window</a>`
-          : `<p class="tw-when"><i></i>Tonight, ${esc(where)}</p><h2>${esc(EVENINGS[p.id]?.[0] || p.title)}</h2><p>${esc(EVENINGS[p.id]?.[1] || app.about(p))}</p><button class="btn tw-go" data-action="open" data-tw-enter data-id="${esc(app.key(p))}">${app.lit(p) ? 'Go back in' : 'Look inside'}</button><p class="tw-meta">${esc(app.facts(p))}</p>`,
+          ? `<p class="tw-when">Tonight’s light is on</p><h2>${esc(p.title)}, solved.</h2><p>Another red light comes tomorrow evening. Until then, any dark window will do.</p><a class="btn tw-go" href="${near ? `#/town/${near.id}` : '#/library'}">Find another window</a>`
+          : `<p class="tw-when"><i></i>Tonight, ${esc(where)}</p><h2>${esc(EVENINGS[p.id]?.[0] || p.title)}</h2><p class="tw-line">${esc(EVENINGS[p.id]?.[1] || app.about(p))}</p><button class="btn tw-go" data-action="open" data-tw-enter data-id="${esc(app.key(p))}">${app.lit(p) ? 'Go back in' : 'Look inside'}</button><p class="tw-meta">${esc(app.facts(p))}${town.count ? '' : ' · free, no account'}</p>`,
       books = app.books.filter((b) => BOOKS[b.id]);
     memory('sessionStorage', 'alibi:lights', town.all);
     requestAnimationFrame(fit);
     return `<section class="tw-front${town.fresh.size ? ' tw-lighting' : ''}" data-tw="${town.wide ? 'wide' : 'tall'}"><svg class="t-map" viewBox="0 0 ${L.w} ${L.h}" preserveAspectRatio="xMidYMax slice" role="group" aria-label="The town, ${total} windows">${map}</svg><div class="tw-say"><h1>Every window is a case.</h1><p>${
       town.count
-        ? `Solve it and the light comes on. <strong>${town.count} lit</strong>, ${total - town.count} still dark.`
-        : `The town has gone dark. Solve a case and its light comes on. ${total} cases, free, no account.`
-    }</p></div><div class="tw-card">${open ? `<a class="tw-back" href="${esc(open.href)}"><span>You left <b>${esc(open.title)}</b> open</span><span>Go on</span></a>` : ''}${card}</div>${town.spot ? `<span id="tw-spot" hidden data-x="${f(town.spot[0])}" data-y="${f(town.spot[1])}"></span>` : ''}</section><div class="tw-below"><section><h2>Whose door next?</h2><p>All ${total} cases, by address or by kind.</p><p class="tw-doors"><a class="btn" href="#/town">All ${Object.keys(HOUSES).length} addresses</a><a class="btn secondary" href="#/library">Every kind of puzzle</a></p></section><section><h2>Long cases</h2><p>One address, one story, a few evenings.</p><div class="tw-streets">${books
+        ? `<strong>${town.count} lit</strong>, ${total - town.count} still dark. ${near ? `${esc(HOUSES[near.id][0])} needs ${near.left} more.` : 'A new one every evening.'}`
+        : 'The town has gone dark. Solve a case and its light comes on. A new one every evening.'
+    }</p></div><div class="tw-card">${open ? `<a class="tw-back" href="${esc(open.href)}"><span>You left <b>${esc(open.title)}</b> open</span><span>Go on</span></a>` : ''}${card}</div>${town.spot ? `<span id="tw-spot" hidden data-x="${f(town.spot[0])}" data-y="${f(town.spot[1])}"></span>` : ''}</section><div class="tw-below">${town.count ? '' : trial()}<section><h2>What is behind the windows?</h2><p>${total} cases of ${app.kinds.length} kinds. Nothing is locked.</p><div class="tw-kinds">${app.kinds.map((k) => `<a href="#/library/${k.id}"><i>${k.icon}</i>${esc(k.name)}</a>`).join('')}<a href="#/town"><i class="tw-door"></i>All ${Object.keys(town.by).length} addresses</a></div></section><section><h2>Long cases</h2><p>One address, one story, a few evenings.</p><div class="tw-books">${books
       .map((b) => {
         const left = b.chapters.filter((c) => app.lit(app.find(c.id)) === 2).length;
-        return `<a href="#/casebooks/${b.id}">${portrait(BOOKS[b.id], town)}<span><b>${esc(b.title)}</b><small>${esc(b.tagline)}</small><small class="tw-lit">${left} of ${b.chapters.length} lit</small></span></a>`;
+        return `<a href="#/casebooks/${b.id}">${portrait(BOOKS[b.id], town, true)}<span><b>${esc(b.title)}</b><small>${esc(b.tagline)}</small><small class="tw-lit">${left} of ${b.chapters.length} lit</small></span></a>`;
       })
       .join(
         '',
@@ -787,6 +856,14 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
   doc.addEventListener(
     'click',
     (e) => {
+      const cell = e.target.closest?.('[data-try]');
+      if (cell) return tryCell(cell);
+      if (e.target.closest?.('[href="#tw-top"]')) {
+        e.preventDefault();
+        G.scrollTo({ top: 0, behavior: still() ? 'instant' : 'smooth' });
+        doc.querySelector('.tw-card .tw-go')?.focus({ preventScroll: true });
+        return;
+      }
       const go = e.target.closest?.('[data-tw-enter]'),
         map = doc.querySelector('.tw-front > svg'),
         spot = doc.getElementById('tw-spot');

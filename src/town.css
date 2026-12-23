@@ -363,6 +363,15 @@ take the room's --lk-* tokens from src/looks.css. */
   fill: var(--t-lit);
   opacity: 0.2;
 }
+.t-rain {
+  fill: none;
+  stroke: var(--t-trim);
+  stroke-width: 0.5;
+  opacity: 0.55;
+}
+.t-snow {
+  fill: var(--t-trim);
+}
 .t-wave {
   fill: var(--t-wave);
 }
@@ -426,6 +435,7 @@ take the room's --lk-* tokens from src/looks.css. */
 }
 .tw-say p {
   max-width: 25em;
+  text-wrap: pretty;
   margin: 7px 0 0;
   color: var(--t-ink-2);
   font-size: 16px;
@@ -529,18 +539,191 @@ take the room's --lk-* tokens from src/looks.css. */
   color: var(--lk-on-2, var(--muted));
   font-size: 16.5px;
 }
-.tw-below > header > .btn[class],
-.tw-doors .btn[class]:not(.secondary) {
+.tw-below > header > .btn[class] {
   background: var(--t-go);
   color: var(--t-go-ink);
 }
 .tw-windows {
   margin-top: 14px;
 }
-.tw-doors {
+.tw-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 18px 8px;
+  margin-top: 20px;
+}
+.tw-kinds a {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+/* A window with its cross bar. It lights when you come near. */
+.tw-kinds i {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 88px;
+  border: 4px solid color-mix(in srgb, var(--t-wall1) 70%, var(--t-trim));
+  background:
+    linear-gradient(
+        color-mix(in srgb, var(--t-wall1) 70%, var(--t-trim)),
+        color-mix(in srgb, var(--t-wall1) 70%, var(--t-trim))
+      )
+      0 34% / 100% 2px no-repeat,
+    color-mix(in srgb, var(--t-wall3) 60%, var(--t-dark));
+  color: var(--t-pane, var(--t-lit));
+  transition: background-color 0.18s;
+}
+.tw-kinds .tw-door {
+  border-bottom-width: 1px;
+  border-radius: 35px 35px 0 0;
+  background: radial-gradient(circle at 76% 58%, var(--t-lit) 3px, transparent 3.6px) var(--t-red);
+}
+.tw-kinds svg {
+  width: 32px;
+  height: 32px;
+  margin-top: 18px;
+}
+.tw-kinds a:is(:hover, :focus-visible) i {
+  background-color: var(--t-lit);
+  box-shadow: 0 0 34px 2px color-mix(in srgb, var(--t-lit) 45%, transparent);
+  color: #241a08;
+}
+.tw-books {
+  display: grid;
+  grid-auto-columns: min(78vw, 300px);
+  grid-auto-flow: column;
+  gap: 16px;
+  margin: 18px -20px 0;
+  overflow-x: auto;
+  padding: 0 20px 14px;
+  scroll-padding: 20px;
+  scroll-snap-type: x mandatory;
+}
+.tw-books a {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  flex-direction: column;
+  color: inherit;
+  scroll-snap-align: start;
+  text-decoration: none;
+}
+.tw-books svg {
+  width: 100%;
+  height: 190px;
+  border-radius: 6px;
+}
+.tw-books b {
+  display: block;
+  margin-top: 13px;
+  font: 600 21px/1.15 var(--lk-type, Georgia);
+}
+.tw-books small {
+  display: block;
+  margin-top: 5px;
+  color: var(--lk-on-2, var(--muted));
+  font-size: 15px;
+  line-height: 1.38;
+}
+.tw-books a:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.tw-try {
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+  margin-top: 26px;
+}
+.tw-try h2 {
+  margin: 0;
+}
+.tw-try p {
+  max-width: 31em;
+  margin: 10px 0 0;
+  color: var(--lk-on-2, var(--muted));
+  font-size: 17px;
+  line-height: 1.5;
+}
+.tw-try .tw-told {
+  min-height: 1.5em;
+  color: var(--lk-on, var(--ink));
+}
+.tw-told .btn[class] {
+  margin-top: 14px;
+  background: var(--t-go);
+  color: var(--t-go-ink);
+}
+.tw-plan {
+  display: grid;
+  order: 1;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  width: min(100%, 330px);
+  aspect-ratio: 1;
+  border: 8px solid #f7f1e2;
+  outline: 3px solid #22333a;
+  outline-offset: -8px;
+  background: #22333a;
+  box-shadow: 0 22px 44px -10px rgba(0, 0, 0, 0.65);
+  transition: box-shadow 0.6s;
+}
+.tw-solved .tw-plan {
+  box-shadow: 0 0 90px 6px color-mix(in srgb, var(--t-lit) 50%, transparent);
+}
+.tw-plan button {
+  position: relative;
+  border: 0 solid #22333a;
+  border-radius: 0;
+  background: #ecdcb8;
+  color: #3a3a2f;
+  box-shadow: inset 0 0 0 0.5px rgba(60, 50, 30, 0.28);
+}
+.tw-plan .tw-k {
+  background: #cfdcdc;
+}
+.tw-plan .tw-h {
+  background: #d9dfc0;
+}
+.tw-plan .tw-wall-n {
+  border-top-width: 4px;
+}
+.tw-plan .tw-wall-w {
+  border-left-width: 4px;
+}
+.tw-plan button small {
+  color: #4a4a3c;
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  font-size: 13px;
+}
+.tw-who {
+  position: absolute;
+  display: grid;
+  inset: 22%;
+  place-items: center;
+  border-radius: 50%;
+  background: #2f7560;
+  box-shadow:
+    0 0 0 2px #c9a35d,
+    0 5px 9px rgba(0, 0, 0, 0.4);
+  color: #fff;
+  font: 700 24px var(--lk-type, Georgia);
+}
+i.tw-who-F {
+  background: #4a4038;
+}
+i.tw-who-N {
+  background: #a33d2c;
+  animation: tw-drop 0.4s ease-out;
+}
+.tw-try b {
+  color: var(--lk-on, var(--ink));
 }
 .tw-streets {
   display: grid;
@@ -671,8 +854,38 @@ take the room's --lk-* tokens from src/looks.css. */
   .tw-below {
     padding-inline: 44px;
   }
+  .tw-try .tw-plan {
+    order: 0;
+  }
+  .tw-try {
+    grid-template-columns: 330px 1fr;
+    gap: 52px;
+    align-items: center;
+    justify-items: start;
+    margin-top: 44px;
+  }
+  .tw-kinds {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 26px 12px;
+  }
 }
 @media (min-width: 900px) {
+  .tw-books {
+    grid-template-columns: repeat(6, 1fr);
+    grid-auto-flow: row;
+    gap: 30px 24px;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .tw-books a {
+    grid-column: span 2;
+  }
+  .tw-books a:nth-child(-n + 2) {
+    grid-column: span 3;
+  }
+  .tw-books a:nth-child(-n + 2) svg {
+    height: 250px;
+  }
   .tw-windows {
     columns: 2;
     column-gap: 44px;
@@ -696,7 +909,7 @@ take the room's --lk-* tokens from src/looks.css. */
   .tw-card .tw-go {
     margin-top: 10px;
   }
-  .tw-card .tw-meta {
+  .tw-card .tw-line {
     display: none;
   }
 }
@@ -725,10 +938,30 @@ take the room's --lk-* tokens from src/looks.css. */
     animation: t-light 1.7s 0.5s ease-out backwards;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .tw-who {
+    animation: none !important;
+  }
+}
+@keyframes tw-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-50px) scale(1.4);
+  }
+}
 @keyframes t-pulse {
   50% {
     opacity: 1;
     transform: scale(1.14);
+  }
+}
+/* The light around a window only fades in; the flicker is the window's own. */
+.t-glow.t-new {
+  animation-name: t-shine !important;
+}
+@keyframes t-shine {
+  from {
+    opacity: 0;
   }
 }
 @keyframes t-light {
