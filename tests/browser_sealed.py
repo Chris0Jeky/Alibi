@@ -86,7 +86,7 @@ def close_dialog(page):
         page.wait_for_function("() => !document.querySelector('#dialog').open")
 
 
-def solve(page):
+def solve(page, keep=False):
     p = current(page, 'puzzle')
     kind, n, answer = p['type'], p.get('size'), p['solution']
     if kind == 'sudoku':
@@ -122,7 +122,8 @@ def solve(page):
                 cell(page, p['islands'][edge['a']]['cell'])
                 cell(page, p['islands'][edge['b']]['cell'])
     page.wait_for_function('() => AlibiDiagnostics.getCurrent().completedAt')
-    close_dialog(page)
+    if not keep:
+        close_dialog(page)
 
 
 def arrive(page, kind, base, label):
@@ -183,7 +184,17 @@ def play_and_send(browser, width, height, kind):
     arrived = paper(page)
     about = page.locator('.ev-words p').first.inner_text()
     break_seal(page, width, PRIMARY, kind, label, shot)
-    solve(page)
+    solve(page, keep=True)
+    # The solved panel covers the page, so it offers the same envelope (first-use, 23 December 2026).
+    offered = page.locator('#dialog[open] [data-action="send-friend"]')
+    offered.wait_for()
+    check(offered.count() == 1, f'{label}: the solved panel offers to send it')
+    offered.click()
+    page.locator('dialog.ev-send').wait_for()
+    check(page.locator('#dialog[open]').count() == 0, f'{label}: and gives way to the envelope')
+    page.wait_for_timeout(2100)
+    page.keyboard.press('Escape')
+    page.locator('dialog.ev').wait_for(state='detached')
     send = page.locator('.play-end #ev-send')
     send.wait_for()
     check(send.inner_text().strip() == 'Send to a friend' and page.locator('#ev-send').count() == 1,
