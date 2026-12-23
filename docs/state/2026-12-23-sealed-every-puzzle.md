@@ -1,6 +1,6 @@
 # Sealed envelopes for every puzzle family
 
-Branch `feat/sealed-every-puzzle`, from `main` at 9bac1bda (#1003). It extends
+Branch `feat/sealed-every-puzzle`, on top of [the looks](2026-12-23-looks.md) (#1005). It extends
 [the sealed case](2026-12-22-sealed-case.md) from crime scenes to the other twelve families.
 
 ## What it does
@@ -18,8 +18,7 @@ Branch `feat/sealed-every-puzzle`, from `main` at 9bac1bda (#1003). It extends
 - `src/app.js` holds the one loader of the envelope file and hands the table the same function. The
   URL is `envelope` in the app config, null in the standalone file.
 - `src/envelope.js` and `src/envelope.css`: the paper, the button and the words.
-- `tests/browser_sealed.py`. It is not yet a CI step: `.github/workflows/check.yml` needs one beside
-  `tests/browser_table.py`.
+- `tests/browser_sealed.py`. It is a step of `.github/workflows/check.yml`.
 
 ## Verified
 
@@ -47,9 +46,8 @@ Locally, Chromium with simulated viewports.
 
 ## Budgets
 
-The application bundle is 135,995 bytes gzip against a limit of under 135,808, and the precached
-shell is 1,445,161 bytes, 881 over. Those two budget checks fail until a separate change frees that
-room. The envelope file is 5,111 of 5,120 bytes gzip and the table file 16,180 of 16,384.
+On top of the looks (#1005), room left: application 2,152 bytes gzip, shell 2,761, table 204 and
+envelope 9. The next change to the envelope needs room of its own first.
 
 ## Known limits
 

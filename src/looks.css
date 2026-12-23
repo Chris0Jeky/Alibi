@@ -202,6 +202,9 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   html[data-look='book'] :is(.tb .tb-next, .ev .ev-go) {
     color: var(--tb-face);
   }
+  html[data-look] .ev {
+    --tb-serif: var(--lk-type);
+  }
   /* An envelope lies on the binding, not on the bright page. */
   html[data-look='book'] .ev .ev-dark {
     background-color: #1b2f36f2;
