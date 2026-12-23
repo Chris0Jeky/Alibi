@@ -15,7 +15,7 @@ URL = os.environ.get('ALIBI_URL', 'http://127.0.0.1:8797').rstrip('/')
 PAGES = {'a4': (794, 1123, 'A4'), 'letter': (816, 1056, 'Letter')}
 SIZES = {'A4': (595, 842), 'Letter': (612, 792)}
 FURNITURE = [
-    '.sidebar', '.topbar', '.mobile-nav', '.footer', '.board-heading', '.board-instruction',
+    '.topnav', '.topbar', '.mobile-nav', '.footer', '.board-heading', '.board-instruction',
     '.main-tools', '.play-secondary', '.evidence-column', '.back-btn', '#play-help',
 ]
 
@@ -219,8 +219,8 @@ def run():
                 try:
                     errors = []
                     page.on('pageerror', lambda e: errors.append(str(e)))
-                    screen_nav = page.locator('.sidebar').is_visible()
-                    assert screen_nav, (tag, 'screen layout lost its sidebar')
+                    screen_nav = page.locator('.topnav').is_visible()
+                    assert screen_nav, (tag, 'screen layout lost its navigation')
                     assert not page.locator('.print-only').is_visible(), (tag, 'stamp shows on screen')
                     page.emulate_media(media='print')
                     for key, (width, height, fmt) in PAGES.items():

@@ -203,7 +203,7 @@ with sync_playwright() as pw:
         dismiss(page)
 
         page.evaluate("location.hash='/journal'")
-        page.get_by_role('heading', name='Your journal.').wait_for()
+        page.get_by_role('heading', name='Your notebook.').wait_for()
         solved_total = (
             page.locator('.stat-card')
             .filter(has_text='Puzzles solved')
