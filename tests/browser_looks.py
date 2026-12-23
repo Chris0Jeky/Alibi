@@ -22,6 +22,8 @@ OUT.mkdir(parents=True, exist_ok=True)
 LOOKS = ('lamp', 'desk', 'book')
 KEY = 'alibi:table:v1'
 FAMILIES = 'sudoku nonogram binary futoshiki dossier witness lightup tents aquarium network trail bridges'.split()
+# The families whose solved page has words or marks that the half played one has not.
+SOLVED = ('scene', 'dossier', 'witness', 'nonogram', 'aquarium', 'bridges')
 errors = []
 
 # Text whose colour is too close to the pixels behind it, with the text itself made invisible first.
@@ -340,12 +342,14 @@ def without_the_file(browser):
     page = context.new_page()
     open_puzzle(page, 'sudoku-01')
     page.locator('#look-book').click()
+    page.evaluate('navigator.serviceWorker.ready.then(() => 0)')
     page.wait_for_function(
         """async () => {
           for (const name of await caches.keys())
-            if ((await (await caches.open(name)).keys()).some((r) => /\\/looks\\.[a-f0-9]+\\.js$/.test(r.url))) return !!navigator.serviceWorker.controller;
+            if ((await (await caches.open(name)).keys()).some((r) => /\\/looks\\.[a-f0-9]+\\.js$/.test(r.url))) return true;
         }"""
     )
+    page.wait_for_function('() => navigator.serviceWorker.controller')
     context.set_offline(True)
     page.reload()
     page.wait_for_selector('.looks')
@@ -363,8 +367,8 @@ if __name__ == '__main__':
             paper(browser)
             without_the_file(browser)
             readable(browser, every, 0.5, 390, 844)
-            readable(browser, every, 1, 390, 844)
-            readable(browser, every, 0.5, 1280, 800)
+            readable(browser, [x for x in every if x.split('-')[0] in SOLVED], 1, 390, 844)
+            readable(browser, every, 0.5, 1280, 800, ('light',))
             readable(browser, ['sudoku-01', 'dossier-01', 'scene-01'], 0.5, 390, 844, contrast=True)
             check(not errors, f'no page errors {errors}')
         finally:

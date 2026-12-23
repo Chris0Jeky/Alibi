@@ -247,7 +247,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --red-bg: #552e27;
     --num: #f3ca82;
     --board-border: #a3967c;
-    --water: #3b7086;
+    --water: #33657a;
     --wall: #0a0f10;
     --lk-lit: #7a6126;
   }
@@ -284,7 +284,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --red-bg: #572f2b;
     --num: #98e0da;
     --board-border: #83aaa8;
-    --water: #2d7893;
+    --water: #286c85;
     --wall: #070f11;
     --lk-lit: #2f7672;
   }
@@ -344,7 +344,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --red-bg: #5c2f24;
     --num: #f2d29c;
     --board-border: #a99372;
-    --water: #3d717c;
+    --water: #37676f;
     --wall: #110c08;
   }
   html[data-look][data-look][data-contrast='true']:has(.playing) {
@@ -384,6 +384,9 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   }
   html[data-look] .playing .topbar {
     background: var(--lk-bar);
+  }
+  html[data-look] .playing .breadcrumb span {
+    color: var(--muted);
   }
   html[data-look] .playing .sidebar {
     background: var(--lk-side);
@@ -427,6 +430,25 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   }
   html[data-look] .playing .cell.wet {
     --lk-under: var(--water);
+  }
+  /* Words that the app dims or sets in white: here they keep enough contrast to be read. */
+  html[data-look] .playing .nono-clue.met {
+    opacity: 1;
+  }
+  html[data-look] .playing .number-key.used {
+    border-style: dashed;
+    opacity: 0.8;
+  }
+  html[data-look] .playing .water-cell .tank-code {
+    color: var(--ink);
+    opacity: 1;
+  }
+  html[data-look] .playing .island small {
+    color: inherit;
+  }
+  html[data-look] .playing .accuse-options .btn.active {
+    background: var(--green);
+    color: var(--paper);
   }
   html[data-look] .playing .play-context > summary {
     border-color: transparent;
