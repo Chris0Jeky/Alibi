@@ -1856,7 +1856,8 @@ body.club-experiment {
 }
 .club-atlas canvas {
   width: 100%;
-  height: clamp(280px, 36vw, 510px);
+  aspect-ratio: 2;
+  max-height: 510px;
   display: block;
   touch-action: pan-y;
 }
@@ -2775,9 +2776,6 @@ body.club-experiment {
   }
   .record-table small {
     display: none;
-  }
-  .club-atlas canvas {
-    height: 310px;
   }
   .atlas-caption {
     padding: 14px 17px;
