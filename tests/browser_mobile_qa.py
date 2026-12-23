@@ -698,6 +698,27 @@ class MobileQA(unittest.TestCase):
                 page.wait_for_function('() => location.hash.startsWith("#/play/nonogram-01")')
                 expect(page.locator('#dialog[open] [data-action="lesson-finish"]')).to_be_visible()
 
+    def test_side_menu_leaves_room_for_the_page_between_phone_and_desktop(self):
+        """From 801 to 1000 px the menu covered every page but the puzzles until 23 December 2026."""
+        for width, height in [(800, 1100), (801, 1100), (820, 1180), (844, 390), (1000, 700), (1001, 700)]:
+            page = self.open_page(width, height)
+            for route, title in [('library', 'The puzzle collection.'), ('settings', 'Your space.'), ('home', 'Make yourself at home.')]:
+                with self.subTest(width=width, route=route):
+                    page.evaluate('(route) => location.hash = "#/" + route', route)
+                    expect(page.locator('.main h1')).to_have_text(title)
+                    page.evaluate('scrollTo(0, 0)')
+                    seen = page.evaluate("""() => {
+                        const menu = document.querySelector('.sidebar').getBoundingClientRect(),
+                            title = document.querySelector('.main h1'), box = title.getBoundingClientRect();
+                        return {menu: menu.width, main: document.querySelector('.main').getBoundingClientRect().width,
+                            title: title.contains(document.elementFromPoint(box.x + 4, box.y + box.height / 2)),
+                            wide: document.documentElement.scrollWidth};
+                    }""")
+                    self.assertTrue(seen['title'], seen)
+                    self.assertLessEqual(seen['wide'], width + 1, seen)
+                    self.assertLess(seen['menu'], 250, seen)
+                    self.assertGreaterEqual(seen['menu'] + seen['main'], width - 1, seen)
+
     def test_home_first_screen_starts_a_first_case_on_phones(self):
         """First-use, 23 December 2026: the first screen of a phone had nothing to press but tabs."""
         page = self.open_page(390, 760)
