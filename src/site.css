@@ -221,9 +221,6 @@ the --lk-* tokens of src/looks.css; without that file these fall back to the ord
     time,
     .tag,
     .eyebrow,
-    .case-duration,
-    .book-number,
-    .book-progress span,
     .card-family,
     .card-meta span,
     .collection-stamp,
@@ -240,7 +237,7 @@ the --lk-* tokens of src/looks.css; without that file these fall back to the ord
   letter-spacing: 0;
   line-height: 1.4;
 }
-.shell:not(.playing) .main :is(.eyebrow, .tag, .gamecard-copy small, .book-number) {
+.shell:not(.playing) .main :is(.eyebrow, .tag, .gamecard-copy small) {
   letter-spacing: 0.02em;
   text-transform: none;
 }
@@ -253,10 +250,6 @@ the --lk-* tokens of src/looks.css; without that file these fall back to the ord
   font-family: var(--font-display);
   text-shadow: none;
 }
-.shell:not(.playing) .main .stat-card span {
-  font-size: 14px;
-}
-.family-card,
 .club-gamecard {
   display: flex;
   flex-direction: column;

@@ -794,7 +794,7 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       town.count
         ? `<strong>${town.count} lit</strong>, ${total - town.count} still dark. ${near ? `${esc(HOUSES[near.id][0])} needs ${near.left} more.` : 'A new one every evening.'}`
         : 'The lights are out all over town. Solve a case and one comes back on. A new case every evening.'
-    }</p></div><div class="tw-card">${open ? `<a class="tw-back" href="${esc(open.href)}"><span>You left <b>${esc(open.title)}</b> open</span><span>Go on</span></a>` : ''}${card}</div>${town.spot ? `<span id="tw-spot" hidden data-x="${f(town.spot[0])}" data-y="${f(town.spot[1])}"></span>` : ''}</section><div class="tw-below">${town.count ? '' : trial()}<section><h2>What is behind the windows?</h2><p>${total} cases of ${app.kinds.length} kinds. Nothing is locked.</p><div class="tw-kinds">${app.kinds.map((k) => `<a href="#/library/${k.id}"><i>${k.icon}</i>${esc(k.name)}</a>`).join('')}<a href="#/town"><i class="tw-door"></i>All ${Object.keys(town.by).length} addresses</a></div></section><section><h2>Long cases</h2><p>One address, one story, a few evenings.</p><div class="tw-books">${books
+    }</p></div><div class="tw-card">${open ? `<a class="tw-back" href="${esc(open.href)}"><span>You left <b>${esc(open.title)}</b> open</span><span>Go on</span></a>` : ''}${card}</div>${town.spot ? `<span id="tw-spot" hidden data-x="${f(town.spot[0])}" data-y="${f(town.spot[1])}"></span>` : ''}</section><div class="tw-below">${town.count ? '' : trial()}<section><h2>What is behind the windows?</h2><p>${total} cases of thirteen kinds. Nothing is locked.</p>${app.kinds}</section><section><h2>Long cases</h2><p>One address, one story, a few evenings.</p><div class="tw-books">${books
       .map((b) => {
         const left = b.chapters.filter((c) => app.lit(app.find(c.id)) === 2).length;
         return `<a href="#/casebooks/${b.id}">${portrait(BOOKS[b.id], town, true)}<span><b>${esc(b.title)}</b><small>${esc(b.tagline)}</small><small class="tw-lit">${left} of ${b.chapters.length} lit</small></span></a>`;
@@ -818,37 +818,34 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       .join('')}</div></section></div>`;
   }
 
+  function windows(app, list) {
+    const hot = evening(app)?.id,
+      ladder = (p) => app.levels.indexOf(p.difficulty);
+    return `<ol class="tw-windows">${[...list]
+      .sort((a, b) => ladder(a) - ladder(b))
+      .map((p) => {
+        const at = app.lit(p);
+        return `<li><button data-action="open" id="tw-${esc(p.id)}" data-id="${esc(app.key(p))}" class="${at === 2 ? 'tw-on' : at ? 'tw-half' : ''}${p.id === hot && at < 2 ? ' tw-hot' : ''}"><i></i><span><b>${esc(EVENINGS[p.id]?.[0] || p.title)}</b><small>${EVENINGS[p.id] ? `${esc(p.title)} · ` : ''}${esc(app.facts(p))}${at === 2 ? ' · solved' : at ? ' · begun' : ''}</small></span></button></li>`;
+      })
+      .join('')}</ol>`;
+  }
   function house(app, id) {
     const town = survey(app),
       list = town.by[id];
-    if (!list) return streets(app, town);
     const order = Object.keys(HOUSES),
       next = order[(order.indexOf(id) + 1) % order.length],
-      lit = list.filter((p) => app.lit(p) === 2).length,
-      book = app.books.find((b) => BOOKS[b.id] === id),
-      ladder = (p) => app.levels.indexOf(p.difficulty),
-      sorted = [...list].sort((a, b) => ladder(a) - ladder(b));
+      lit = list.filter((p) => app.lit(p) === 2).length;
     town.tonight = evening(app)?.id;
-    return `<div class="tw-house"><div class="tw-view">${portrait(id, town, true)}</div><div class="tw-below"><header><h1>${esc(HOUSES[id][0])}</h1><p>${esc(HOUSES[id][1])} ${lit === list.length ? `All ${lit} windows are lit.` : `${lit} of ${list.length} windows lit.`}</p>${book ? `<a class="btn" href="#/casebooks/${book.id}">Read the whole case</a>` : ''}</header><ol class="tw-windows">${sorted
-      .map((p) => {
-        const at = app.lit(p);
-        return `<li><button data-action="open" id="tw-${esc(p.id)}" data-id="${esc(app.key(p))}" class="${at === 2 ? 'tw-on' : at ? 'tw-half' : ''}${p.id === town.tonight && at < 2 ? ' tw-hot' : ''}"><i></i><span><b>${esc(EVENINGS[p.id]?.[0] || p.title)}</b><small>${EVENINGS[p.id] ? `${esc(p.title)} · ` : ''}${esc(app.facts(p))}${at === 2 ? ' · solved' : at ? ' · begun' : ''}</small></span></button></li>`;
-      })
-      .join(
-        '',
-      )}</ol><p class="tw-on-foot"><a href="#/town">All addresses</a><a href="#/town/${next}">Next door: ${esc(HOUSES[next][0])}</a></p></div></div>`;
+    return `<div class="tw-house"><div class="tw-view">${portrait(id, town, true)}</div><div class="tw-below"><header><h1>${esc(HOUSES[id][0])}</h1><p>${esc(HOUSES[id][1])} ${lit === list.length ? `All ${lit} windows are lit.` : `${lit} of ${list.length} windows lit.`}</p></header>${windows(app, list)}<p class="tw-on-foot"><a href="#/town">All addresses</a><a href="#/town/${next}">Next door: ${esc(HOUSES[next][0])}</a></p></div></div>`;
   }
-  function streets(app, town) {
-    return `<div class="tw-below"><header><h1>Whose door?</h1><p>Every address in town. Nothing is locked.</p></header><div class="tw-streets">${Object.keys(
-      HOUSES,
-    )
+  const streets = (app, town = survey(app)) =>
+    `<div class="tw-streets">${Object.keys(HOUSES)
       .filter((id) => town.by[id])
       .map(
         (id) =>
           `<a href="#/town/${id}">${portrait(id, town)}<span><b>${esc(HOUSES[id][0])}</b><small>${esc(HOUSES[id][1])}</small><small class="tw-lit">${town.by[id].filter((p) => app.lit(p) === 2).length} of ${town.by[id].length} lit</small></span></a>`,
       )
-      .join('')}</div></div>`;
-  }
+      .join('')}</div>`;
 
   const still = () =>
     root.dataset.reduced === 'true' || G.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -898,8 +895,15 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
   });
   G.AlibiTown = {
     page: (app, id) => (id === undefined ? front(app) : house(app, id)),
-    portrait: (app, id, broad) => portrait(id, survey(app), broad),
+    portrait: (app, id, broad) =>
+      portrait(id, { ...survey(app), tonight: evening(app)?.id }, broad),
+    // What else is behind the windows of a long case's address.
+    others(app, id, ids) {
+      const list = app.puzzles.filter((p) => houseOf(p) === id && !ids.includes(p.id));
+      return list.length ? windows(app, list) : '';
+    },
     houseOf,
+    streets: (app) => streets(app),
     name: (id) => HOUSES[id]?.[0],
     book: (id) => BOOKS[id],
   };
