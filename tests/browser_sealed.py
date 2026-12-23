@@ -86,7 +86,7 @@ def close_dialog(page):
         page.wait_for_function("() => !document.querySelector('#dialog').open")
 
 
-def solve(page, keep=False):
+def solve(page):
     p = current(page, 'puzzle')
     kind, n, answer = p['type'], p.get('size'), p['solution']
     if kind == 'sudoku':
@@ -122,8 +122,7 @@ def solve(page, keep=False):
                 cell(page, p['islands'][edge['a']]['cell'])
                 cell(page, p['islands'][edge['b']]['cell'])
     page.wait_for_function('() => AlibiDiagnostics.getCurrent().completedAt')
-    if not keep:
-        close_dialog(page)
+    close_dialog(page)
 
 
 def arrive(page, kind, base, label):
@@ -184,17 +183,7 @@ def play_and_send(browser, width, height, kind):
     arrived = paper(page)
     about = page.locator('.ev-words p').first.inner_text()
     break_seal(page, width, PRIMARY, kind, label, shot)
-    solve(page, keep=True)
-    # The solved panel covers the page, so it offers the same envelope (first-use, 23 December 2026).
-    offered = page.locator('#dialog[open] [data-action="send-friend"]')
-    offered.wait_for()
-    check(offered.count() == 1, f'{label}: the solved panel offers to send it')
-    offered.click()
-    page.locator('dialog.ev-send').wait_for()
-    check(page.locator('#dialog[open]').count() == 0, f'{label}: and gives way to the envelope')
-    page.wait_for_timeout(2100)
-    page.keyboard.press('Escape')
-    page.locator('dialog.ev').wait_for(state='detached')
+    solve(page)
     send = page.locator('.play-end #ev-send')
     send.wait_for()
     check(send.inner_text().strip() == 'Send to a friend' and page.locator('#ev-send').count() == 1,
@@ -241,11 +230,10 @@ def edges(browser):
     page.locator('#ev-break').click()
     check(page.locator('dialog.ev').count() == 0, 'reduced motion: the seal opens at once')
     close_dialog(page)
-    solve(page, keep=True)
-    page.locator('#dialog[open] [data-action="review-record"]').wait_for()
+    solve(page)
+    page.locator('.play-end').wait_for()
     page.wait_for_timeout(500)
-    check(page.locator('#ev-send, [data-action="send-friend"]').count() == 0, 'another address offers nothing to send')
-    close_dialog(page)
+    check(page.locator('#ev-send').count() == 0, 'another address offers nothing to send')
 
     # From one sealed link to another, then away.
     page.goto(URL + link('binary'))

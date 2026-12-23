@@ -52,6 +52,7 @@ test('optional bytes are counted once in delivery and never hidden from totals',
     'coversChunkBytes',
     'tableChunkBytes',
     'looksChunkBytes',
+    'endingChunkBytes',
     'sealedCaseBytes',
   ];
   assert.equal(
