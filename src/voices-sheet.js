@@ -346,6 +346,8 @@ src/voices-queue.js to this browser and renders one modal <dialog> for both form
     // A choice that could not be queued is not remembered, so the same tap can retry.
     if (!payload || !(await Q.enqueue(payload))) return tell('Not sent. Try again later.');
     keep();
+    // Also tells the ending (src/ending.js) that the next puzzle may be another one now.
+    tell('Sending…');
     deliver(payload).then((n) =>
       tell(n === 1 ? 'Thanks, sent.' : n === 3 ? 'Not sent.' : 'Saved. It sends when online.'),
     );

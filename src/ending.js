@@ -42,7 +42,7 @@ table (src/table.js) has its own. It reads the puzzle and changes neither a rule
     );
   }
 
-  G.AlibiEnding = (p, who) => {
+  G.AlibiEnding = (p, who, next) => {
     const d = doc.getElementById('dialog'),
       board = doc.querySelector('#app .board-wrap');
     if (!board || !d.open) return;
@@ -64,6 +64,18 @@ table (src/table.js) has its own. It reads the puzzle and changes neither a rule
     line.textContent = who ? `It was ${who}.` : LINES[p.type];
     title.after(line);
     if (!who) panel.querySelector('.fin-line ~ p').remove();
+    // The way on says where it goes, in a line the stylesheet writes under its label: the app may
+    // rename that label. A rating changes which puzzle comes next, and so the line.
+    const way = panel.querySelector('[data-action=next]'),
+      go = doc.createElement('span'),
+      ahead = () => {
+        const n = next && next();
+        if (n) go.dataset.next = `${n.title} · ${n.difficulty}`;
+        else delete go.dataset.next;
+      };
+    go.append(way.lastChild);
+    way.append(go);
+    ahead();
     extra.className = 'fin-extra';
     // On a short screen the way on comes first.
     panel.querySelector(G.innerHeight < 500 ? '.dialog-actions' : '.success-facts').after(extra);
@@ -81,6 +93,7 @@ table (src/table.js) has its own. It reads the puzzle and changes neither a rule
       adopt = () => {
         // Another dialog has taken its place.
         if (!panel.isConnected) return leave();
+        ahead();
         for (const [q, , home] of HOMES) {
           const el = $(q);
           if (!el) continue;
@@ -136,6 +149,8 @@ table (src/table.js) has its own. It reads the puzzle and changes neither a rule
       d.addEventListener('close', closed);
       watch.observe(doc.getElementById('app'), { childList: true, subtree: true });
       watch.observe(d, { childList: true });
+      // The rating says so here once it is kept.
+      watch.observe(extra, { childList: true, subtree: true });
       adopt();
       if (
         root.dataset.reduced !== 'true' &&
