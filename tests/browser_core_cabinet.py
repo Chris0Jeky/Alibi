@@ -381,9 +381,10 @@ def play_order_checks(page, width):
 
 def journal_checks(page, width):
     go(page, "journal")
-    check(page.locator(".stat-card strong").first.inner_text() != "0", f"{width}: journal counts solved puzzles")
+    line = page.locator(".tw-all > header p").inner_text()
+    check(re.match(r"[1-9]\d* solved", line) is not None, f"{width}: journal counts solved puzzles")
     check(
-        "A fresh page" not in page.locator("#main").inner_text(),
+        "Nothing written yet" not in page.locator("#main").inner_text(),
         f"{width}: no fresh-page copy once puzzles are solved (m12)",
     )
     check(page.locator('#main a[href="#/club"]').count() >= 1, f"{width}: Your journal links to the Club journal (M1)")

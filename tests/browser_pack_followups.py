@@ -37,6 +37,9 @@ def main():
         a=open_page()
         def put(page, key, value):
             page.evaluate('''async ([key,value]) => {const db=await new Promise((ok,no)=>{const r=indexedDB.open('alibi-device');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});await new Promise((ok,no)=>{const tx=db.transaction('packs','readwrite');tx.objectStore('packs').put({key,value});tx.oncomplete=ok;tx.onabort=()=>no(tx.error)});db.close()}''',[key,value])
+        def open_settings(page):
+            page.locator('.top-actions [data-action="menu"]').click()
+            page.locator('dialog[open] [data-page="settings"]').click()
         def rows(page):
             return page.evaluate('''async()=>{const db=await new Promise(ok=>{const r=indexedDB.open('alibi-device');r.onsuccess=()=>ok(r.result)});return await new Promise(ok=>{const q=db.transaction('packs').objectStore('packs').getAll();q.onsuccess=()=>{db.close();ok(q.result)}})}''')
         put(a, PACK['id'], PACK);a.reload();a.wait_for_function('() => window.AlibiDiagnostics?.getStatus().mode === "indexeddb"');a.get_by_role('button',name='Puzzle packs',exact=True).click()
@@ -62,7 +65,7 @@ def main():
         # A delayed removal notice must not hide a newer replacement under the same key.
         put(a, PACK['id'], PACK);b.reload();b.wait_for_function('() => window.AlibiDiagnostics?.getStatus().mode === "indexeddb"');b.get_by_role('button',name='Puzzle packs',exact=True).click()
         replacement={**PACK,'title':'Replacement collection'};put(a,PACK['id'],replacement)
-        b.get_by_role('button',name='Settings',exact=True).first.click()
+        open_settings(b)
         with b.expect_download() as download: b.get_by_role('button',name='Export backup',exact=True).click()
         backup=json.loads(Path(download.value.path()).read_text())
         assert backup['packs'][0]['title']=='Replacement collection'
@@ -143,7 +146,7 @@ def main():
         restored_count=OFFICIAL_COUNT+custom_count
         context=browser.new_context(viewport={'width':390,'height':900}, service_workers='block')
         restore=open_page()
-        restore.get_by_role('button',name='Settings',exact=True).first.click()
+        open_settings(restore)
         with restore.expect_download() as download:
             restore.get_by_role('button',name='Export backup',exact=True).click()
         backup=json.loads(Path(download.value.path()).read_text())

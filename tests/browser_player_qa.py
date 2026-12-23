@@ -146,9 +146,9 @@ with sync_playwright() as pw:
         books = json.loads((ROOT / 'content/casebooks.json').read_text())
         book = books[1]
         page.goto(URL + '/#/casebooks/' + book['id'])
-        expect(page.locator('.case-duration')).to_contain_text('4 records')
-        expect(page.locator('.section-head')).to_contain_text('The records.')
-        assert 'standalone' in page.locator('.case-opening').inner_text().lower(), 'anthology opening names standalone records'
+        expect(page.locator('.tw-opening header')).to_contain_text('4 records')
+        expect(page.locator('.tw-house section h2').first).to_have_text('The records')
+        assert 'each stands alone' in page.locator('.tw-house').inner_text().lower(), 'anthology case names standalone records'
         page.locator('.chapter[data-action="open"]').nth(2).click()
         expect(page.locator('.story-page')).to_contain_text('RECORD 3 OF 4')
         expect(page.locator('.story-format-note')).to_contain_text('Standalone record')

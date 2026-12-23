@@ -810,7 +810,7 @@ class MobileQA(unittest.TestCase):
             page.locator('#dialog[open] [data-action="close-dialog"]').first.click()
         page.evaluate('location.hash = "#/home"')
         expect(page.locator('.tw-say')).to_contain_text('1 lit')
-        expect(page.locator('.tw-say')).not_to_contain_text('The town has gone dark')
+        expect(page.locator('.tw-say')).not_to_contain_text('The lights are out all over town')
         tonight = page.locator('.tw-card .tw-go[data-action="open"]')
         expect(tonight).to_be_visible()
         self.assertNotIn('nonogram-01', tonight.get_attribute('data-id'))
@@ -883,7 +883,7 @@ class MobileQA(unittest.TestCase):
         measurements = []
         for width in [320, 390, 600, 601, 768, 1280, 1440]:
             page = self.open_page(width, 1000, 'library')
-            h1, h2, h3 = (32, 25, 20) if width <= 600 else (36, 28, 22)
+            h1, h2, h3 = 40, 30, 20 if width <= 600 else 22
 
             def check_headings(selector, size):
                 expect(page.locator(selector).first).to_be_visible()
@@ -901,14 +901,20 @@ class MobileQA(unittest.TestCase):
                         self.assertLessEqual(row['scroll'], row['client'] + 1, row)
                 measurements.append({'width': width, 'selector': selector, 'headings': rows})
 
-            check_headings('.page-head h1', h1)
-            check_headings('.news-heading h2', h2)
-            check_headings('.family-card h3', h3)
-            check_headings('.collection-card-copy strong', h3)
+            check_headings('.tw-all > header h1', h1)
+            check_headings('.tw-all > section > h2', h2)
+            clipped = page.locator('.tw-kinds .family-card').evaluate_all('''els => els.filter(el =>
+                [...el.querySelectorAll('span, small')].some(line => {
+                    const box = line.getBoundingClientRect(), card = el.getBoundingClientRect();
+                    return box.left < card.left - 1 || box.right > card.right + 1;
+                })).map(el => el.textContent)''')
+            self.assertEqual(clipped, [], (width, 'kind names stay inside their tiles'))
             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width + 1)
             page.screenshot(path=str(OUT / f'type-library-{width}.png'), full_page=True)
             page.locator('#library-browse-all').click()
             check_headings('.card-body h3', h3)
+            page.locator('.curation-collections > summary').click()
+            check_headings('.collection-card-copy strong', h3)
             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width + 1)
             page.screenshot(path=str(OUT / f'type-puzzles-{width}.png'), full_page=True)
         (OUT / 'shared-type-ramp.json').write_text(json.dumps(measurements, indent=2))
