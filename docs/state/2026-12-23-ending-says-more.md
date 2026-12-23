@@ -6,8 +6,8 @@ Branch `feat/ending-next`, on top of [the endings](2026-12-23-endings.md) (#1007
 
 - Witness puzzles: once solved, each account on the board says True or False beside the speaker. The
   player's own marks stay as they were.
-- The main button of the ending names the puzzle it opens, with its level. It stays "Another puzzle"
-  alone when there is no named next one (a casebook chapter, a rehearsal, every puzzle solved).
+- The main button of the ending names the puzzle it opens, with its level. The other labels
+  ("Next chapter", "Back to the editor", "View family list") stay as they were.
 - Small texts of the ending use the interface font. The old rule named a variable that does not exist.
 
 `witnessBoard()` and `completion()` in `src/app.js` do this; the third argument of `AlibiEnding` is the

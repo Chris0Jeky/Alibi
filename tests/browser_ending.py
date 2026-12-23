@@ -226,10 +226,16 @@ def edges(browser):
     page.locator('#dialog #ev-send').wait_for()
     still = page.evaluate("getComputedStyle(document.querySelector('.fin')).animationName + getComputedStyle(document.querySelector('.fin-stamp')).animationName")
     check(page.evaluate('window.moved') == 0 and still == 'nonenone', 'reduced motion: nothing moves')
-    first = page.locator('.fin [data-action="next"] small').inner_text()
+    first = page.locator('.fin [data-next]').get_attribute('data-next')
+    # The new name does not wait for the collector, which never answers here.
+    held = []
+    page.route(lambda url: not url.startswith(PRIMARY + '/'), lambda route: held.append(route))
     page.locator('.fin #vo-too-easy').click()
-    page.wait_for_function("(was) => document.querySelector('.fin [data-action=next] small').textContent !== was", arg=first)
-    said = page.locator('.fin [data-action="next"] small').inner_text()
+    page.wait_for_function("(was) => document.querySelector('.fin [data-next]').dataset.next !== was", arg=first, timeout=2500)
+    said = page.locator('.fin [data-next]').get_attribute('data-next')
+    check(held, 'the rating is still on its way')
+    for route in held:
+        route.abort()
     page.locator('.fin [data-action="next"]').click()
     page.wait_for_function("() => !location.hash.includes('sudoku-01') && document.querySelector('.playing') && !AlibiDiagnostics.getCurrent().completedAt")
     came = page.evaluate('AlibiDiagnostics.getCurrent().puzzle')

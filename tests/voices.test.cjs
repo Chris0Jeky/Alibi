@@ -684,7 +684,7 @@ test('a hanging rating send stays queued and reports waiting at the four-second 
   assert.equal(h.calls.fetch.length, 1);
   assert.equal(timers.length, 1);
   assert.equal(timers[0].ms, 4000);
-  assert.equal(row.statusEl.textContent, '');
+  assert.equal(row.statusEl.textContent, 'Sending…');
   timers[0].fn();
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(row.statusEl.textContent, 'Saved. It sends when online.');
