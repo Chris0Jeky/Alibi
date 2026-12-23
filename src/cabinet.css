@@ -51,13 +51,6 @@ body {
   letter-spacing: 0.15em;
 }
 
-.case-art {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .section-head {
   margin-top: 34px;
 }
@@ -71,83 +64,6 @@ body {
 
 .tag {
   font-size: 12px;
-}
-
-.book-card {
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-.book-cover {
-  height: 172px;
-  padding: 0;
-  position: relative;
-  background: #122d35;
-}
-.book-cover .case-art {
-  transition: transform 0.35s;
-}
-.book-card:hover .case-art {
-  transform: scale(1.04);
-}
-.book-number {
-  position: absolute;
-  top: 14px;
-  left: 15px;
-  bottom: auto;
-  color: #fff4d9;
-  background: #102b35c9;
-  font-size: 11px;
-  padding: 5px 9px;
-  border: 1px solid #d9c5a050;
-  border-radius: 3px;
-}
-.book-info {
-  padding: 20px;
-}
-.book-info h3 {
-  font-size: 22px;
-}
-.book-info p {
-  font-size: 14px;
-}
-.book-progress span {
-  font-size: 12px;
-}
-.family-card {
-  padding: 19px;
-  border-radius: var(--radius-md);
-}
-.family-card p {
-  font-size: 12px;
-}
-.family-count {
-  font-size: var(--text-meta);
-}
-.family-icon {
-  width: 42px;
-  height: 42px;
-}
-.family-icon .icon {
-  width: 24px;
-  height: 24px;
-}
-.case-header {
-  gap: 28px;
-}
-.case-illustration {
-  overflow: hidden;
-  border-radius: var(--radius-md);
-  min-height: 230px;
-}
-.case-header p,
-.chapter p {
-  font-size: 15px;
-}
-.chapter h3 {
-  font-size: 18px;
-}
-.case-ending p {
-  font-size: 16px;
 }
 .chip {
   font-size: 14px;
@@ -260,10 +176,6 @@ html[data-large='true'] .case-intro,
 html[data-large='true'] .evidence-list {
   font-size: 18px;
 }
-
-html[data-theme='night'] .book-number {
-  color: #fff4d9;
-}
 @media (max-width: 1250px) {
   .shell {
     grid-template-columns: 215px minmax(0, 1fr);
@@ -331,88 +243,8 @@ html[data-theme='night'] .book-number {
     padding-inline: 4px;
     max-width: 100px;
   }
-
-  .book-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .book-card {
-    display: grid;
-    grid-template-columns: 114px minmax(0, 1fr);
-    text-align: left;
-  }
-  .book-cover {
-    height: 100%;
-    min-height: 158px;
-  }
-  .book-number {
-    top: 10px;
-    left: 8px;
-    font-size: 9px;
-    padding: 4px 6px;
-  }
-  .book-cover .case-art {
-    object-position: 60% center;
-  }
-  .book-info {
-    padding: 17px;
-  }
-  .book-info h3 {
-    font-size: 23px;
-  }
-  .book-info p {
-    font-size: 13px;
-    margin-top: 7px;
-  }
-  .book-progress {
-    margin-top: 13px;
-  }
-  .book-progress span {
-    font-size: 11px;
-  }
-  .family-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .family-card {
-    padding: 15px;
-  }
-  .family-card h3 {
-    margin-top: 10px;
-  }
-  .family-card p {
-    font-size: 12px;
-    line-height: 1.45;
-  }
-  .family-count {
-    font-size: var(--text-meta);
-  }
   .page-head p {
     font-size: 15px;
-  }
-  .case-header {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: 20px;
-  }
-  .case-illustration {
-    display: block;
-    width: 100%;
-    height: 175px;
-    min-height: 0;
-  }
-  .case-header h1 {
-    font-size: 34px;
-  }
-  .chapter {
-    gap: 12px;
-    padding: 18px 14px;
-  }
-  .chapter p {
-    font-size: 14px;
-  }
-  .chapter h3 {
-    font-size: 17px;
   }
 
   .playing .main {

@@ -586,7 +586,7 @@
     return places('mobile-nav', 'Mobile navigation', PLACES.slice(0, 4)).replace(
       '</nav>',
       () =>
-        `<button data-action="menu" aria-label="More places and settings" aria-haspopup="dialog">${icon('quiet')}<span>More</span></button></nav>`,
+        `<button data-action="menu" aria-label="More places and settings" aria-haspopup="dialog">${icon('more')}<span>More</span></button></nav>`,
     );
   }
   function menu() {
@@ -633,10 +633,41 @@
       inProgress ? r.state : null,
     )}<span class="card-family-symbol">${icon(M[p.type].icon)}</span>${inProgress ? '<span class="badge">In progress</span>' : solved(r) ? `<span class="badge">${icon('check')} Solved</span>` : ''}</div><div class="card-body"><div class="card-family">${esc(M[p.type].title)}</div><h3>${esc(p.title)}</h3><div class="card-meta">${difficulty(p.difficulty, p)}<span>${puzzleMeta(p)}</span></div>${collection ? `<span class="collection-stamp">${collectionCover ? `<img src="${esc(collectionCover)}" width="28" height="28" alt="" loading="lazy">` : ''}<span>${esc(collection.title)}</span></span>` : ''}</div></button></article>`;
   }
-  function bookCard(b, i) {
-    const count = b.chapters.filter((c) => solved(rec(find(c.id)))).length,
-      units = b.format === 'anthology' ? 'records' : 'chapters';
-    return `<button class="book-card" data-action="navigate" data-page="casebooks" data-id="${b.id}"><div class="book-cover">${caseArt(b.id)}<span class="book-number">CASE FILE / 0${i + 1}</span></div><div class="book-info"><h3>${esc(b.title)}</h3><p>${esc(b.tagline)}</p><div class="book-progress">${b.chapters.map((c) => `<i class="${solved(rec(find(c.id))) ? 'done' : ''}"></i>`).join('')}<span>${count} / ${b.chapters.length} ${units}</span></div></div></button>`;
+  // A long case is a building in the town: its chapters are windows there.
+  function caseBuilding(b) {
+    const T = globalThis.AlibiTown;
+    return T ? T.portrait(townApp(), T.book(b.id), true) : caseArt(b.id, true);
+  }
+  function caseFacts(b) {
+    const units = b.format === 'anthology' ? 'records' : 'chapters',
+      puzzles = b.chapters.map((c) => find(c.id)),
+      done = puzzles.filter((p) => solved(rec(p))).length,
+      times = puzzles.map(timing),
+      index = b.chapters.findIndex((c, i) => puzzles[i] && !solved(rec(puzzles[i])));
+    return {
+      puzzles,
+      done,
+      units,
+      next: Math.max(0, index),
+      length: `${b.chapters.length} ${units}${times.every(Boolean) ? `, about ${times.reduce((sum, t) => sum + Number.parseInt(t, 10), 0)} minutes` : ''}`,
+    };
+  }
+  function bookCard(b) {
+    const f = caseFacts(b),
+      next = f.puzzles[f.next];
+    return `<article class="tw-case"><button class="book-card" data-action="navigate" data-page="casebooks" data-id="${b.id}">${caseBuilding(b)}<span><strong>${esc(b.title)}</strong><span>${esc(b.tagline)}</span></span></button><div><ol class="tw-row" aria-label="${f.done} of ${b.chapters.length} ${f.units} solved">${b.chapters
+      .map((c, i) => {
+        const p = f.puzzles[i],
+          lit = solved(rec(p));
+        return p
+          ? `<li><button data-action="open" ${openAttrs(p, b.id)} class="${lit ? 'tw-on' : ''}" aria-label="${i + 1}, ${esc(c.name)}${lit ? ', solved' : ''}">${i + 1}</button></li>`
+          : '';
+      })
+      .join('')}</ol>${
+      f.done === b.chapters.length
+        ? '<p>Every window here is lit.</p>'
+        : `<p>${f.done ? 'Next' : 'First'}: ${esc(b.chapters[f.next].name)}${next && timing(next) ? `, ${timing(next)}` : ''}</p>`
+    }</div></article>`;
   }
   function caseArt(id, eager = false) {
     const source = globalThis.ALIBI_MEDIA?.[books.find((b) => b.id === id)?.artwork || id];
@@ -644,10 +675,28 @@
       ? `<img class="case-art" src="${esc(source)}" width="1536" height="1024" alt="" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`
       : art(books.find((b) => b.id === id)?.icon || 'scene');
   }
-  function familyCard(t) {
-    const m = M[t],
-      ps = all().filter((p) => p.type === t);
-    return `<button class="family-card ${m.color}" data-action="navigate" data-page="library" data-id="${t}"><span class="family-icon">${icon(m.icon)}</span><span class="family-count">${ps.length} puzzles</span><h3>${m.title}</h3><p>${m.line}</p></button>`;
+  // The thirteen kinds as windows: on the front page, on Puzzles and in the notebook.
+  let lastSit = '';
+  function kindWindows(count) {
+    return `<div class="tw-kinds">${C.TYPES.map((t) => {
+      const ps = count ? starter.puzzles.filter((p) => p.type === t) : [];
+      return `<a class="family-card" href="#/library/${t}" data-id="${t}"><i>${icon(M[t].icon)}</i><span>${esc(M[t].title)}</span>${count ? `<small>${ps.filter((p) => solved(rec(p))).length} of ${ps.length}</small>` : ''}</a>`;
+    }).join(
+      '',
+    )}${count ? '' : '<a href="#/town"><i class="tw-door"></i><span>All addresses</span></a>'}</div>`;
+  }
+  // Puzzles and the list of addresses are one page; the address decides what comes first.
+  function overview(byAddress) {
+    const T = globalThis.AlibiTown,
+      sit = (from, to, name, note) =>
+        `<button data-action="sit" data-from="${from}" data-to="${to}"><strong>${name}</strong><span>${note}</span></button>`,
+      parts = [
+        `<section><h2>By kind</h2><p>Every kind has a short lesson.</p>${kindWindows(true)}</section>`,
+        T
+          ? `<section><h2>By address</h2><p>Every puzzle lives somewhere in town.</p>${T.streets(townApp())}</section>`
+          : '',
+      ];
+    return `<div class="tw-below tw-all"><header><h1>Puzzles.</h1><p>${starter.puzzles.length} cases, ${lightCount()} of them lit. Nothing is locked.</p></header>${byAddress ? '' : `<section><h2>What kind of evening is it?</h2><p>One tap, and you sit in front of a case you have not solved.</p><div class="tw-time">${sit(0, 0, 'A gentle one', 'To warm up, or to wind down')}${sit(1, 2, 'A proper one', 'With a cup of tea and some patience')}${sit(3, 5, 'One that fights back', 'For people who say they like it hard')}</div></section>`}${(byAddress ? parts.reverse() : parts).join('')}<section><h2>Looking for one in particular?</h2><p>Search by name, level or what you have left open.</p>${B('Browse all puzzles', 'browse-all', '', 'tw-go', 'id="library-browse-all" data-focus-fallback="main"')}</section></div>`;
   }
   function home() {
     // The Wrenmere desk is an experiment at #/home?ux=house (src/house-loader.js).
@@ -667,6 +716,7 @@
       lit: (p) => (solved(rec(p)) ? 2 : activeRun(rec(p)) ? 1 : 0),
       about: (p) => M[p.type].goal,
       facts: (p) => [M[p.type].title, p.difficulty, timing(p)].filter(Boolean).join(' · '),
+      kinds: kindWindows(),
       open: open && {
         title: open.puzzle.title,
         href: open.clubId ? `#/salon/${open.clubId}` : `#/play/${encodeURIComponent(open.key)}`,
@@ -677,9 +727,19 @@
     const T = globalThis.AlibiTown;
     if (T) {
       T.redraw = render;
+      // The address of a long case is that case.
+      const b = id && books.find((b) => T.book(b.id) === id);
+      if (b) return casebooksPage(b.id);
+      if (route.page === 'town' && !T.name(id)) return overview(true);
+      // Whoever solved the small case on the front page knows the rule: no lesson before the first one.
+      T.tried = () => {
+        if (prefs.seen.includes('scene')) return;
+        prefs.seen.push('scene');
+        savePreferences();
+      };
       return T.page(townApp(), id);
     }
-    return `<div class="page-head"><div><h1>Every window is a case.</h1><p>${lightCount()} of ${starter.puzzles.length} solved. The picture of the town could not load; the puzzles are all here.</p></div>${B('Solve a first case', 'open', 'arrow', '', `data-id="${starter.puzzles[0].id}"`)}</div><div class="family-grid">${C.TYPES.map(familyCard).join('')}</div>`;
+    return `<div class="page-head"><div><h1>Every window is a case.</h1><p>${lightCount()} of ${starter.puzzles.length} solved. The picture of the town could not load; the puzzles are all here.</p></div>${B('Solve a first case', 'open', 'arrow', '', `data-id="${starter.puzzles[0].id}"`)}</div>${kindWindows(true)}`;
   }
   // Filters belong to one family page, so another family starts clear (M2). Resetting keeps
   // the current view and collection (m4).
@@ -728,7 +788,7 @@
       library.difficulty === 'all' &&
       !library.browseAll
     )
-      return `<div class="page-head"><div><h1>Puzzles.</h1><p>${C.TYPES.length} kinds, ${starter.puzzles.length} cases. Nothing is locked.</p></div>${B('Browse all puzzles', 'browse-all', 'library', 'secondary', 'id="library-browse-all" data-focus-fallback="main"')}</div><div class="family-grid">${C.TYPES.map(familyCard).join('')}</div><section class="club-news"><div class="news-heading"><div><span class="eyebrow">OR CHOOSE A SETTING</span><h2>Four places to follow your curiosity.</h2><p>Standalone puzzles in illustrated collections.</p></div></div>${globalThis.AlibiCuration.collectionCards('', true)}</section>`;
+      return overview();
     let ps = all().filter(
       (p) =>
         (!type || p.type === type) &&
@@ -769,7 +829,7 @@
             C.insights.techniques(p).some(([rule]) => rule === library.technique),
         );
     }
-    return `<div class="page-head"><div><h1>${m ? esc(m.title) + '.' : 'Every puzzle.'}</h1><p>${m ? esc(m.line) : 'All open from the start.'}</p></div>${B(m ? 'All puzzles' : 'Your favorites', m ? 'navigate' : 'favorites-filter', m ? 'back' : 'heart', 'secondary', m ? 'data-page="library"' : '')}</div>${m ? `<div class="family-intro">${icon(m.icon)}<p>${esc(m.goal)}</p>${B('Learn to play', 'lesson', 'book', 'secondary small', `data-type="${type}"`)}</div>` : ''}${m ? globalThis.AlibiAtmosphere.family(type) : ''}${globalThis.AlibiCuration.collectionPicker(library.venue)}<div class="filters"><div class="filter-top"><div class="search-field">${icon('search')}<input id="library-search" type="search" placeholder="Search titles, types or settings…" aria-label="Search puzzles" value="${esc(library.search)}"></div><select id="difficulty-filter" aria-label="Difficulty"><option value="all">Every difficulty</option>${C.DIFFICULTIES.map((d) => `<option ${library.difficulty === d ? 'selected' : ''}>${d}</option>`).join('')}</select><select id="status-filter" aria-label="Progress filter">${[
+    return `<div class="tw-below tw-all${type ? ' tw-kind' : ''}"><header><h1>${m ? esc(m.title) + '.' : 'Every puzzle.'}</h1><p>${m ? `${esc(m.line)} ${esc(m.goal)}` : 'All open from the start.'}</p><div class="row">${m ? B('Learn to play', 'lesson', 'book', 'tw-go', `data-type="${type}"`) + B('All puzzles', 'navigate', '', 'secondary', 'data-page="library"') : B('Your favorites', 'favorites-filter', 'heart', 'secondary')}</div></header><div class="filters"><div class="filter-top"><div class="search-field">${icon('search')}<input id="library-search" type="search" placeholder="Search titles, types or settings…" aria-label="Search puzzles" value="${esc(library.search)}"></div><select id="difficulty-filter" aria-label="Difficulty"><option value="all">Every difficulty</option>${C.DIFFICULTIES.map((d) => `<option ${library.difficulty === d ? 'selected' : ''}>${d}</option>`).join('')}</select><select id="status-filter" aria-label="Progress filter">${[
       ['all', 'All puzzles'],
       ['new', 'Not started'],
       ['started', 'In progress'],
@@ -801,33 +861,32 @@
             )
             .join('')}</div>`
         : ''
-    }<div id="library-filter-status" class="filter-meta" tabindex="-1"><span>${finding ? `Finding puzzles that use ${esc(library.technique)}…` : `${ps.length} puzzle${ps.length === 1 ? '' : 's'}${library.technique ? ` whose hints use ${esc(library.technique)}` : ''}${ps.length ? ` · ${m ? 'Choose a level below.' : 'No locked levels. Follow your curiosity.'}` : ''}`}</span>${B('Reset filters', 'reset-filters', '', 'ghost small', 'id="library-reset-filters" data-focus-fallback="library-filter-status"')}</div></div><div class="puzzle-grid">${ps.length ? ps.slice(0, library.limit).map(puzzleCard).join('') : finding ? '' : `<div class="empty"><h2>No matches just yet.</h2><p>Try a different title, ${m ? 'difficulty' : 'puzzle type'} or progress filter.</p>${B('Reset filters', 'reset-filters', 'refresh', 'secondary', 'id="library-clear-filters" data-focus-fallback="library-filter-status"')}</div>`}</div>${ps.length > library.limit ? `<div class="show-more">${B(`Show ${Math.min(24, ps.length - library.limit)} more puzzles`, 'show-more', 'arrow', 'secondary', 'id="library-show-more" data-focus-fallback="library-filter-status"')}</div>` : ''}<p class="cover-note">Difficulty and time labels are estimates. Previews show saved marks or decorative art, never solutions.</p>`;
+    }<div id="library-filter-status" class="filter-meta" tabindex="-1"><span>${finding ? `Finding puzzles that use ${esc(library.technique)}…` : `${ps.length} puzzle${ps.length === 1 ? '' : 's'}${library.technique ? ` whose hints use ${esc(library.technique)}` : ''}${ps.length ? ` · ${m ? 'Choose a level below.' : 'No locked levels. Follow your curiosity.'}` : ''}`}</span>${B('Reset filters', 'reset-filters', '', 'ghost small', 'id="library-reset-filters" data-focus-fallback="library-filter-status"')}</div>${globalThis.AlibiCuration.collectionPicker(library.venue)}</div><div class="puzzle-grid">${ps.length ? ps.slice(0, library.limit).map(puzzleCard).join('') : finding ? '' : `<div class="empty"><h2>No matches just yet.</h2><p>Try a different title, ${m ? 'difficulty' : 'puzzle type'} or progress filter.</p>${B('Reset filters', 'reset-filters', 'refresh', 'secondary', 'id="library-clear-filters" data-focus-fallback="library-filter-status"')}</div>`}</div>${ps.length > library.limit ? `<div class="show-more">${B(`Show ${Math.min(24, ps.length - library.limit)} more puzzles`, 'show-more', 'arrow', 'secondary', 'id="library-show-more" data-focus-fallback="library-filter-status"')}</div>` : ''}<p class="cover-note">Difficulty and time labels are estimates. Previews show saved marks or decorative art, never solutions.</p>${m ? globalThis.AlibiAtmosphere.family(type) : ''}</div>`;
   }
-  function casebooksPage() {
-    const b = books.find((b) => b.id === route.id);
+  function casebooksPage(id = route.id) {
+    const b = books.find((b) => b.id === id);
     if (!b)
-      return `<div class="page-head"><div><h1>Long cases.</h1><p>One address, one story, a few evenings.</p></div></div><div class="book-grid full-books">${books.map(bookCard).join('')}</div><div class="club-note">${icon('book')}<div><h3>Every part of a casebook is yours to open.</h3><p>Read Bellweather and The unfinished invitation in order, or open standalone records in any order.</p></div></div>`;
-    const done = b.chapters.filter((c) => solved(rec(find(c.id)))).length,
-      next = b.chapters.find((c) => !solved(rec(find(c.id)))) || b.chapters[0],
-      nextPuzzle = next ? find(next.id) : undefined,
-      nextAttrs = nextPuzzle ? openAttrs(nextPuzzle, b.id) : 'disabled',
+      return `<div class="tw-below"><header><h1>Long cases.</h1><p>One address, one story, a few evenings. Start with any window.</p></header><div class="full-books">${books.map(bookCard).join('')}</div></div>`;
+    const f = caseFacts(b),
       anthology = b.format === 'anthology',
-      units = anthology ? 'records' : 'chapters';
-    const chapterTimes = b.chapters.map((c) => find(c.id)).map(timing),
-      caseTime = chapterTimes.every(Boolean)
-        ? `${chapterTimes.reduce((sum, label) => sum + Number.parseInt(label, 10), 0)} minute estimate`
-        : '';
-    return `${B('All casebooks', 'navigate', 'back', 'ghost small', 'data-page="casebooks"')}<div class="case-header cinematic-case"><div class="case-illustration">${caseArt(b.id, true)}</div><div class="case-opening"><div class="eyebrow">${esc(b.setting)}</div><h1>${esc(b.title)}.</h1><p>${esc(b.intro)}</p>${B(done === b.chapters.length ? 'Revisit the casebook' : done ? (anthology ? 'Continue to the next record' : 'Continue the casebook') : anthology ? 'Open the first record' : 'Open the first chapter', 'open', 'arrow', 'cream', nextAttrs)}<span class="case-duration">${b.chapters.length} ${units}${caseTime ? ` · ${caseTime}` : ''}</span></div></div>${b.cast?.length ? `<section class="cast-file"><div><div class="eyebrow">PEOPLE IN THE FILE</div><h2>Everyone has a place.</h2></div><div class="cast-list">${b.cast.map((person) => `<div class="cast-person"><span class="cast-initial" aria-hidden="true">${esc(person.name.slice(0, 1))}</span><div><strong>${esc(person.name)}</strong><small>${esc(person.role)}</small></div></div>`).join('')}</div></section>` : ''}<div class="section-head"><h2>${anthology ? 'The records.' : 'The case file.'}</h2><span class="tag">${done} / ${b.chapters.length} ${units} complete</span></div><div class="chapter-list">${b.chapters
+      whole = f.done === b.chapters.length,
+      next = f.puzzles[f.next],
+      T = globalThis.AlibiTown,
+      others = T?.others(
+        townApp(),
+        T.book(b.id),
+        b.chapters.map((c) => c.id),
+      );
+    return `<div class="tw-house"><div class="tw-view">${caseBuilding(b)}</div><div class="tw-below"><div class="tw-opening"><header><h1>${esc(b.title)}.</h1><p>${esc(b.setting)}. ${f.length}.</p><p class="tw-intro">${esc(b.intro)}</p>${B(whole ? 'Go through it again' : `${f.done ? 'Go on' : 'Begin'}: ${b.chapters[f.next].name}`, 'open', '', '', next ? openAttrs(next, b.id) : 'disabled')}</header>${T ? `<figure>${caseArt(b.id, true)}</figure>` : ''}</div>${whole ? `<div class="case-ending"><h2>${anthology ? 'The records are filed.' : 'The file is in order.'}</h2><p>${esc(b.ending)}</p>${B('Another long case', 'navigate', '', '', 'data-page="casebooks"')}</div>` : ''}<section><h2>${anthology ? 'The records' : 'The case file'}</h2><p>${f.done} of ${b.chapters.length} lit. ${anthology ? 'Each stands alone, in any order.' : 'Best read in order, but nothing is locked.'}</p><ol class="chapter-list">${b.chapters
       .map((c, i) => {
-        const p = find(c.id),
-          finished = solved(rec(p));
-        if (!p)
-          return `<article class="chapter-entry"><div class="chapter" aria-disabled="true"><span class="chapter-num">${String(i + 1).padStart(2, '0')}</span><span class="chapter-copy"><small>Unavailable in this collection</small><strong>${esc(c.name)}</strong><span>${esc(c.brief)}</span></span></div></article>`;
-        return `<article class="chapter-entry ${finished ? 'finished' : ''}"><button class="chapter" data-action="open" ${openAttrs(p, b.id)}><span class="chapter-num">${finished ? icon('check') : String(i + 1).padStart(2, '0')}</span><span class="chapter-copy"><small>${esc(c.time || M[p.type].title)}${timing(p) ? ` · ${timing(p)}` : ''}</small><strong>${esc(c.name)}</strong><span>${esc(c.brief)}</span></span>${icon('arrow')}</button>${finished && c.revelation ? `<div class="chapter-revelation"><span class="eyebrow">EVIDENCE ESTABLISHED</span><p>${esc(c.revelation)}</p></div>` : ''}</article>`;
+        const p = f.puzzles[i],
+          finished = solved(rec(p)),
+          copy = `<i>${i + 1}</i><span class="chapter-copy"><strong>${esc(c.name)}</strong><span>${esc(c.brief.replace(/^\d\d:\d\d · /, ''))}</span><small>${p ? [c.time, M[p.type].title, timing(p), finished && 'solved'].filter(Boolean).map(esc).join(' · ') : 'Unavailable in this collection'}</small></span>`;
+        return `<li class="chapter-entry${finished ? ' finished' : ''}">${p ? `<button class="chapter" data-action="open" ${openAttrs(p, b.id)}>${copy}</button>` : `<div class="chapter" aria-disabled="true">${copy}</div>`}${finished && c.revelation ? `<p class="chapter-revelation">${esc(c.revelation)}</p>` : ''}</li>`;
       })
       .join(
         '',
-      )}</div>${done === b.chapters.length ? `<div class="case-ending"><div class="eyebrow">${anthology ? 'Anthology complete' : 'Casebook complete'}</div><h2>${anthology ? 'The records are filed.' : 'The file is in order.'}</h2><p>${esc(b.ending)}</p>${B('Choose another casebook', 'navigate', 'arrow', 'ghost', 'data-page="casebooks"')}</div>` : ''}`;
+      )}</ol></section>${b.cast?.length ? `<section class="cast-file"><h2>The people</h2><ul class="cast-list">${b.cast.map((person) => `<li><span aria-hidden="true">${esc(person.name.slice(0, 1))}</span><div><strong>${esc(person.name)}</strong><small>${esc(person.role)}</small></div></li>`).join('')}</ul></section>` : ''}${others ? `<section><h2>Other windows here</h2><p>Same address, cases of their own.</p>${others}</section>` : ''}<p class="tw-on-foot"><a href="#/casebooks">All long cases</a><a href="#/town">All addresses</a></p></div></div>`;
   }
   function chapterAtmosphere(p) {
     const b = books.find((book) => book.id === route.book),
@@ -866,7 +925,7 @@
       completedText = anthology
         ? 'This record is complete. The solved evidence stays in the anthology file.'
         : 'Record complete. Your discovery stays in the case file.';
-    return `<article class="story-page">${B('Back to case file', 'navigate', 'back', 'secondary', `data-page="casebooks" data-id="${esc(book.id)}"`)}<div class="case-illustration">${caseArt(book.id, true)}</div><div class="eyebrow">${esc(book.title)} · ${finished ? completionLabel : `${unit} ${index + 1} OF ${book.chapters.length}`}</div><h1>${esc(finished ? completionTitle : chapter.name)}</h1>${formatNote}${!done && index === 0 ? `<p>${esc(book.intro)}</p>` : ''}<p>${esc(done ? chapter.revelation || completedText : chapter.brief)}</p>${finished ? `<p>${esc(book.ending)}</p>` : ''}<div class="story-actions">${finished ? B('Choose another casebook', 'navigate', 'arrow', '', 'data-page="casebooks"') : done ? B(anthology ? 'Continue to the next record' : 'Continue the story', 'story-next', 'arrow') : B('Continue to puzzle', 'story-play', 'arrow', '', openAttrs(puzzle, book.id))}${done ? B('Revisit this puzzle', 'story-play', 'book', 'secondary', openAttrs(puzzle, book.id)) : ''}</div></article>`;
+    return `<article class="story-page"><div class="tw-view">${caseBuilding(book)}</div><div class="tw-below"><p class="story-where"><a href="#/casebooks/${esc(book.id)}">${esc(book.title)}</a> · ${finished ? completionLabel : `${unit} ${index + 1} OF ${book.chapters.length}`}</p><h1>${esc(finished ? completionTitle : chapter.name)}</h1>${formatNote}${!done && index === 0 ? `<p>${esc(book.intro)}</p>` : ''}<p${done && chapter.revelation ? ' class="chapter-revelation"' : ''}>${esc(done ? chapter.revelation || completedText : chapter.brief)}</p>${finished ? `<p>${esc(book.ending)}</p>` : ''}<div class="story-actions">${finished ? B('Another long case', 'navigate', '', 'tw-go', 'data-page="casebooks"') : done ? B(anthology ? 'Continue to the next record' : 'Continue the story', 'story-next', '', 'tw-go') : B('Continue to puzzle', 'story-play', '', 'tw-go', openAttrs(puzzle, book.id))}${done ? B('Revisit this puzzle', 'story-play', '', 'secondary', openAttrs(puzzle, book.id)) : ''}</div></div></article>`;
   }
   function chapterReveal(p) {
     const b = books.find((book) => book.id === route.book),
@@ -880,23 +939,28 @@
       complete = rs.filter(solved),
       ongoing = activeRecords(),
       fav = all().filter((p) => prefs.favorites.includes(p.id));
-    return `<div class="page-head"><div><h1>Your notebook.</h1><p>What you solved, and what you left open. <a href="#/club">Club journal →</a></p></div>${B('Back up progress', 'export', 'download', 'secondary')}</div><div class="stat-grid"><div class="stat-card"><strong>${new Set(complete.map((r) => r.puzzle.id)).size}</strong><span>Puzzles solved</span></div><div class="stat-card"><strong>${ongoing.length}</strong><span>In progress</span></div><div class="stat-card"><strong>${new Set(complete.map((r) => r.puzzle.type)).size} <small>/ ${C.TYPES.length}</small></strong><span>Game types explored</span></div><div class="stat-card"><strong>${books.filter((b) => b.chapters.every((c) => solved(rec(find(c.id))))).length}</strong><span>Casebooks completed</span></div></div>${ongoing.length ? `<div class="section-head"><h2>Pick up the thread.</h2><span class="tag">Most recently played first</span></div><div class="puzzle-grid">${ongoing.map((r) => puzzleCard(r.puzzle)).join('')}</div>` : complete.length ? '' : `<div class="empty"><h2>A fresh page.</h2><p>Start a puzzle; your unfinished boards and notes will be here.</p>${B('Find a puzzle', 'navigate', 'arrow', '', 'data-page="library"')}</div>`}${fav.length ? `<div class="section-head"><h2>Saved for a quieter moment.</h2></div><div class="puzzle-grid">${fav.map(puzzleCard).join('')}</div>` : ''}<div class="section-head"><h2>Your collection, explored.</h2></div><div class="family-grid">${Object.entries(
-      M,
-    )
-      .map(([t, m]) => {
-        const total = all().filter((p) => p.type === t).length,
-          done = new Set(complete.filter((r) => r.puzzle.type === t).map((r) => r.puzzle.id)).size;
-        return `<button class="family-card ${m.color}" data-action="navigate" data-page="library" data-id="${t}"><span class="family-icon">${icon(m.icon)}</span><h3>${m.title}</h3><div class="journal-meter"><div style="width:${Math.min(100, (done / Math.max(1, total)) * 100)}%"></div></div><p>${done} / ${total} solved</p></button>`;
-      })
-      .join('')}</div>${
-      complete.length
-        ? `<div class="section-head"><h2>The solved pile.</h2></div><div class="puzzle-grid">${complete
-            .slice()
-            .reverse()
-            .map((r) => puzzleCard(r.puzzle))
-            .join('')}</div>`
-        : ''
-    }`;
+    const kinds = new Set(complete.map((r) => r.puzzle.type)).size,
+      cases = books.filter((b) => b.chapters.every((c) => solved(rec(find(c.id))))).length,
+      shelf = (title, puzzles) =>
+        puzzles.length
+          ? `<section><h2>${title}</h2><div class="puzzle-grid">${puzzles.map(puzzleCard).join('')}</div></section>`
+          : '',
+      line = [
+        `${new Set(complete.map((r) => r.puzzle.id)).size} solved`,
+        ongoing.length && `${ongoing.length} left open`,
+        kinds && `${kinds} of ${C.TYPES.length} kinds tried`,
+        cases && `${cases} long case${cases === 1 ? '' : 's'} finished`,
+      ].filter(Boolean);
+    return `<div class="tw-below tw-all"><header><h1>Your notebook.</h1><p>${rs.length ? `${line.join(', ')}.` : 'Nothing written yet. What you solve and what you leave open is kept here.'}</p></header>${shelf(
+      'Left open',
+      ongoing.map((r) => r.puzzle),
+    )}${shelf('Your favorites', fav)}<section><h2>Lights so far</h2>${kindWindows(true)}</section>${shelf(
+      'Solved',
+      complete
+        .slice()
+        .reverse()
+        .map((r) => r.puzzle),
+    )}<p class="tw-on-foot"><a href="#/club">Records from the games room</a><button class="btn secondary" data-action="export">Back up progress</button></p></div>`;
   }
   function toggle(key, label, note) {
     return `<div class="setting-row"><label for="setting-${key}">${label}<small>${note}</small></label><input type="checkbox" id="setting-${key}" data-setting="${key}" ${settings[key] ? 'checked' : ''}></div>`;
@@ -1514,7 +1578,7 @@
         after: done && !route.book && !current.rehearsal && nextFamilyPuzzle(),
         back: backLabel(),
         banner: practiceReturnBanner(p),
-        reveal: chapterReveal(p),
+        reveal: chapterReveal(p) + (done ? newLight() : ''),
         act,
         undo,
         envelope,
@@ -1878,6 +1942,19 @@
           : nextLabel(),
     ];
   }
+  // The first time a case is solved its window lights up, and the ending says where.
+  function newLight() {
+    const p = current.puzzle,
+      T = globalThis.AlibiTown,
+      name = T?.name(T.houseOf(p));
+    if (
+      current.rehearsal ||
+      current.firstCompletedAt !== current.completedAt ||
+      !starter.puzzles.some((q) => q.id === p.id)
+    )
+      return '';
+    return `<a class="new-light" href="${route.book ? `#/casebooks/${esc(route.book)}` : '#/home'}"><i></i><span>A light came on${name ? ` at ${esc(name.replace(/^The /, 'the '))}` : ''}. <u>${route.book ? 'See the case' : 'See the town'}</u></span></a>`;
+  }
   function completion() {
     if (!current) return;
     const p = current.puzzle;
@@ -1924,7 +2001,7 @@
       const [title, next] = conclusion(p);
       dialog(
         title,
-        `<div class="success-icon">${icon('check')}</div><p>${esc(explanation)}</p>${chapterReveal(p)}<div class="success-facts"><div><strong>${current.moves}</strong><small>Moves made</small></div><div><strong>${current.hints}</strong><small>Reveals used</small></div><div><strong>${solved(current) ? '✓' : ''}</strong><small>${current.rehearsal ? 'Not saved' : `<a href="#/journal">${temporaryProgress() ? 'In this session’s journal' : 'Saved in your journal'}</a>`}</small></div></div>`,
+        `<div class="success-icon">${icon('check')}</div><p>${esc(explanation)}</p>${chapterReveal(p)}<div class="success-facts"><div><strong>${current.moves}</strong><small>Moves made</small></div><div><strong>${current.hints}</strong><small>Reveals used</small></div><div><strong>${solved(current) ? '✓' : ''}</strong><small>${current.rehearsal ? 'Not saved' : `<a href="#/journal">${temporaryProgress() ? 'In this session’s journal' : 'Saved in your journal'}</a>`}</small></div></div>${newLight()}`,
         [
           {
             label: next,
@@ -2384,15 +2461,15 @@
     if (l.step === 0) {
       dialog(
         m.title + '.',
-        `<div class="dialog-eyebrow">${m.tag} · A short hands-on lesson</div><div class="lesson-art">${art(l.type)}</div><p>${esc(m.goal)}</p><div class="lesson-rules">${m.rules
-          .filter((_, i) => m.first.includes(i))
+        `<p>${esc(m.goal)}</p><div class="lesson-rules">${[
+          ...m.rules.filter((_, i) => m.first.includes(i)),
+          m.gesture,
+        ]
           .map((r) => `<div class="guide-rule">${esc(r)}</div>`)
-          .join(
-            '',
-          )}</div><div class="hint-box">${esc(m.gesture)}</div><p class="fine">Replay from the puzzle’s How to play button.</p>`,
+          .join('')}</div>`,
         [
-          { label: 'Try a tiny example', action: 'lesson-example', icon: 'arrow' },
-          { label: 'Start playing', action: 'lesson-finish', secondary: true },
+          { label: 'Start playing', action: 'lesson-finish', icon: 'arrow' },
+          { label: 'Try a tiny example', action: 'lesson-example', secondary: true },
         ],
       );
       return;
@@ -3473,6 +3550,24 @@
         library.status = 'favorites';
         render();
         break;
+      // What kind of evening is it? Anything unsolved of that strength, not the same kind twice running.
+      case 'sit': {
+        const fits = starter.puzzles.filter((p) => {
+            const level = C.DIFFICULTIES.indexOf(p.difficulty);
+            return (
+              level >= +el.dataset.from &&
+              level <= +el.dataset.to &&
+              !solved(rec(p)) &&
+              !activeRun(rec(p))
+            );
+          }),
+          other = fits.filter((p) => p.type !== lastSit),
+          from = other.length ? other : fits.length ? fits : starter.puzzles,
+          p = from[Math.floor(Math.random() * from.length)];
+        lastSit = p.type;
+        location.hash = `#/play/${encodeURIComponent(keyFor(p))}`;
+        break;
+      }
       case 'browse-all':
         library.browseAll = true;
         render();
@@ -3615,11 +3710,6 @@
         entry?.scrollIntoView({ behavior: 'instant', block: 'start' });
         break;
       }
-      case 'discover-collection':
-        navigate('library');
-        library.venue = v || '';
-        library.browseAll = true;
-        break;
       case 'curation-venue':
         library.venue = v || '';
         library.limit = 24;
@@ -3734,12 +3824,10 @@
       case 'choose-lesson':
         dialog(
           'Choose a little lesson.',
-          `<p>Every game has a miniature interactive example.</p><div class="family-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">${Object.entries(
-            M,
-          )
+          `<div class="tw-kinds">${Object.entries(M)
             .map(
               ([t, m]) =>
-                `<button class="family-card" data-action="lesson" data-type="${t}"><span class="family-icon">${icon(m.icon)}</span><h3>${m.title}</h3></button>`,
+                `<button class="family-card" data-action="lesson" data-type="${t}"><i>${icon(m.icon)}</i><span>${m.title}</span></button>`,
             )
             .join('')}</div>`,
         );
@@ -4673,7 +4761,7 @@
     if (route.page !== 'quiet')
       await Promise.all([
         chunk(cfg.looks, 'AlibiLooks', 1500),
-        /^(home|town|casebooks|salon)$/.test(route.page) && chunk(cfg.town, 'AlibiTown', 4000),
+        route.page !== 'play' && chunk(cfg.town, 'AlibiTown', 4000),
       ]);
     await AlibiClub.onRoute(route);
     if (serial !== routeSerial) return;

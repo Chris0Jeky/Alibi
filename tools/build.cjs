@@ -542,8 +542,8 @@ function build() {
     scope: './',
     display: 'standalone',
     orientation: 'any',
-    background_color: '#f5f4ef',
-    theme_color: '#294937',
+    background_color: '#081520',
+    theme_color: '#081520',
     categories: ['games', 'entertainment'],
     icons: [
       { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

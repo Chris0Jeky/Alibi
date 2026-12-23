@@ -448,11 +448,11 @@ test('shell and content stay inside the existing ceilings', async (t) => {
     'the looks and the town are precached, outside startup and inside the standalone file',
     () => {
       // Every page shows a look and the front page is the town, so neither may be missing offline.
-      // Looks: measured 4,962 gzip, two palettes of the table, three of every other page, the room.
-      // Town: measured 13,446 gzip, the drawing of 21 addresses, its three looks and their pages.
+      // Looks: measured 5,021 gzip, two palettes of the table, three of every other page, the room.
+      // Town: measured 15,660 gzip: 21 addresses, their three looks and pages, the one-tap case.
       for (const [name, limit] of [
         ['looks', 5 * 1024],
-        ['town', 14 * 1024],
+        ['town', 17 * 1024],
       ]) {
         const matches = assetNames.filter((n) =>
           new RegExp(`^${name}\\.[a-f0-9]{12}\\.js$`).test(n),
