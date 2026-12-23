@@ -176,20 +176,28 @@ def readable(browser):
             settled(page)
             found = page.evaluate(CONTRAST)
             check(found['seen'] > 10 and not found['low'], f'{look} {theme}: every word can be read {found["low"]}')
+            page.locator('#dialog #vo-rate button').nth(1).click()
+            page.locator('#dialog #vo-rate .active').wait_for()
             page.locator('.fin [data-action="review-record"]').hover()
             page.wait_for_timeout(300)
             found = page.evaluate(CONTRAST)
-            check(not found['low'], f'{look} {theme}: also under the pointer {found["low"]}')
+            check(not found['low'], f'{look} {theme}: also a rating given, and under the pointer {found["low"]}')
             page.screenshot(path=str(OUT / f'look-{look}-{theme}.png'))
             context.close()
 
 
 def edges(browser):
-    context, page = open_puzzle(browser, 'nonogram', 844, 390)
-    solve(page)
-    settled(page)
-    way, panel, board = box(page, '.fin [data-action="next"]'), box(page, '.fin'), box(page, '#app .board-wrap')
-    check(way[3] <= 390 and panel[0] >= board[2] - 1, 'a phone on its side: the way on is in view, beside the board')
+    for kind, width, height in (('bridges', 844, 390), ('nonogram', 667, 375), ('sudoku', 640, 360), ('nonogram', 844, 390)):
+        context, page = open_puzzle(browser, kind, width, height)
+        solve(page)
+        settled(page)
+        page.screenshot(path=str(OUT / f'side-{kind}-{width}.png'))
+        way, panel = box(page, '.fin [data-action="next"]'), box(page, '.fin')
+        board = box(page, '#app .bridge-map' if kind == 'bridges' else '#app .grid-shell')
+        hidden = max(0, board[2] - panel[0]) / (board[2] - board[0])
+        check(way[3] <= height and panel[2] <= width and hidden < (0.35 if width == 640 else 0.05), f'{kind} {width}x{height}, a phone on its side: the way on is in view, and the board beside it ({hidden:.0%} covered)')
+        if width < 844:
+            context.close()
     page.set_viewport_size({'width': 390, 'height': 844})
     page.wait_for_function("() => !document.querySelector('#dialog').classList.contains('fin-side')")
     panel = box(page, '.fin')
@@ -243,6 +251,57 @@ def edges(browser):
         page.locator('.fin [data-action="next"]').click()
         page.wait_for_function("() => location.hash.includes('bellweather-witness-01')")
         context.close()
+
+    # The last step can come from a hint, whose own dialog closes as the ending opens.
+    context, page = open_puzzle(browser, 'sudoku')
+    steps = moves(page, page.evaluate('AlibiDiagnostics.getCurrent().puzzle'))
+    for step in steps[:-1]:
+        for name, extra in step:
+            act(page, name, extra)
+    act(page, 'hint')
+    page.locator('#dialog[open] [data-action="reveal-confirm"]').click()
+    page.locator('#dialog[open] [data-action="reveal-apply"]').click()
+    settled(page)
+    panel, board = box(page, '.fin'), box(page, '#app .grid-shell')
+    check(page.evaluate('AlibiDiagnostics.getCurrent().hints') == 1 and panel[1] >= board[3] - 1
+          and page.evaluate("document.querySelector('#dialog').style.cssText") != '', 'solved by a revealed step, the ending has its place and both its parts')
+    context.close()
+
+    # Closed at once, before the page has been drawn again.
+    context, page = open_puzzle(browser, 'sudoku')
+    steps = moves(page, page.evaluate('AlibiDiagnostics.getCurrent().puzzle'))
+    for step in steps[:-1]:
+        for name, extra in step:
+            act(page, name, extra)
+    act(page, *steps[-1][0])
+    page.evaluate("""(q) => {
+      // Frames wait, so the dialog closes first whatever the speed of this computer.
+      const own = window.requestAnimationFrame, held = [];
+      window.requestAnimationFrame = (f) => held.push(f);
+      document.querySelector('#app [data-action=value]' + q).click();
+      document.querySelector('#dialog').close();
+      setTimeout(() => { window.requestAnimationFrame = own; held.forEach((f) => own(f)); }, 100);
+    }""", steps[-1][1][1])
+    page.wait_for_timeout(600)
+    check(page.locator('#app .play-end #vo-rate').count() == 1 and page.locator('#app .play-end #ev-send').count() == 1,
+          'closed at once, the page keeps the rating and the envelope')
+    context.close()
+
+    # What the board does when it is solved keeps every island on its bridges.
+    context, page = open_puzzle(browser, 'bridges')
+    page.evaluate("""() => {
+      const own = Element.prototype.animate; window.slip = [];
+      Element.prototype.animate = function (...a) {
+        const x = own.apply(this, a), at = () => { const r = this.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+        x.pause(); x.currentTime = 0; const from = at();
+        x.currentTime = a[1].delay + a[1].duration / 2; const to = at();
+        window.slip.push(Math.hypot(to[0] - from[0], to[1] - from[1])); x.finish(); return x;
+      } }""")
+    solve(page)
+    settled(page)
+    slip = page.evaluate('window.slip')
+    check(len(slip) == 4 and 3 < max(slip) < 9, f'the islands rise and stay on their lines {[round(x, 1) for x in slip]}')
+    context.close()
 
     # A solved puzzle opened again is a page, not a second ending.
     context, page = open_puzzle(browser, 'sudoku')
