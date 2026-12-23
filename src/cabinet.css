@@ -319,9 +319,17 @@ html[data-theme='night'] .book-number {
     padding-inline: 28px;
   }
 }
+/* The page takes the whole width where the side menu is hidden: on a phone, and by some games. */
 @media (max-width: 1000px) {
   .shell {
-    display: block;
+    display: flex;
+  }
+  .sidebar {
+    flex: 0 0 215px;
+  }
+  .main-wrap {
+    flex: 1;
+    min-width: 0;
   }
   .main {
     padding: 24px 24px 110px;
