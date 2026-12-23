@@ -418,7 +418,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   html[data-look] .playing .locked-question {
     color: var(--lk-on-2);
   }
-  html[data-look='book']:not([data-theme='night']) .mobile-brand .wordmark i {
+  html[data-look='book']:not([data-theme='night']) .playing .mobile-brand .wordmark i {
     color: #82362a;
   }
   /* A square that breaks a rule is striped, so it is not told from the chosen one by colour alone,

@@ -38,7 +38,7 @@ never sees a puzzle or a save. The choice stays in this browser, under a key of 
   });
   // Another tab may have chosen since.
   G.addEventListener('storage', (e) => {
-    if (e.key === KEY) show(e.newValue);
+    if (e.key === KEY) show(read(KEY));
   });
   const style = doc.createElement('style');
   style.textContent = 'LOOKS_CSS';

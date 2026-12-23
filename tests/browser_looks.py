@@ -311,8 +311,9 @@ def choosing(browser):
         page.locator(f'#look-{name}').click()
         check(look() == name and page.locator('.looks [aria-pressed="true"]').get_attribute('id') == f'look-{name}', f'{name}: one tap under the board changes the look')
     check(page.evaluate('AlibiDiagnostics.getCurrent()') == before, 'choosing a look leaves the puzzle and its save as they were')
-    page.evaluate(f"dispatchEvent(new StorageEvent('storage', {{ key: '{KEY}', newValue: 'gone' }}))")
+    page.evaluate(f"localStorage.setItem('{KEY}', 'gone'), dispatchEvent(new StorageEvent('storage', {{ key: '{KEY}', newValue: 'desk' }}))")
     check(look() == 'lamp', 'a name nobody knows is Lamplit')
+    page.locator('#look-desk').click()
     page.reload()
     page.wait_for_selector('.looks')
     check(look() == 'desk', 'the choice is there after a reload')
@@ -338,9 +339,15 @@ def choosing(browser):
     check(True, 'another open tab follows')
     page.evaluate("location.hash = '#/home'")
     page.wait_for_function("!document.querySelector('.playing')")
-    home = page.evaluate("[getComputedStyle(document.documentElement).getPropertyValue('--paper'), getComputedStyle(document.body, '::before').content]")
+    page.add_style_tag(content='*, *::before { transition: none !important; animation: none !important }')
+    styles = """() => [document.documentElement, ...document.querySelectorAll('body, #app *')].map((el) => {
+      const c = getComputedStyle(el), b = getComputedStyle(el, '::before');
+      return [c.color, c.backgroundColor, c.backgroundImage, c.fontFamily, c.borderColor, c.boxShadow, b.content].join();
+    }).join('|')"""
+    page.evaluate("document.documentElement.dataset.look = 'book'")
+    dressed = page.evaluate(styles)
     page.evaluate("delete document.documentElement.dataset.look")
-    check(home == page.evaluate("[getComputedStyle(document.documentElement).getPropertyValue('--paper'), getComputedStyle(document.body, '::before').content]"), 'the rest of the app is not dressed')
+    check(dressed == page.evaluate(styles), 'the rest of the app is not dressed')
     context.close()
 
 
