@@ -2,12 +2,15 @@
 
 At two portrait phones, a phone on its side and a desktop: the first screen holds the heading and the
 way into tonight's case, the red window can be seen, and every published puzzle has exactly one place
-behind one door. Also: a solved record turns a light on, the three looks draw the same page, and
-tonight's case survives a reload. Simulated viewports in Chromium, not a device.
+behind one door, a long case's address showing the case. Also: a solved record turns a light on, the
+one-tap case counts as the floor-plan lesson, a first solve says which light came on and a second does
+not, the three looks draw the same page, and tonight's case survives a reload. Simulated viewports in
+Chromium, not a device.
 
     npm start
     PYTHONUTF8=1 py -3 tests/browser_town.py
 """
+import json
 import os
 from pathlib import Path
 
@@ -22,6 +25,8 @@ OUT.mkdir(parents=True, exist_ok=True)
 VIEWPORTS = ((390, 664), (390, 844), (844, 390), (1280, 800))
 LOOKS = ('lamp', 'desk', 'book')
 PUBLISHED = sorted(p['id'] for p in official_puzzles())
+BRIAR = next(b for b in json.loads((ROOT / 'content/casebooks.json').read_text(encoding='utf-8'))
+             if b['id'] == 'briar-house')
 # Windows of the houses that open an address. The castle is scenery; a train case has three windows and the
 # lighthouse has a lamp, so this count is at least one per puzzle. The houses' own labels give the exact total.
 HOUSE_WINDOWS = '.tw-front a.t-house[href^="#/town/"] .t-win'
@@ -102,6 +107,9 @@ def first_screen(page, width, height):
             f"{tag}: {name} is whole, uncovered and above the bar without scrolling "
             f"(top {r['top']:.0f}, bottom {r['bottom']:.0f}, limit {bar:.0f})",
         )
+    if seen['nav']:
+        last = page.locator('.mobile-nav button').last.inner_text().strip()
+        check(last == 'More', f'{tag}: the phone bar ends with More ({last!r})')
     check(seen['go']['h'] >= 44, f"{tag}: the way in is at least 44 px tall ({seen['go']['h']:.1f})")
     check(len(seen['hot']) == 1, f"{tag}: one red window in the town ({len(seen['hot'])})")
     if height > width and seen['hot']:
@@ -132,17 +140,15 @@ def addresses(page, width, height):
     check(len(doors) > 0 and len(doors) == len(set(doors)), f'{tag}: {len(doors)} addresses, each once')
     listed, wide, empty = [], [], []
     for door in doors:
-        page.evaluate('hash => { location.hash = hash; }', door)
+        # The house already on screen is marked, so the wait is for the next one to be drawn.
+        page.evaluate("""hash => { document.querySelector('.tw-house')?.setAttribute('data-before', '');
+            location.hash = hash; }""", door)
         name = door.rsplit('/', 1)[1]
-        page.wait_for_function(
-            "name => location.hash === '#/town/' + name && !!document.querySelector('.tw-house .tw-windows')",
-            arg=name,
-        )
-        # The previous house may still be on screen for a frame; wait for this one's picture and list.
-        page.wait_for_timeout(60)
-        ids = page.locator('.tw-windows button[data-action="open"]').evaluate_all(
-            'els => els.map(b => b.dataset.id.split("@")[0])'
-        )
+        page.wait_for_selector('.tw-house:not([data-before])')
+        # An ordinary address lists windows; a long case's lists its chapters, then any other windows.
+        ids = page.locator(
+            '.tw-house .tw-windows button[data-action="open"], .tw-house .chapter-list button[data-action="open"]'
+        ).evaluate_all('els => els.map(b => b.dataset.id.split("@")[0])')
         if not ids:
             empty.append(name)
         if overflow(page) > 0:
@@ -182,6 +188,110 @@ def solved_record(browser):
     check(True, 'one solved record says "1 lit"')
     after = page.locator(HOUSE_WINDOWS + '.t-on').count()
     check(after == before + 1, f'one solved record turns on one window ({before} to {after})')
+    context.close()
+
+
+def briar_case(browser):
+    context, page = new_page(browser, 390, 844)
+    page.goto(URL + '/#/town/briar')
+    page.wait_for_selector('.tw-house .chapter-list')
+    check(page.locator('.tw-house h1').inner_text().strip() == BRIAR['title'] + '.', '#/town/briar is the Briar case')
+    chapters = page.locator('.chapter-list button.chapter').count()
+    check(chapters == len(BRIAR['chapters']), f'#/town/briar lists every chapter ({chapters})')
+    check(page.locator('.tw-opening header .btn').is_visible(), '#/town/briar has the way into the case')
+    check(page.locator('.tw-house .tw-windows button').count() > 0, '#/town/briar lists the other windows there')
+    check(overflow(page) <= 0, '#/town/briar: no horizontal overflow')
+    page.screenshot(path=str(OUT / 'briar.png'), full_page=True)
+    context.close()
+
+
+SEEN = """() => new Promise((resolve, reject) => {
+  const request = indexedDB.open('alibi-device');
+  request.onerror = () => reject(request.error);
+  request.onsuccess = () => {
+    const db = request.result, read = db.transaction('meta').objectStore('meta').get('preferences');
+    read.onsuccess = () => { db.close(); resolve(read.result?.value?.seen || []); };
+  };
+})"""
+
+
+def one_tap(browser):
+    context, page = new_page(browser, 390, 844)
+    open_front(page)
+    check(page.locator('.tw-try').count() == 1, 'a newcomer is offered the one-tap case')
+    check('scene' not in page.evaluate(SEEN), 'the floor-plan lesson is not yet seen')
+    page.locator('[data-try="0"]').click()
+    check(page.locator('.tw-try.tw-solved').count() == 0, 'a wrong square does not solve the one-tap case')
+    page.locator('[data-try="1"]').click()
+    check(page.locator('.tw-try.tw-solved h2').inner_text().strip() == 'The nephew did it.', 'one tap solves it')
+    page.wait_for_function(f"async () => (await ({SEEN})()).includes('scene')")
+    check(True, 'the one-tap case marks the floor-plan lesson as seen')
+    page.evaluate("location.hash = '#/play/scene-01'")
+    page.wait_for_selector('.tb [id^="who-"]')
+    page.wait_for_timeout(500)
+    check(page.locator('#dialog[open]').count() == 0, 'scene-01 then opens without the lesson')
+    context.close()
+
+
+def first_solve(browser):
+    context, page = new_page(browser, 390, 844)
+    open_front(page)
+    lit_before = page.locator(HOUSE_WINDOWS + '.t-on').count()
+    page.goto(URL + '/#/play/scene-01')
+    page.wait_for_selector('.tb [id^="who-"]')
+    page.wait_for_selector('#dialog[open] [data-action="lesson-finish"]')
+    page.locator('#dialog [data-action="lesson-finish"]').click()
+    puzzle = page.evaluate('AlibiDiagnostics.getCurrent().puzzle')
+    solution, rooms, victim = puzzle['solution'], puzzle['rooms'], puzzle['victim']
+    for person in puzzle['people']:
+        page.locator(f"#who-{person['id']}").click()
+        page.locator(f"#cell-{solution[person['id']]}").click()
+    culprit = next(p['id'] for p in puzzle['people']
+                   if p['id'] != victim and rooms[solution[p['id']]] == rooms[solution[victim]])
+    page.locator(f'#ask-{culprit}').click()
+    page.wait_for_selector('.tb-solved')
+    house, name = page.evaluate(
+        "() => { const h = AlibiTown.houseOf(AlibiDiagnostics.getCurrent().puzzle); return [h, AlibiTown.name(h)]; }"
+    )
+    link = page.locator('a.new-light')
+    link.wait_for()
+    said = link.inner_text()
+    check(
+        'A light came on at' in said and name.removeprefix('The ') in said and 'See the town' in said,
+        f'the first solve says which light came on ({said!r}, {name})',
+    )
+    page.screenshot(path=str(OUT / 'first-solve.png'))
+    link.click()
+    page.wait_for_selector('.tw-front .tw-go')
+    page.wait_for_function("() => document.querySelector('.lights')?.textContent.trim() === '1 lit'")
+    check(page.locator(HOUSE_WINDOWS + '.t-on').count() == lit_before + 1, 'the link leads to a town with one more light')
+    lit_there = page.locator(f'.tw-front a.t-house[href="#/town/{house}"] .t-win.t-on').count()
+    check(lit_there == 1, f'and the light is at {name} ({lit_there})')
+    check(page.locator('.tw-try').count() == 0, 'the one-tap case leaves once something is solved')
+    context.close()
+
+
+def second_solve(browser):
+    context, page = new_page(browser, 390, 844)
+    page.goto(URL + '/#/play/nonogram-01')
+    page.wait_for_selector('#dialog[open] [data-action="lesson-finish"]')
+    page.locator('#dialog [data-action="lesson-finish"]').click()
+    solution = page.evaluate('AlibiDiagnostics.getCurrent().puzzle.solution')
+
+    def solve():
+        for i, value in enumerate(solution):
+            if value == 1:
+                page.locator(f'[data-action="cell"][data-cell="{i}"]').click()
+        page.wait_for_selector('#dialog[open] .success-facts')
+
+    solve()
+    check(page.locator('#dialog a.new-light').count() == 1, 'the plain ending of a first solve has the new light')
+    page.locator('#dialog [data-action="close-dialog"]').first.click()
+    page.locator('[data-action="restart"]').click()
+    page.locator('[data-action="restart-confirm"]').click()
+    page.wait_for_function('() => !AlibiDiagnostics.getCurrent().completedAt')
+    solve()
+    check(page.locator('#dialog a.new-light').count() == 0, 'a second solve lights nothing new')
     context.close()
 
 
@@ -227,6 +337,10 @@ with sync_playwright() as pw:
     check(True, 'the way in opens a puzzle after its zoom')
     context.close()
     solved_record(browser)
+    briar_case(browser)
+    one_tap(browser)
+    first_solve(browser)
+    second_solve(browser)
     looks_and_reload(browser)
     browser.close()
 
