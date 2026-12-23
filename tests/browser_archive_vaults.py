@@ -245,26 +245,24 @@ def viewport(browser, base, width, name):
         check(pad(9).text_content() == '10 ✓', f'{name}: vault 10 keeps its solved marker past the journal cap')
 
     page.goto(base + '#/salon')
-    page.wait_for_selector('.club-challenge-entry')
+    page.wait_for_selector('.room-links')
     dismiss()
     check(
-        page.locator('.club-gamecard', has_text='Archive Heist').inner_text().count('SPATIAL · 9 ROOMS + 24 VAULTS') == 1,
+        page.locator('.club-gamecard', has_text='Archive Heist').inner_text().count('Nine rooms, 24 vaults.') == 1,
         f'{name}: the Games Room card names the vaults',
     )
-    link = page.locator('.club-challenge-entry a', has_text='Borough contracts')
-    check(link.get_attribute('href') == '#/quiet/challenges', f'{name}: the Borough contracts link targets the list')
+    link = page.locator('.room-links a', has_text='Curated challenges')
+    check(
+        link.get_attribute('href') == '#/quiet/challenges' and 'Borough contracts' in link.inner_text(),
+        f'{name}: the Curated challenges link names the Borough contracts and targets the list',
+    )
     shot('games-room')
     link.click()
     heading, cards = quiet_list(page)
-    check(heading == 'Fixed starts. Your own route.' and cards > 0, f'{name}: the Borough contracts link lands on the challenge list')
+    check(heading == 'Fixed starts. Your own route.' and cards > 0, f'{name}: the Curated challenges link lands on the challenge list')
     page.go_back()
-    page.wait_for_selector('.club-challenge-entry')
+    page.wait_for_selector('.room-links')
     check(page.evaluate('location.hash') == '#/salon', f'{name}: Back returns from the challenge list to the Games Room')
-    page.goto(base + '#/salon')
-    page.wait_for_selector('.club-challenge-entry')
-    page.locator('.club-challenge-entry button', has_text='Curated challenges').click()
-    heading, cards = quiet_list(page)
-    check(heading == 'Fixed starts. Your own route.' and cards > 0, f'{name}: the Curated challenges entry opens the list')
     page.goto(base + '#/salon/borough')
     page.wait_for_selector('.borough-grid')
     dismiss()

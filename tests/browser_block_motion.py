@@ -154,11 +154,12 @@ with sync_playwright() as p:
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         boot(page)
-        zen = page.locator('[data-action="club-zen"]').first
-        if zen.is_visible():
-            zen.click()
-        else:
-            page.evaluate('AlibiClub.action({dataset: {action: "club-zen"}})')
+        # Zen lives in the menu. It stays up after the choice (browser_club reports that).
+        page.locator('.top-actions [data-action="menu"]').click()
+        page.locator('dialog[open] [data-action="club-zen"]').click()
+        page.wait_for_timeout(200)
+        if page.locator('dialog[open]').count():
+            page.locator('dialog[open] [data-action="close-dialog"]').click()
         page.wait_for_function("() => document.body.classList.contains('club-zen')")
         check(page.locator('.bc-host .bc-aside').is_visible() is False, f'{width}: Zen hides the enhanced aside')
         check(page.evaluate('AlibiBlockMotion.diagnostics().reducedMotion'), f'{width}: Zen enables reduced motion on the retained surface')
