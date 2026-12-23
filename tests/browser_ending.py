@@ -131,6 +131,11 @@ def ends(browser, kind, width, height):
     page.screenshot(path=str(OUT / f'{kind}-{width}.png'))
     line = page.locator('.fin-line').inner_text()
     check(line.startswith(KINDS[kind]), f'{name}: it says so in words: {line}')
+    if kind == 'witness':
+        spoken = page.locator('#app .statement .verdict').all_inner_texts()
+        true = ', '.join(str(i + 1) for i, x in enumerate(spoken) if x.upper() == 'TRUE')
+        check(len(spoken) == len(p['statements']) and page.locator('.fin-line ~ p').first.inner_text().endswith(f' {true}.'),
+              f'{name}: each account says whether it was true, as the reasons do: {true}')
     if kind in ('dossier', 'witness'):
         who = p['people'][p['solution'] if kind == 'witness' else p['solution'][p['size']:].index(p['targetItem'])]
         check(line == f'It was {who}.' and who in page.locator('.fin-line ~ p').inner_text(), f'{name}: with the name, and the reason under it')
@@ -221,8 +226,14 @@ def edges(browser):
     page.locator('#dialog #ev-send').wait_for()
     still = page.evaluate("getComputedStyle(document.querySelector('.fin')).animationName + getComputedStyle(document.querySelector('.fin-stamp')).animationName")
     check(page.evaluate('window.moved') == 0 and still == 'nonenone', 'reduced motion: nothing moves')
+    first = page.locator('.fin [data-action="next"] small').inner_text()
+    page.locator('.fin #vo-too-easy').click()
+    page.wait_for_function("(was) => document.querySelector('.fin [data-action=next] small').textContent !== was", arg=first)
+    said = page.locator('.fin [data-action="next"] small').inner_text()
     page.locator('.fin [data-action="next"]').click()
     page.wait_for_function("() => !location.hash.includes('sudoku-01') && document.querySelector('.playing') && !AlibiDiagnostics.getCurrent().completedAt")
+    came = page.evaluate('AlibiDiagnostics.getCurrent().puzzle')
+    check(said == f"{came['title']} · {came['difficulty']}", f'the way on says where it goes, also after a rating: {first}, then {said}')
     check(not page.evaluate("document.querySelector('#dialog').open") and page.locator('#ev-send, #vo-rate').count() == 0,
           'the way on opens another puzzle, and nothing stays behind')
     page.goto(PRIMARY + '/#/play/sudoku-01')
