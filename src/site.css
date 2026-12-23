@@ -461,3 +461,92 @@ html:not([data-look='book']) body:has(.boot) {
 #dialog .tw-kinds {
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
 }
+/* Over the Quiet Wing, which has a header of its own. */
+.quiet-bar.topbar {
+  display: flex;
+  align-items: center;
+  height: 54px;
+  background: #081520;
+  color: #f5ecd9;
+  --lk-on: #f5ecd9;
+  --lk-on-2: #c9d3cd;
+}
+.quiet-bar .topnav {
+  margin-left: -12px;
+}
+.quiet-bar a {
+  padding: 12px 0;
+  color: inherit;
+  font-size: 15px;
+  text-underline-offset: 3px;
+}
+/* In the games room the notes beside a board are read too. */
+.club-playlayout
+  :is(
+    .seed-label,
+    .borough-meta *,
+    .domino-meta *,
+    .mahjong-meta *,
+    .archive-header span,
+    .versus,
+    .club-turn-status,
+    .club-local-note,
+    .archive-status,
+    .domino-status,
+    .mahjong-status,
+    .domino-empty-chain,
+    .duel-player *,
+    summary
+  ) {
+  font-size: 14px;
+}
+#dialog-title:focus {
+  outline: none;
+}
+/* Beside a board: the guide, the notes and the labels are read, so they get reading sizes. */
+.playing .evidence-column :is(p, li, .guide-rule, .guide-tip, .hint-box, textarea, .clue-text) {
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+.playing
+  :is(
+    .play-title .row,
+    .play-title .row span,
+    .save-state,
+    .info-note,
+    .play-context summary,
+    .evidence-tabs button
+  ) {
+  font-size: 14px;
+}
+.playing :is(.eyebrow, .board-key span, .board-instruction) {
+  font-size: 13px;
+}
+.playing .main-tools .tool {
+  font-size: 13px;
+}
+.playing
+  :is(
+    .board-legend,
+    .board-legend .row,
+    .witness-rule span,
+    .logic-summary div,
+    .logic-summary span
+  ) {
+  font-size: 13px;
+}
+.playing .logic-table :is(.logic-col, .logic-row) {
+  font-size: 13px;
+}
+.playing .evidence-column :is(.row.between, .row.between span, .clue-num) {
+  font-size: 13px;
+}
+.playing .evidence-column .case-intro {
+  font-size: 15.5px;
+}
+html[data-look] .shell .main .club-boardpanel.club-boardpanel {
+  --muted: color-mix(in srgb, var(--pk-muted) 78%, var(--pk-ink));
+}
+.playing :is(.accusation p, .person-btn) {
+  font-size: 14px;
+}
