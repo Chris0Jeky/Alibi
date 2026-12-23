@@ -1162,6 +1162,8 @@ html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
     color: var(--tb-text);
     visibility: visible;
     transform: none;
+    /* Firefox would fade the column in again after every move. */
+    transition: none;
   }
   .tb-top {
     position: static;

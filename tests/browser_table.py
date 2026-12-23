@@ -132,6 +132,7 @@ def play_through(browser, width, height):
         check(page.evaluate("document.activeElement.id") == 'tb-clues', f'{size}: closing the clues returns focus')
     else:
         check(page.locator('.tb-clue').first.is_visible(), f'{size}: the clues stay beside the plan')
+        check(page.evaluate("getComputedStyle(document.querySelector('.tb-evidence')).transitionDuration") == '0s', f'{size}: and do not fade in again after a move')
     page.locator('#tb-menu').click()
     page.locator('#play-pause').click()
     page.wait_for_selector('.paused-cover')
