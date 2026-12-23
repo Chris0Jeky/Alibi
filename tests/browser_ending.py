@@ -205,12 +205,15 @@ def edges(browser):
     page.screenshot(path=str(OUT / 'turned.png'))
     context.close()
 
-    context, page = open_puzzle(browser, 'dossier', 320, 568)
-    solve(page)
-    settled(page)
-    panel = box(page, '.fin')
-    check(panel[1] >= 0 and panel[3] <= 568 and box(page, '.fin [data-action="next"]')[3] <= 568, 'the smallest phone: it fits')
-    context.close()
+    # The second is a small phone with the browser's own bars, or half of a split screen.
+    for height in (568, 460):
+        context, page = open_puzzle(browser, 'dossier', 320, height)
+        solve(page)
+        settled(page)
+        page.screenshot(path=str(OUT / f'small-{height}.png'))
+        panel, way = box(page, '.fin'), box(page, '.fin [data-action="next"]')
+        check(panel[1] >= 0 and panel[3] <= height and way[3] <= height and panel[2] - panel[0] > 290, f'320x{height}: it fits, and uses the width')
+        context.close()
 
     context, page = open_puzzle(browser, 'sudoku', reduced_motion='reduce')
     page.evaluate("() => { const own = Element.prototype.animate; window.moved = 0; Element.prototype.animate = function (...a) { window.moved++; return own.apply(this, a) } }")
