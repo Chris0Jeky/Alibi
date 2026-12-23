@@ -698,6 +698,29 @@ class MobileQA(unittest.TestCase):
                 page.wait_for_function('() => location.hash.startsWith("#/play/nonogram-01")')
                 expect(page.locator('#dialog[open] [data-action="lesson-finish"]')).to_be_visible()
 
+    def test_home_first_screen_starts_a_first_case_on_phones(self):
+        """First-use, 23 December 2026: the first screen of a phone had nothing to press but tabs."""
+        page = self.open_page(390, 760)
+        start = page.locator('.club-start [data-action="story-play"]')
+        expect(start).to_be_visible()
+        self.assertTrue(start.evaluate('''el => el.getBoundingClientRect().bottom + 120 <=
+            document.querySelector('.mobile-nav').getBoundingClientRect().top'''),
+            'the start button must stay on the first screen with the 120 px notice above it')
+        self.assertLessEqual(page.locator('.theatre-rail').bounding_box()['height'], 70)
+        start.tap()
+        page.locator('#dialog[open] .guide-rule').first.wait_for()
+        self.assertTrue(page.locator('#dialog [data-action="lesson-finish"]').evaluate(
+            'el => el.getBoundingClientRect().bottom <= innerHeight'), 'the lesson fits one phone screen')
+        page.locator('#dialog [data-action="lesson-finish"]').tap()
+        self.assertGreaterEqual(page.locator('.accuse-options .btn').first.bounding_box()['height'], 43.5)
+
+    def test_opening_lesson_states_the_rules_a_newcomer_breaks(self):
+        """First-use, 23 December 2026: Sun & moon was refused twice for rules its lesson left out."""
+        page = self.open_page(390, 760, 'play/binary-01@1')
+        words = page.locator('#dialog[open]').inner_text()
+        self.assertIn('Three identical symbols cannot be consecutive', words)
+        self.assertIn('No two completed rows are identical', words)
+
     def test_home_offers_another_puzzle_after_a_first_solve_on_phones(self):
         page = self.open_page(390, 844, 'play/nonogram-01@1')
         if page.locator('#dialog[open] [data-action="lesson-finish"]').count():
@@ -713,6 +736,7 @@ class MobileQA(unittest.TestCase):
         page.evaluate('location.hash = "#/home"')
         another = page.locator('.club-letter [data-action="navigate"][data-page="library"]')
         expect(another).to_be_visible()
+        expect(page.locator('.club-start')).to_have_count(0)
         self.assertIn('Find another puzzle', another.inner_text())
         page.screenshot(path=str(OUT / 'home-solved-390.png'), full_page=True)
         another.tap()
