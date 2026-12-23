@@ -475,7 +475,7 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       read('alibi-deluxe-play.html').includes('"ending":null'),
       'The standalone file keeps the plain dialog',
     );
-    // Measured 2,882 gzip: the panel, the stamp and the board's bow.
+    // Measured 2,922 gzip: the panel, the stamp and the board's bow.
     assert.ok(info.endingChunkGzipBytes < 3.5 * 1024, 'The ending stays under 3.5 KiB gzip');
   });
   await t.test('platform and identity stay within their gzip budget', () => {

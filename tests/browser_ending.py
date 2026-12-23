@@ -1,6 +1,6 @@
 """How a puzzle ends, through real controls on a real origin.
 
-Six kinds are played to the end at 390 and 1280 px: the finished board stays in view beside the
+All twelve kinds are played to the end at 390 and 1280 px: the finished board stays in view beside the
 ending, the way on can be reached, and the rating and the envelope are in it once and return to the page
 afterwards. Also here: the words are readable in every look, a phone on its side, the smallest phone,
 reduced motion, a casebook chapter, and the plain dialog when the optional file is missing. Crime
@@ -15,13 +15,18 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+from browser_looks import moves
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(os.environ.get('ALIBI_RESULTS', str(ROOT / 'test-results' / 'ending')))
 OUT.mkdir(parents=True, exist_ok=True)
 PRIMARY = 'https://alibi-after-hours-preview.commit-atlas.workers.dev'
 KINDS = {
     'sudoku': 'Every number has its place.', 'nonogram': 'The picture is complete.',
-    'aquarium': 'The water is level.', 'bridges': 'Every island is connected.',
+    'binary': 'Every line is in balance.', 'futoshiki': 'Every sign holds true.',
+    'lightup': 'Every corner is lit.', 'tents': 'Every tent has its tree.',
+    'aquarium': 'The water is level.', 'network': 'The signal reaches every tile.',
+    'trail': 'One path, first number to last.', 'bridges': 'Every island is connected.',
     'dossier': 'It was ', 'witness': 'It was ',
 }
 FIN = '#dialog[open] > .fin'
@@ -98,43 +103,11 @@ def act(page, action, extra=''):
     page.locator(f'#app [data-action="{action}"]{extra}').first.click()
 
 
-def cell(page, i):
-    act(page, 'cell', f'[data-cell="{i}"]')
-
-
 def solve(page):
     p = page.evaluate('AlibiDiagnostics.getCurrent().puzzle')
-    kind, n, answer = p['type'], p.get('size'), p['solution']
-    if kind == 'sudoku':
-        for i, value in enumerate(answer):
-            if not p['givens'][i]:
-                cell(page, i)
-                act(page, 'value', f'[data-value="{value}"]')
-    elif kind == 'nonogram':
-        for i, value in enumerate(answer):
-            if value == 1:
-                cell(page, i)
-    elif kind == 'dossier':
-        for category in range(2):
-            act(page, 'dossier-tab', f'[data-value="{category}"]')
-            for row in range(n):
-                act(page, 'mark', f'[data-cell="{category * n * n + row * n + answer[category * n + row]}"]')
-        act(page, 'choose-accuse', f'[data-id="{answer[n:].index(p["targetItem"])}"]')
-        act(page, 'submit-accuse')
-    elif kind == 'witness':
-        act(page, 'choose-accuse', f'[data-id="{answer}"]')
-        act(page, 'submit-accuse')
-    elif kind == 'aquarium':
-        for tank, level in enumerate(answer):
-            if level:
-                rows = sorted({i // n for i, t in enumerate(p['tanks']) if t == tank}, reverse=True)
-                cell(page, next(i for i, t in enumerate(p['tanks']) if t == tank and i // n == rows[level - 1]))
-    elif kind == 'bridges':
-        edges = page.evaluate('(p) => AlibiCore.bridges.graph(p).edges', p)
-        for edge, value in zip(edges, answer):
-            for _ in range(value):
-                cell(page, p['islands'][edge['a']]['cell'])
-                cell(page, p['islands'][edge['b']]['cell'])
+    for step in moves(page, p):
+        for name, extra in step:
+            act(page, name, extra)
     page.wait_for_function('() => AlibiDiagnostics.getCurrent().completedAt')
     return p
 
