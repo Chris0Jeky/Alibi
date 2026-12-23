@@ -245,8 +245,9 @@ def edges(browser):
           'a second sealed link shows its own envelope')
     page.evaluate("location.hash = '#/library'")
     page.locator('dialog.ev').wait_for(state='detached')
-    check(page.url.endswith('#/library') and page.evaluate("!document.querySelector('#app').inert && !document.querySelector('#app').style.opacity"),
-          'leaving puts the envelope away and gives the page back')
+    # The page opens once the puzzle has been saved and left, a moment after the envelope is gone.
+    page.wait_for_function("() => !document.querySelector('#app').inert && !document.querySelector('#app').style.opacity")
+    check(page.url.endswith('#/library'), 'leaving puts the envelope away and gives the page back')
 
     # Leaving waits for the last save, and until then the board behind stays out of reach.
     page.goto(URL + link('trail'))
