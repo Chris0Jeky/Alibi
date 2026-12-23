@@ -434,6 +434,23 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       assert.ok(picture < 48 * 1024, 'The preview picture stays under 48 KiB');
     },
   );
+  await t.test('the looks are optional, outside startup, the core shell and standalone', () => {
+    const matches = assetNames.filter((name) => /^looks\.[a-f0-9]{12}\.js$/.test(name));
+    assert.equal(matches.length, 1, 'One hashed looks chunk is emitted');
+    const read = (file) => fs.readFileSync(path.join(root, file)),
+      chunk = read('dist/assets/' + matches[0]),
+      app = read('dist/assets/' + assetNames.find((n) => /^alibi\.[a-f0-9]{12}\.js$/.test(n)));
+    assert.equal(zlib.gzipSync(chunk).length, info.looksChunkGzipBytes);
+    assert.ok(!chunk.includes('LOOKS_CSS'), 'The chunk carries its own styles');
+    assert.ok(!serviceWorker.includes(matches[0]), 'The looks are not precached');
+    assert.ok(app.includes(`"looks":"./assets/${matches[0]}"`), 'The app config names the chunk');
+    assert.ok(
+      read('alibi-deluxe-play.html').includes('"looks":null'),
+      'The standalone file keeps the ordinary colours',
+    );
+    // Measured 4,564 gzip: two palettes of the table, three of every other page, and the choice.
+    assert.ok(info.looksChunkGzipBytes < 5 * 1024, 'The looks stay under 5 KiB gzip');
+  });
   await t.test('platform and identity stay within their gzip budget', () => {
     assert.ok(info.platformGzipBytes < 6 * 1024, 'Platform and identity stay under 6 KiB gzip');
   });

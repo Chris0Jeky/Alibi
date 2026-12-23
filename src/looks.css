@@ -1,0 +1,562 @@
+/* The looks of the puzzle screens (src/looks.js): Lamplit, Case desk and Open book. Injected by their
+own chunk, so nothing here costs startup. A look only names colours, materials and type. The crime
+scene table takes them as --tb-* tokens, which src/table.css starts with; every other puzzle page takes
+the app's own tokens for its panels and the --lk-* tokens for the room around them. The app's
+Paper and Evening appearance still choose light or dark panels in each look. */
+@media screen {
+  html[data-look] {
+    --lk-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+    --lk-room:
+      radial-gradient(
+        90vmax 78vmax at var(--lk-x) 36%,
+        rgba(255, 206, 128, 0.36),
+        rgba(240, 180, 96, 0.13) 34%,
+        transparent 58%
+      ),
+      radial-gradient(
+        110vmax 100vmax at var(--lk-x) 36%,
+        transparent 26%,
+        rgba(8, 11, 14, 0.74) 74%
+      ),
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 148px),
+      repeating-linear-gradient(
+        90deg,
+        rgba(255, 230, 190, 0.022) 0 2px,
+        transparent 2px 7px,
+        rgba(0, 0, 0, 0.05) 7px 9px,
+        transparent 9px 17px
+      ),
+      linear-gradient(#2a211b, #1a1613);
+    --lk-x: 50%;
+    --lk-back: #1a1613;
+    --lk-bar: rgba(16, 12, 9, 0.5);
+    --lk-side: linear-gradient(rgba(16, 12, 9, 0.62), rgba(16, 12, 9, 0.62));
+    --lk-on: #ece3cf;
+    --lk-on-2: #c9bda3;
+    --lk-edge: rgba(255, 240, 210, 0.2);
+    --lk-drop: 0 2px 3px rgba(0, 0, 0, 0.35), 0 22px 44px -8px rgba(0, 0, 0, 0.62);
+    --lk-lit: #ffe08a;
+    --lk-pipe-back: #2b2620;
+    --lk-pipe-edge: #4a4032;
+    --lk-pipe: #a3957a;
+    --lk-live: #ffd377;
+    --lk-corner: 6px;
+    --lk-type: var(--lk-serif);
+  }
+  html.tb-daylight[data-look='lamp'] {
+    --lk-room:
+      radial-gradient(90vmax 78vmax at var(--lk-x) 30%, rgba(255, 246, 220, 0.8), transparent 62%),
+      repeating-linear-gradient(90deg, rgba(90, 60, 20, 0.2) 0 1px, transparent 1px 148px),
+      linear-gradient(#d9c6a4, #b79e78);
+    --lk-back: #b79e78;
+    --lk-bar: rgba(255, 252, 245, 0.6);
+    --lk-on: #23302f;
+    --lk-on-2: #453b2a;
+    --lk-edge: rgba(70, 50, 20, 0.3);
+    --lk-drop: 0 2px 3px rgba(60, 40, 10, 0.2), 0 18px 34px -12px rgba(60, 40, 10, 0.45);
+  }
+  html[data-look='desk'][data-look] {
+    --lk-room:
+      radial-gradient(90vmax 70vmax at var(--lk-x) 32%, rgba(170, 220, 222, 0.12), transparent 60%),
+      linear-gradient(rgba(127, 192, 192, 0.07) 1px, transparent 1px) 0 0/100% 24px,
+      linear-gradient(90deg, rgba(127, 192, 192, 0.07) 1px, transparent 1px) 0 0/24px 100%,
+      linear-gradient(rgba(127, 192, 192, 0.08) 1px, transparent 1px) 0 0/100% 120px,
+      linear-gradient(90deg, rgba(127, 192, 192, 0.08) 1px, transparent 1px) 0 0/120px 100%,
+      linear-gradient(#1a2529, #11191c);
+    --lk-back: #11191c;
+    --lk-bar: rgba(17, 25, 28, 0.72);
+    --lk-side: linear-gradient(rgba(11, 18, 20, 0.6), rgba(11, 18, 20, 0.6));
+    --lk-on: #dfe9e6;
+    --lk-on-2: #a9c0bd;
+    --lk-edge: rgba(160, 214, 214, 0.26);
+    --lk-drop: 0 0 0 1px rgba(160, 214, 214, 0.35), 0 14px 30px -12px rgba(0, 0, 0, 0.7);
+    --lk-lit: #a5e2db;
+    --lk-pipe-back: #14262a;
+    --lk-pipe-edge: #2c474c;
+    --lk-pipe: #6f9292;
+    --lk-live: #c9fbf4;
+    --lk-corner: 3px;
+    --lk-type: 'Bahnschrift', 'DIN Alternate', 'Segoe UI', system-ui, sans-serif;
+    --tb-wood-1: #1a2529;
+    --tb-wood-2: #11191c;
+    --tb-wood:
+      linear-gradient(rgba(127, 192, 192, 0.07) 1px, transparent 1px) 0 0/100% 24px,
+      linear-gradient(90deg, rgba(127, 192, 192, 0.07) 1px, transparent 1px) 0 0/24px 100%,
+      linear-gradient(rgba(127, 192, 192, 0.08) 1px, transparent 1px) 0 0/100% 120px,
+      linear-gradient(90deg, rgba(127, 192, 192, 0.08) 1px, transparent 1px) 0 0/120px 100%,
+      linear-gradient(#1a2529, #11191c);
+    --tb-light: rgba(170, 220, 222, 0.16);
+    --tb-light-2: rgba(127, 192, 192, 0.08);
+    --tb-dark: rgba(6, 12, 14, 0.5);
+    --tb-shade: rgba(18, 34, 38, 0.34);
+    --tb-pool: rgba(127, 192, 192, 0.34);
+    --tb-glass: rgba(23, 35, 39, 0.92);
+    --tb-edge: rgba(160, 214, 214, 0.24);
+    --tb-well: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3));
+    --tb-well-in: inset 0 0 0 1px rgba(160, 214, 214, 0.2);
+    --tb-text: #dfe9e6;
+    --tb-glow: #8fd0cf;
+    --tb-held: #8fd0cf;
+    --tb-on: #8fd0cf;
+    --tb-on-ink: #0c1d1e;
+    --tb-on-wash: rgba(127, 192, 192, 0.15);
+    --tb-on-edge: rgba(127, 192, 192, 0.5);
+    --tb-go: linear-gradient(#a5dcda, #6fb4b4);
+    --tb-gone: rgba(190, 226, 224, 0.7);
+    --tb-gone-edge: rgba(160, 214, 214, 0.4);
+    --tb-panel: #17262a;
+    --tb-paper: #f3f4ee;
+    --tb-slip: linear-gradient(#fafbf6, #eef1ea);
+    --tb-over: rgba(110, 190, 190, 0.6);
+    --tb-open: rgba(31, 92, 97, 0.6);
+    --tb-stamp: rgba(243, 244, 238, 0.94);
+    --tb-brass: #7fb9b9;
+    --tb-brass-ink: #1f5c61;
+    --tb-rim: #f3f4ee;
+    --tb-face: #fff;
+    --tb-milled: #2c3a3c 0 10deg, #dfe6e0 10deg 20deg;
+    --tb-room-0: #e6e4d6;
+    --tb-room-1: #d3e0e2;
+    --tb-room-2: #e6d8d0;
+    --tb-room-3: #dbe3d3;
+    --tb-room-4: #dcd8e4;
+    --tb-room-5: #ebe6cb;
+    --tb-room-6: #e4d6d8;
+    --tb-room-7: #d2e1da;
+    --tb-serif: var(--lk-type);
+    --tb-drop: 0 0 0 1px rgba(160, 214, 214, 0.35), 0 14px 30px -12px rgba(0, 0, 0, 0.7);
+  }
+  html[data-look='book'][data-look] {
+    --lk-room:
+      linear-gradient(
+        90deg,
+        rgba(90, 60, 20, 0.2),
+        transparent 5%,
+        transparent 95%,
+        rgba(90, 60, 20, 0.14)
+      ),
+      radial-gradient(120% 90% at 50% 30%, #f6eedd 50%, #e2d4b7);
+    --lk-back: #e2d4b7;
+    --lk-bar: rgba(246, 238, 221, 0.72);
+    --lk-side: linear-gradient(#1b2f36, #0e181c);
+    --lk-on: #2a3231;
+    --lk-on-2: #5a5140;
+    --lk-edge: rgba(90, 60, 20, 0.3);
+    --lk-drop: 0 0 0 1px rgba(90, 60, 20, 0.2), 0 10px 22px -16px rgba(60, 40, 10, 0.6);
+    --lk-lit: #f7d98c;
+    --lk-pipe-back: #1b2f36;
+    --lk-pipe-edge: #34474c;
+    --lk-pipe: #8fa3a0;
+    --lk-live: #f8d589;
+    --lk-corner: 3px;
+    --tb-wood-1: #f3ead7;
+    --tb-wood-2: #e2d4b7;
+    --tb-wood: var(--lk-room);
+    --tb-light: rgba(255, 250, 232, 0.7);
+    --tb-light-2: rgba(255, 246, 220, 0.3);
+    --tb-dark: rgba(110, 80, 40, 0.16);
+    --tb-shade: rgba(70, 56, 40, 0.38);
+    --tb-pool: rgba(240, 190, 90, 0.4);
+    --tb-glass: rgba(27, 47, 54, 0.94);
+    --tb-edge: rgba(255, 240, 210, 0.22);
+    --tb-well: linear-gradient(rgba(27, 47, 54, 0.96), rgba(14, 24, 28, 0.96));
+    --tb-well-in: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    --tb-text: #2a3231;
+    --tb-glow: #82362a;
+    --tb-held: #f0c67a;
+    --tb-on: #f0d9a4;
+    --tb-on-ink: #3a1a12;
+    --tb-on-wash: rgba(240, 217, 164, 0.18);
+    --tb-on-edge: rgba(240, 217, 164, 0.5);
+    --tb-go: linear-gradient(#9a4335, #7f3428);
+    --tb-gone: rgba(236, 227, 207, 0.75);
+    --tb-gone-edge: rgba(236, 227, 207, 0.4);
+    --tb-panel: #f6eedd;
+    --tb-paper: #f6eedd;
+    --tb-slip: linear-gradient(#faf3e4, #f3e9d5);
+    --tb-over: rgba(240, 190, 90, 0.55);
+    --tb-open: rgba(130, 54, 42, 0.4);
+    --tb-stamp: rgba(246, 238, 221, 0.9);
+    --tb-brass: #82362a;
+    --tb-brass-ink: #82362a;
+    --tb-rim: #fdf6e6;
+    --tb-face: #fdf6e6;
+    --tb-milled: #4b3a2c 0 10deg, #b39a78 10deg 20deg;
+    --tb-room-0: #ecdfc2;
+    --tb-room-1: #d8e0d8;
+    --tb-room-2: #ecd6c4;
+    --tb-room-3: #e0e2c8;
+    --tb-room-4: #e2d8de;
+    --tb-room-5: #f3e5bd;
+    --tb-room-6: #e9d2cf;
+    --tb-room-7: #d6e2d4;
+    --tb-drop: 0 0 0 1px rgba(90, 60, 20, 0.28);
+  }
+  /* Open book has dark strips on a light page, so what lies on a strip takes light ink. */
+  html[data-look='book'] .tb :is(.tb-dock, .tb-tray, .tb-ask, .tb-back-row) {
+    --tb-text: #ece3cf;
+    --tb-glow: #f0c67a;
+    --tb-brass: #f0c67a;
+    color: var(--tb-text);
+  }
+  html[data-look='book'] :is(.tb .tb-next, .ev .ev-go) {
+    color: var(--tb-face);
+  }
+  /* An envelope lies on the binding, not on the bright page. */
+  html[data-look='book'] .ev .ev-dark {
+    background-color: #1b2f36f2;
+  }
+  /* Pressed in wax, so not quite round. */
+  html[data-look='book'] .tb-disc {
+    border-radius: 47% 53% 50% 50% / 52% 48% 53% 47%;
+  }
+  /* Daylight belongs to the lamp. */
+  html:not([data-look='lamp']) #tb-look-day {
+    display: none !important;
+  }
+
+  /* Panels: light, then dark, for each look. */
+  html[data-look]:has(.playing) {
+    --bg: #eadfc7;
+    --paper: #f4ecdb;
+    --cell: #fdf7ea;
+    --ink: #1f2a2c;
+    --muted: #535c57;
+    --line: #d3c5a7;
+    --green: #6d4d15;
+    --green-dark: #533a0e;
+    --green-soft: #eedfb8;
+    --accent: #a8762a;
+    --red: #96392b;
+    --red-bg: #f3d3c6;
+    --num: #6d4d15;
+    --board-border: #51473a;
+    --water: #8dbccb;
+    --wall: #2b2620;
+    --shadow: var(--lk-drop);
+    --font-display: var(--lk-type);
+  }
+  html[data-look][data-theme='night']:has(.playing) {
+    --bg: #2a3638;
+    --paper: #1d282b;
+    --cell: #273336;
+    --ink: #ece3cf;
+    --muted: #b9b19d;
+    --line: #435052;
+    --green: #e6bf78;
+    --green-dark: #f0cf92;
+    --green-soft: #40392a;
+    --accent: #d6a24c;
+    --red: #f3a996;
+    --red-bg: #552e27;
+    --num: #f3ca82;
+    --board-border: #a3967c;
+    --water: #33657a;
+    --wall: #0a0f10;
+    --lk-lit: #7a6126;
+  }
+  html[data-look='desk'][data-look]:has(.playing) {
+    --bg: #e3e9e4;
+    --paper: #f3f4ee;
+    --cell: #fcfdf9;
+    --ink: #16282b;
+    --muted: #4b5d5e;
+    --line: #c6d1cd;
+    --green: #14595e;
+    --green-dark: #0c4044;
+    --green-soft: #d2e6e3;
+    --accent: #1b8080;
+    --red: #9c3527;
+    --red-bg: #f6d5cb;
+    --num: #14595e;
+    --board-border: #34494c;
+    --water: #86bccf;
+    --wall: #1d2e32;
+  }
+  html[data-look='desk'][data-look][data-theme='night']:has(.playing) {
+    --bg: #1f363b;
+    --paper: #14262a;
+    --cell: #1b3237;
+    --ink: #e3efeb;
+    --muted: #a3bbb7;
+    --line: #35525a;
+    --green: #8fd6d1;
+    --green-dark: #b0e6e1;
+    --green-soft: #21484c;
+    --accent: #7fb9b9;
+    --red: #f5a998;
+    --red-bg: #572f2b;
+    --num: #98e0da;
+    --board-border: #83aaa8;
+    --water: #286c85;
+    --wall: #070f11;
+    --lk-lit: #2f7672;
+  }
+  html[data-look='book'][data-look]:has(.playing) {
+    --bg: #efe4cb;
+    --paper: #fbf4e5;
+    --cell: #fffaf0;
+    --ink: #2a2622;
+    --muted: #62574a;
+    --line: #dacaa9;
+    --green: #26464e;
+    --green-dark: #1b2f36;
+    --green-soft: #e8dfc4;
+    --accent: #a5641f;
+    --red: #9a2f22;
+    --red-bg: #f7d6cb;
+    --num: #26464e;
+    --board-border: #5b4b39;
+    --water: #93bfc6;
+    --wall: #2a2c2c;
+  }
+  html[data-look='book'][data-look][data-theme='night']:has(.playing) {
+    --lk-room:
+      linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.45),
+        transparent 6%,
+        transparent 94%,
+        rgba(0, 0, 0, 0.4)
+      ),
+      radial-gradient(120% 90% at 50% 30%, #33281d 40%, #1c150f);
+    --lk-back: #1c150f;
+    --lk-bar: rgba(36, 28, 20, 0.72);
+    --lk-on: #efe3cc;
+    --lk-on-2: #c3b295;
+    --lk-edge: rgba(240, 217, 164, 0.24);
+    --lk-lit: #7d5f24;
+    --tb-panel: #2a2118;
+    --tb-wood-1: #33281d;
+    --tb-wood-2: #1c150f;
+    --tb-light: rgba(255, 214, 140, 0.14);
+    --tb-light-2: rgba(255, 214, 140, 0.05);
+    --tb-dark: rgba(0, 0, 0, 0.3);
+    --tb-shade: rgba(24, 16, 8, 0.4);
+    --tb-text: #efe3cc;
+    --tb-glow: #f0c67a;
+    --tb-brass: #f0c67a;
+    --bg: #40332680;
+    --paper: #2a2118;
+    --cell: #352a1f;
+    --ink: #f0e5cf;
+    --muted: #c0af94;
+    --line: #54452f;
+    --green: #eac993;
+    --green-dark: #f4dbb0;
+    --green-soft: #483a24;
+    --red: #f4a893;
+    --red-bg: #5c2f24;
+    --num: #f2d29c;
+    --board-border: #a99372;
+    --water: #37676f;
+    --wall: #110c08;
+  }
+  html[data-look][data-look][data-contrast='true']:has(.playing) {
+    --muted: var(--ink);
+    --board-border: var(--ink);
+    --line: color-mix(in srgb, var(--ink) 55%, var(--paper));
+    --lk-on-2: var(--lk-on);
+    --lk-edge: var(--lk-on);
+  }
+
+  /* The room around the panels. */
+  html[data-look] body:has(.playing):not(:has(.tb)) {
+    background: none;
+  }
+  html[data-look]:has(.playing):not(:has(.tb)) {
+    background: var(--lk-back);
+  }
+  html[data-look] body:has(.playing):not(:has(.tb))::before {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    background: var(--lk-room);
+    content: '';
+    pointer-events: none;
+  }
+  html[data-look] .shell.playing {
+    background: none;
+  }
+  html[data-look] .playing :is(.topbar, .play-head, .play-secondary, .info-note, .footer, .looks) {
+    --ink: var(--lk-on);
+    --muted: var(--lk-on-2);
+    --line: var(--lk-edge);
+    --green: var(--lk-on);
+    --paper: var(--lk-bar);
+    --green-soft: var(--lk-bar);
+    color: var(--lk-on);
+  }
+  html[data-look] .playing .topbar {
+    background: var(--lk-bar);
+  }
+  html[data-look] .playing .breadcrumb span {
+    color: var(--muted);
+  }
+  html[data-look] .playing .sidebar {
+    background: var(--lk-side);
+  }
+  html[data-look] .playing :is(.board-card, .evidence-card, .play-context) {
+    border-color: transparent;
+    border-radius: var(--lk-corner);
+    box-shadow: var(--lk-drop);
+  }
+  html[data-look] .playing :is(h1, h2, .statement p, .witness-rule strong) {
+    font-family: var(--lk-type);
+  }
+  html[data-look='desk'] .playing :is(h1, h2) {
+    letter-spacing: 0;
+  }
+  html[data-look='desk'] .playing :is(.cell, .axis, .nono-clue, .number-key, .island) {
+    font-family: var(--lk-type);
+  }
+  html[data-look='book'] .playing :is(.cell, .number-key, .island strong) {
+    font-family: var(--lk-serif);
+  }
+  html[data-look] .playing .locked-question {
+    color: var(--lk-on-2);
+  }
+  html[data-look='book']:not([data-theme='night']) .playing .mobile-brand .wordmark i {
+    color: #82362a;
+  }
+  /* A square that breaks a rule is striped, so it is not told from the chosen one by colour alone,
+     and what was marked in it stays visible. */
+  html[data-look] .playing .cell.error:not(.light-wall) {
+    background: repeating-linear-gradient(
+        135deg,
+        transparent 0 5px,
+        color-mix(in srgb, var(--lk-stripe, var(--red)) var(--lk-part, 34%), transparent) 5px 7px
+      )
+      var(--lk-under, var(--red-bg)) !important;
+  }
+  html[data-look] .playing .cell.filled {
+    --lk-stripe: var(--paper);
+    --lk-part: 60%;
+    --lk-under: var(--green);
+  }
+  html[data-look] .playing .cell.wet {
+    --lk-under: var(--water);
+  }
+  /* Words that the app dims or sets in white: here they keep enough contrast to be read. */
+  html[data-look] .playing .nono-clue.met {
+    opacity: 1;
+  }
+  html[data-look] .playing .number-key.used {
+    border-style: dashed;
+    opacity: 0.8;
+  }
+  html[data-look] .playing .water-cell .tank-code {
+    color: var(--ink);
+    opacity: 1;
+  }
+  html[data-look] .playing .island small {
+    color: inherit;
+  }
+  html[data-look] .playing .accuse-options .btn.active {
+    background: var(--green);
+    color: var(--paper);
+  }
+  html[data-look] .playing .play-context > summary {
+    border-color: transparent;
+  }
+  html[data-look] .playing .witness-rule {
+    border-color: var(--line);
+    background: var(--green-soft);
+    color: var(--ink);
+  }
+  html[data-look] .playing .logic-cell.no {
+    color: var(--muted);
+  }
+  html[data-look] .playing .light-floor.lit {
+    background: var(--lk-lit);
+  }
+  html[data-look] .playing .network-cell {
+    border-color: var(--lk-pipe-edge) !important;
+    background: var(--lk-pipe-back);
+  }
+  html[data-look] .playing .network-cell.selected {
+    background: color-mix(in srgb, var(--lk-pipe-back) 80%, #fff);
+  }
+  html[data-look] .playing .network-cell .pipe {
+    stroke: var(--lk-pipe);
+  }
+  html[data-look] .playing .network-cell .pipe-center {
+    fill: var(--lk-pipe);
+  }
+  html[data-look] .playing .network-cell.live .pipe {
+    stroke: var(--lk-live);
+  }
+  html[data-look] .playing .network-cell.live .pipe-center {
+    fill: var(--lk-live);
+  }
+
+  /* The choice, among the tools under the board and in the table's menu. */
+  .looks {
+    display: flex;
+    flex-basis: 100%;
+    gap: 6px;
+  }
+  .looks button {
+    display: grid;
+    flex: 1;
+    gap: 6px;
+    justify-items: center;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: none;
+    color: inherit;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .looks button[aria-pressed='true'] {
+    border-color: currentColor;
+    box-shadow: inset 0 0 0 1px currentColor;
+    font-weight: 700;
+  }
+  .looks button > i,
+  .tb .tb-more .looks button > i {
+    width: 100%;
+    max-width: 92px;
+    height: 34px;
+    border-radius: 5px;
+    background:
+      linear-gradient(var(--a), var(--a)) 50% 50%/26px 22px no-repeat,
+      var(--b);
+    box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.5);
+  }
+  .looks [data-look-name='lamp'] i {
+    --a: #f4ecdb;
+    --b: radial-gradient(circle at 50% 40%, #b98a45, #2a211b 62%);
+  }
+  .looks [data-look-name='desk'] i {
+    --a: #f3f4ee;
+    --b:
+      repeating-linear-gradient(#7fc0c033 0 1px, transparent 1px 7px),
+      repeating-linear-gradient(90deg, #7fc0c033 0 1px, transparent 1px 7px), #1a2529;
+  }
+  .looks [data-look-name='book'] i {
+    --a: #82362a;
+    --b: linear-gradient(90deg, #d9c69f, #f6eedd 16%, #f6eedd 84%, #d9c69f);
+  }
+  .tb .tb-more .looks {
+    --line: var(--tb-edge);
+    padding: 4px 0 10px;
+  }
+  .tb .tb-more .looks button {
+    display: grid;
+    flex: 1;
+    gap: 6px;
+    justify-content: stretch;
+    width: auto;
+    padding: 6px 4px;
+    border: 1px solid var(--tb-edge);
+    font-size: 13px;
+  }
+  .tb .tb-more .looks button[aria-pressed='true'] {
+    border-color: currentColor;
+    font-weight: 700;
+  }
+}

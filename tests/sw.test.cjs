@@ -136,6 +136,7 @@ named('release install caches the emitted shell', async () => {
               !n.startsWith('discovery-storage.') &&
               !n.startsWith('covers.') &&
               !n.startsWith('table.') &&
+              !n.startsWith('looks.') &&
               !n.startsWith('envelope.') &&
               !n.startsWith('sealed-case.') &&
               !n.startsWith('eclipse-lab.') &&
@@ -197,6 +198,7 @@ named('offline release includes core assets', () => {
         !n.startsWith('discovery-storage.') &&
         !n.startsWith('covers.') &&
         !n.startsWith('table.') &&
+        !n.startsWith('looks.') &&
         !n.startsWith('envelope.') &&
         !n.startsWith('sealed-case.') &&
         !n.startsWith('eclipse-lab.') &&

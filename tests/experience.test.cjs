@@ -24,6 +24,7 @@ test('Optional field-notes exports stay outside the core shell and retain a boun
       info.workshopCollectionBytes +
       info.coversChunkBytes +
       info.tableChunkBytes +
+      info.looksChunkBytes +
       info.sealedCaseBytes,
   );
   assert.ok(info.experienceBytes < 30 * 1024 * 1024);

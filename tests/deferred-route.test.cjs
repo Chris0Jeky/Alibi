@@ -96,6 +96,11 @@ function fixture(saved = false) {
     toast: (text) => messages.push(text),
     dialog: (title, body, actions) => dialogs.push({ title, body, actions }),
     revealPlayBoard() {},
+    // The optional files of a puzzle page are already there.
+    cfg: {},
+    chunk() {},
+    setTimeout,
+    clearTimeout,
     startLesson() {},
     old,
   });
