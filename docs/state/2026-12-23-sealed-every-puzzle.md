@@ -47,7 +47,7 @@ Locally, Chromium with simulated viewports.
 ## Budgets
 
 On top of the looks (#1005), room left: application 2,152 bytes gzip, shell 2,761, table 204 and
-envelope 9. The next change to the envelope needs room of its own first.
+envelope 3. The next change to the envelope needs room of its own first.
 
 ## Known limits
 
