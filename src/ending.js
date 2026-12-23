@@ -64,20 +64,18 @@ table (src/table.js) has its own. It reads the puzzle and changes neither a rule
     line.textContent = who ? `It was ${who}.` : LINES[p.type];
     title.after(line);
     if (!who) panel.querySelector('.fin-line ~ p').remove();
-    // The way on says where it goes. A rating changes which puzzle comes next, and so the name.
-    // The app may rename the button's last child, which then drops the name.
-    const name = doc.createElement('small'),
+    // The way on says where it goes, in a line the stylesheet writes under its label: the app may
+    // rename that label. A rating changes which puzzle comes next, and so the line.
+    const way = panel.querySelector('[data-action=next]'),
+      go = doc.createElement('span'),
       ahead = () => {
         const n = next && next();
-        name.textContent = n ? `${n.title} · ${n.difficulty}` : '';
-        return n;
+        if (n) go.dataset.next = `${n.title} · ${n.difficulty}`;
+        else delete go.dataset.next;
       };
-    if (ahead()) {
-      const way = panel.querySelector('[data-action=next]'),
-        go = doc.createElement('span');
-      go.append(way.lastChild, name);
-      way.append(go);
-    }
+    go.append(way.lastChild);
+    way.append(go);
+    ahead();
     extra.className = 'fin-extra';
     // On a short screen the way on comes first.
     panel.querySelector(G.innerHeight < 500 ? '.dialog-actions' : '.success-facts').after(extra);

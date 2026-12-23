@@ -128,7 +128,8 @@ html[data-look='book'] .fin {
   color: var(--ink);
   font-size: 13px;
 }
-.fin .dialog-actions .btn small {
+.fin [data-next]::after {
+  content: attr(data-next);
   display: block;
   margin-top: 2px;
   color: inherit;

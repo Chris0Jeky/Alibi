@@ -1892,7 +1892,11 @@
       );
       // How it ends (src/ending.js) is an optional chunk; the dialog says it all without it.
       try {
-        globalThis.AlibiEnding?.(p, culprit, !route.book && !current.rehearsal && nextFamilyPuzzle);
+        globalThis.AlibiEnding?.(
+          p,
+          culprit,
+          !route.book && !current.rehearsal && (() => current && nextFamilyPuzzle()),
+        );
       } catch {}
     }
   }
