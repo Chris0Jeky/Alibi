@@ -722,6 +722,7 @@ self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(
     coversChunkGzipBytes: zlib.gzipSync(coversChunk).length,
     tableChunkBytes: Buffer.byteLength(tableChunk),
     tableChunkGzipBytes: zlib.gzipSync(tableChunk).length,
+    looksChunkBytes: Buffer.byteLength(looksChunk),
     looksChunkGzipBytes: zlib.gzipSync(looksChunk).length,
     envelopeChunkGzipBytes: zlib.gzipSync(envelopeChunk).length,
     sealedCaseBytes,
