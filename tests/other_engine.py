@@ -4,9 +4,10 @@
     py -3 -m playwright install webkit
     PYTHONUTF8=1 py -3 tests/other_engine.py webkit tests/browser_ending.py
 
-ALIBI_ENGINE_PATH names the executable when another Playwright version installed it. A failed check is
-printed and the run goes on, so one difference does not hide the next; read the FAIL lines. Names after
-the file are parts to leave out: under Playwright WebKit cannot load a page offline, so there
+ALIBI_ENGINE_PATH names the executable when another Playwright version installed it. Where a test
+has the usual check(), a failed one is printed and the run goes on, so one difference does not hide
+the next; read the FAIL lines. Names after the file are parts to leave out: under Playwright WebKit
+cannot load a page offline, so there
 
     ... tests/other_engine.py webkit tests/browser_table.py offline first_visit
     ... tests/other_engine.py webkit tests/browser_looks.py without_the_file
@@ -26,8 +27,8 @@ engine, path = sys.argv[1], Path(sys.argv[2]).resolve()
 source = path.read_text(encoding='utf8')
 if engine not in ('firefox', 'webkit') or 'playwright.chromium.' not in source:
     sys.exit('Usage: other_engine.py firefox|webkit <a test that starts playwright.chromium>')
-failed = []
-context, launch = Browser.new_context, BrowserType.launch
+failed, waits = [], {}
+context, launch, patience = Browser.new_context, BrowserType.launch, Page.set_default_timeout
 
 
 def new_context(self, **options):
@@ -42,10 +43,16 @@ def start(self, **options):
     return launch(self, **options)
 
 
-def wait_for_function(self, expression, *, arg=None, timeout=10000, **_):
+def set_default_timeout(self, timeout):
+    waits[self] = timeout
+    patience(self, timeout)
+
+
+def wait_for_function(self, expression, *, arg=None, timeout=None, **_):
     # Playwright's own waits with eval, which the page's security policy refuses here.
-    end = time.monotonic() + timeout / 1000
-    while not self.evaluate(expression, arg):
+    end = time.monotonic() + (timeout or waits.get(self, 30000)) / 1000
+    # True or not is for the page to say: a service worker, for one, arrives here as an empty dict.
+    while not self.evaluate_handle(expression, arg).evaluate('(x) => !!x'):
         if time.monotonic() > end:
             raise TimeoutError(f'waited for {expression}')
         self.wait_for_timeout(50)
@@ -57,7 +64,8 @@ def check(value, label):
         failed.append(label)
 
 
-Browser.new_context, BrowserType.launch, Page.wait_for_function = new_context, start, wait_for_function
+Browser.new_context, BrowserType.launch = new_context, start
+Page.set_default_timeout, Page.wait_for_function = set_default_timeout, wait_for_function
 sys.path.insert(0, str(path.parent))
 for part in sys.argv[3:]:
     source, found = re.subn(rf'(?m)^( +){part}\(browser\)$', r'\1pass', source)
