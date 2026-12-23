@@ -163,46 +163,93 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
     glasshouse: 'glass',
     'the-unfinished-invitation': 'pike',
   };
-  // The cases with a story of their own, in the order a newcomer should meet them. The line on the card
-  // says what the story says; the title and the rest stay the puzzle's.
+  // The cases with a story of their own, in the order a newcomer should meet them. The two lines on
+  // the card say what the story says; the title stays the puzzle's.
   const EVENINGS = {
-    'scene-01': 'The dinner ended early. So did Ellis.',
-    'scene-02': 'The train never stopped. The conductor did.',
-    'scene-08': 'She remembers every order, not who stood where.',
-    'scene-07': 'The keeper was not alone.',
-    'scene-05': 'Rain on the glass roof. Nobody admits to being inside.',
-    'scene-03': 'Five accounts of one final bow.',
-    'scene-10': 'Dead air at Station Nine.',
-    'scene-04': 'The clockmaker left one watch running.',
-    'scene-06': 'The collector never reached the champagne.',
-    'scene-09': 'The author promised an ending. Four people left.',
-    'scene-11': '“We never left our rooms.” The floor plan disagrees.',
-    'scene-12': 'Every statement is true. One of them still did it.',
-    'variation-scene-01': 'The gallery closed for the storm. Rowan stayed.',
-    'variation-scene-04': 'The dispatch is gone. So is Mara.',
-    'variation-scene-05': 'A key went missing in the frost.',
-    'variation-scene-02': 'The river cut the house off. Elias was not alone.',
-    'variation-scene-03': 'The telescope test failed. Orin with it.',
-    'variation-scene-06': 'The last card in the catalogue names a room.',
+    'scene-01': [
+      'The dinner ended early. So did Ellis.',
+      'Five people were inside when the lights went out.',
+    ],
+    'scene-02': [
+      'The train never stopped. The conductor did.',
+      'Someone in first class knows why.',
+    ],
+    'scene-08': [
+      'She remembers every order, not who stood where.',
+      'The café closed at six, with somebody still inside.',
+    ],
+    'scene-07': ['The keeper was not alone.', 'The ferry is cancelled and the island is cut off.'],
+    'scene-05': [
+      'Rain on the glass roof. Nobody admits to being inside.',
+      'Somebody visited the rare plants that evening.',
+    ],
+    'scene-03': [
+      'Five accounts of one final bow.',
+      'The audience has gone, and they do not quite line up.',
+    ],
+    'scene-10': ['Dead air at Station Nine.', 'Who was beside the presenter?'],
+    'scene-04': [
+      'The clockmaker left one watch running.',
+      'Put everyone back in the workshop for the last hour.',
+    ],
+    'scene-06': [
+      'The collector never reached the champagne.',
+      'A private viewing, and a switched label.',
+    ],
+    'scene-09': [
+      'The author promised an ending. Four people left.',
+      'One more had been invited to hear it.',
+    ],
+    'scene-11': [
+      '“We never left our rooms.” The floor plan disagrees.',
+      'Snowed in, all of them together.',
+    ],
+    'scene-12': [
+      'Every statement is true. One of them still did it.',
+      'Read them against each other.',
+    ],
+    'variation-scene-01': [
+      'The gallery closed for the storm. Rowan stayed.',
+      'Five people made the last round of the building.',
+    ],
+    'variation-scene-04': [
+      'The dispatch is gone. So is Mara.',
+      'Four entries survived on the duty board.',
+    ],
+    'variation-scene-05': ['A key went missing in the frost.', 'By morning, Iris Bell was dead.'],
+    'variation-scene-02': [
+      'The river cut the house off. Elias was not alone.',
+      'The ledger knows where five people were. It will not say who was with him.',
+    ],
+    'variation-scene-03': [
+      'The telescope test failed. Orin with it.',
+      'Five people, no coordinates, one shared room.',
+    ],
+    'variation-scene-06': [
+      'The last card in the catalogue names a room.',
+      'June Vale was found when the stack reopened.',
+    ],
   };
 
   /* Where everything stands: [ground line, [house, x]...] from the back of the town to the quay. */
   const TALL = {
       w: 400,
-      h: 640,
-      sea: 540,
+      h: 700,
+      sea: 632,
       k: 0.98,
       castle: [112, 100, 0.66],
-      moon: [262, 66, 13],
+      moon: [276, 122, 11],
       hill: [190, 132, 92, 104, 140, 196],
-      light: [352, 588, 0.86],
-      train: [150, 500, 0.92, 0, 400],
+      light: [352, 672, 0.86],
+      // Drawn after this many streets.
+      rail: 2,
+      train: [128, 276, 0.92, 0, 400],
       layers: [
         [176, ['dome', 24], ['glass', 178], ['lodge', 306]],
         [244, ['salt', 6], ['briar', 128], ['arcade', 204], ['archive', 284]],
-        [322, ['reading', 2], ['nocturne', 62], ['vault', 176], ['custom', 336]],
-        [402, ['winter', 4], ['signal', 104], ['sunrise', 218], ['gallery', 324]],
-        [476, ['hotel', 2], ['row', 78], ['copper', 214], ['pike', 334]],
+        [400, ['reading', 2], ['nocturne', 62], ['vault', 176], ['custom', 336]],
+        [486, ['winter', 4], ['signal', 104], ['sunrise', 218], ['gallery', 324]],
+        [566, ['hotel', 2], ['row', 78], ['copper', 214], ['pike', 334]],
       ],
     },
     WIDE = {
@@ -214,9 +261,10 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       moon: [1092, 96, 24],
       hill: [560, 500, 372, 262, 210, 196, 236, 330, 430, 520],
       light: [1168, 596, 1.5],
+      rail: 4,
       train: [716, 498, 1.3, 640, 1280],
       layers: [
-        [284, ['dome', 566], ['glass', 700], ['lodge', 920]],
+        [284, ['lodge', 590], ['glass', 700], ['dome', 908]],
         [366, ['reading', 470], ['salt', 548], ['briar', 700], ['archive', 800], ['custom', 960]],
         [
           446,
@@ -257,7 +305,7 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
     return [
       `<rect x="${f(x)}" y="${f(y)}" width="${w}" height="${h}" class="t-win${lit === 2 ? ' t-on' : lit ? ' t-half' : ''}${hot ? ' t-hot' : ''}${fresh ? ' t-new' : ''}"/>`,
       (lit === 2 ? O(x + w / 2, y + h / 2, w * 2.1, fresh ? 'glow t-new' : 'glow') : '') +
-        (hot ? O(x + w / 2, y + h / 2, 34, 'halo') : ''),
+        (hot ? O(x + w / 2, y + h / 2, town.near ? 20 : 38, 'halo') : ''),
       hot && [x + w / 2, y + h / 2],
     ];
   }
@@ -516,7 +564,14 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
 
   // Paints both the town and the single pictures; the ids are per drawing.
   const paint = (n) =>
-    `<defs><linearGradient id="t-sky${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="t-s0"/><stop offset=".6" class="t-s1"/><stop offset="1" class="t-s2"/></linearGradient><linearGradient id="t-sea${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="t-w0"/><stop offset="1" class="t-w1"/></linearGradient></defs>`;
+      `<defs><linearGradient id="t-sky${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="t-s0"/><stop offset=".6" class="t-s1"/><stop offset="1" class="t-s2"/></linearGradient><linearGradient id="t-sea${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="t-w0"/><stop offset="1" class="t-w1"/></linearGradient></defs>`,
+    // Light fades out from its middle. One set for the page, because a colour cannot differ by drawing.
+    fades = ['halo', 'glow', 'moonlight']
+      .map(
+        (c) =>
+          `<radialGradient id="t-${c}"><stop offset="0" class="t-f-${c}"/><stop offset=".35" class="t-f-${c}" stop-opacity=".45"/><stop offset="1" class="t-f-${c}" stop-opacity="0"/></radialGradient>`,
+      )
+      .join('');
   function place(id, x, y, k, town) {
     const [s, w, h, spot] = draw(id, town),
       lit = (town.by[id] || []).filter((p) => town.lit(p) === 2).length,
@@ -539,13 +594,21 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       };
     seed = 7;
     let s =
+      `<defs>${fades}</defs>` +
       paint('') +
       `<rect y="-500" width="${w}" height="${h + 500}" fill="url(#t-sky)"/><g class="t-stars">`;
     for (let i = 0; i < (town.wide ? 120 : 60); i++)
       s += `<circle cx="${f(chance() * w)}" cy="${f(chance() * h * 0.7 - 260)}" r="${f(0.4 + chance() * 0.9)}" opacity="${f(0.25 + chance() * 0.7)}"/>`;
     const [mx, my, mr] = L.moon;
-    s += `</g>${O(mx, my, mr * 3.6, 'moonlight')}${O(mx, my, mr * 2.1, 'moonlight')}${O(mx, my, mr, 'moon')}`;
+    s += `</g>${O(mx, my, mr * 6, 'moonlight')}${O(mx, my, mr, 'moon')}`;
     s += `<g class="t-l0">${ridge(L.hill, 'hill')}</g>${place('castle', ...L.castle, town)}`;
+    const railway = () => {
+      const [tx, ty, tk, from, to] = L.train;
+      s += `<g class="t-l5">${town.wide ? R(-10, sea - 14, 660, 30, 'wall') : ''}${R(from, ty + 2, to - from, 6, 'wall')}`;
+      for (let x = from; x < to; x += 30)
+        s += P('wall', 'M', x, ty + 7, 'h 30 v 44 h -5 v -30 a 10 10 0 0 0 -20 0 v 30 h -5 Z');
+      s += `</g>${place('train', tx, ty, tk, town)}`;
+    };
     L.layers.forEach(([base, ...row], i) => {
       const n = i + (town.wide ? 2 : 1),
         // The town sits on the slope: each street is wider than the one behind it.
@@ -565,12 +628,9 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       }
       for (const [id, x] of row) if (town.by[id]) s += place(id, x, base, L.k, town);
       s += '</g>';
+      if (i + 1 === L.rail) railway();
     });
-    const [tx, ty, tk, from, to] = L.train;
-    s += `<g class="t-l5">${town.wide ? R(-10, sea - 14, 660, 30, 'wall') : ''}${R(from, ty + 2, to - from, 6, 'wall')}`;
-    for (let x = from; x < to; x += 30)
-      s += P('wall', 'M', x, ty + 7, 'h 30 v 44 h -5 v -30 a 10 10 0 0 0 -20 0 v 30 h -5 Z');
-    s += `</g>${place('train', tx, ty, tk, town)}<rect y="${sea}" width="${w}" height="${h}" fill="url(#t-sea)"/>`;
+    s += `<rect y="${sea}" width="${w}" height="${h + 500}" fill="url(#t-sea)"/>`;
     for (let i = 0; i < (town.wide ? 60 : 30); i++)
       s += `<rect x="${f(chance() * w)}" y="${f(sea + 8 + chance() * 110)}" width="${f(8 + chance() * 34)}" height="1" class="t-wave" opacity="${f(0.12 + chance() * 0.45)}"/>`;
     const [lx, ly, lk] = L.light;
@@ -579,17 +639,19 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
   // One address on its own ground, for lists and for its own page.
   let pictures = 0;
   function portrait(id, town, broad) {
-    const [s, w, h] = draw(id, town),
+    const [s, all, h] = draw(id, { ...town, near: true }),
       n = ++pictures,
+      // The whole train would be a line: a small picture shows its front.
+      w = id === 'train' && !broad ? 88 : all,
       tall = Math.max(h * 1.25, w * (broad ? 0.42 : 1.12)),
-      wide = broad ? tall * 3.4 : tall,
+      wide = broad ? tall * 7 : tall,
       x = w / 2 - wide / 2,
       y = -tall * 0.88;
     let sky = '';
     seed = 7 + id.length * 31;
-    for (let i = 0; i < (broad ? 40 : 7); i++)
+    for (let i = 0; i < (broad ? 90 : 7); i++)
       sky += `<circle cx="${f(x + chance() * wide)}" cy="${f(y + chance() * tall * 0.6)}" r="${f(0.3 + chance() * 0.6)}" opacity=".6"/>`;
-    return `<svg class="t-map" viewBox="${f(x)} ${f(y)} ${f(wide)} ${f(tall)}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${paint(n)}<rect x="${f(x)}" y="${f(y)}" width="${f(wide)}" height="${f(tall)}" fill="url(#t-sky${n})"/><g class="t-stars">${sky}</g><g class="t-l3">${s}</g><rect x="${f(x)}" y="0" width="${f(wide)}" height="${f(tall)}" class="t-${/^(light|train)$/.test(id) ? 'deep' : 'ground'}"/></svg>`;
+    return `<svg class="t-map" viewBox="${f(x)} ${f(y)} ${f(wide)} ${f(tall)}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${paint(n)}<defs>${doc.getElementById('t-halo') ? '' : fades}</defs><rect x="${f(x)}" y="${f(y)}" width="${f(wide)}" height="${f(tall)}" fill="url(#t-sky${n})"/><g class="t-stars">${sky}</g><g class="t-l3">${s}</g><rect x="${f(x)}" y="0" width="${f(wide)}" height="${f(tall)}" class="t-${/^(light|train)$/.test(id) ? 'deep' : 'ground'}"/></svg>`;
   }
 
   function survey(app) {
@@ -624,12 +686,23 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
     }
     return p;
   }
-  const story = (p) =>
-    (p.story || '')
-      .split(/(?<=[.?!])\s/)
-      .slice(0, 2)
-      .join(' ');
-
+  // On a phone the words lie over the sky and the card over the water, whatever their height: move the
+  // town so that tonight's window is between them, before the first paint.
+  function fit() {
+    const front = doc.querySelector('.tw-front[data-tw="tall"]'),
+      map = front?.querySelector('svg'),
+      box = front?.getBoundingClientRect();
+    if (!box?.width) return;
+    const units = (px) => (px / box.width) * TALL.w,
+      edge = (name, side) => front.querySelector(name).getBoundingClientRect()[side] - box.top,
+      top = units(edge('.tw-say', 'bottom')),
+      foot = units(edge('.tw-card', 'top')),
+      y = +doc.getElementById('tw-spot')?.dataset.y || 300;
+    map.setAttribute(
+      'viewBox',
+      `0 ${f(Math.min(TALL.h - foot, y - (top + foot) / 2))} ${TALL.w} ${f(units(box.height))}`,
+    );
+  }
   function front(app) {
     const town = survey(app),
       p = evening(app),
@@ -644,14 +717,15 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
         ? `<p class="tw-when">Every light is on.</p><h2>The whole town is awake.</h2><p>You solved all ${total}. Thank you for staying.</p>`
         : done
           ? `<p class="tw-when">Tonight’s light is on</p><h2>${esc(p.title)}, solved.</h2><p>Another red light comes tomorrow evening. Until then, any dark window will do.</p><a class="btn tw-go" href="#/library">Find another window</a>`
-          : `<p class="tw-when"><i></i>Tonight, ${esc(where)}</p><h2>${esc(EVENINGS[p.id] || p.title)}</h2><p>${esc(EVENINGS[p.id] ? story(p) : app.about(p))}</p><button class="btn tw-go" data-action="open" data-tw-enter data-id="${esc(app.key(p))}">${app.lit(p) ? 'Go back in' : 'Look inside'}</button><p class="tw-meta">${esc(app.facts(p))}</p>`,
+          : `<p class="tw-when"><i></i>Tonight, ${esc(where)}</p><h2>${esc(EVENINGS[p.id]?.[0] || p.title)}</h2><p>${esc(EVENINGS[p.id]?.[1] || app.about(p))}</p><button class="btn tw-go" data-action="open" data-tw-enter data-id="${esc(app.key(p))}">${app.lit(p) ? 'Go back in' : 'Look inside'}</button><p class="tw-meta">${esc(app.facts(p))}</p>`,
       books = app.books.filter((b) => BOOKS[b.id]);
     memory('sessionStorage', 'alibi:lights', town.all);
+    requestAnimationFrame(fit);
     return `<section class="tw-front${town.fresh.size ? ' tw-lighting' : ''}" data-tw="${town.wide ? 'wide' : 'tall'}"><svg class="t-map" viewBox="0 0 ${L.w} ${L.h}" preserveAspectRatio="xMidYMax slice" role="group" aria-label="The town, ${total} windows">${map}</svg><div class="tw-say"><h1>Every window is a case.</h1><p>${
       town.count
         ? `Solve it and the light comes on. <strong>${town.count} lit</strong>, ${total - town.count} still dark.`
-        : `The town has gone dark. Solve a case and its light comes on. ${total} to go, free, no account.`
-    }</p></div><div class="tw-card">${open ? `<a class="tw-back" href="${esc(open.href)}"><span>You left <b>${esc(open.title)}</b> open</span><span>Go on</span></a>` : ''}${card}</div>${town.spot ? `<span id="tw-spot" hidden data-x="${f(town.spot[0])}" data-y="${f(town.spot[1])}"></span>` : ''}</section><div class="tw-below"><section><h2>Long cases</h2><p>One address, one story, a few evenings.</p><div class="tw-streets">${books
+        : `The town has gone dark. Solve a case and its light comes on. ${total} cases, free, no account.`
+    }</p></div><div class="tw-card">${open ? `<a class="tw-back" href="${esc(open.href)}"><span>You left <b>${esc(open.title)}</b> open</span><span>Go on</span></a>` : ''}${card}</div>${town.spot ? `<span id="tw-spot" hidden data-x="${f(town.spot[0])}" data-y="${f(town.spot[1])}"></span>` : ''}</section><div class="tw-below"><section><h2>Whose door next?</h2><p>All ${total} cases, by address or by kind.</p><p class="tw-doors"><a class="btn" href="#/town">All ${Object.keys(HOUSES).length} addresses</a><a class="btn secondary" href="#/library">Every kind of puzzle</a></p></section><section><h2>Long cases</h2><p>One address, one story, a few evenings.</p><div class="tw-streets">${books
       .map((b) => {
         const left = b.chapters.filter((c) => app.lit(app.find(c.id)) === 2).length;
         return `<a href="#/casebooks/${b.id}">${portrait(BOOKS[b.id], town)}<span><b>${esc(b.title)}</b><small>${esc(b.tagline)}</small><small class="tw-lit">${left} of ${b.chapters.length} lit</small></span></a>`;
@@ -659,7 +733,7 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       .join(
         '',
       )}</div></section><section><h2>No crime tonight?</h2><p>Three places in town where nobody died.</p><div class="tw-streets">${[
-      ['#/salon', 'hotel', 'The games room', 'Dominoes, mahjong, a duel of lanterns and more.'],
+      ['#/salon', 'hotel', 'The games room', 'A duel of lanterns, a pocket city, a quiet heist.'],
       ['#/quiet', 'garden', 'The quiet wing', 'A garden, a village to build, and animals.'],
       [
         '#/quiet/castle',
@@ -689,7 +763,7 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
     return `<div class="tw-house"><div class="tw-view">${portrait(id, town, true)}</div><div class="tw-below"><header><h1>${esc(HOUSES[id][0])}</h1><p>${esc(HOUSES[id][1])} ${lit === list.length ? `All ${lit} windows are lit.` : `${lit} of ${list.length} windows lit.`}</p>${book ? `<a class="btn" href="#/casebooks/${book.id}">Read the whole case</a>` : ''}</header><ol class="tw-windows">${sorted
       .map((p) => {
         const at = app.lit(p);
-        return `<li><button data-action="open" id="tw-${esc(p.id)}" data-id="${esc(app.key(p))}" class="${at === 2 ? 'tw-on' : at ? 'tw-half' : ''}${p.id === town.tonight && at < 2 ? ' tw-hot' : ''}"><i></i><span><b>${esc(EVENINGS[p.id] || p.title)}</b><small>${EVENINGS[p.id] ? `${esc(p.title)} · ` : ''}${esc(app.facts(p))}${at === 2 ? ' · solved' : at ? ' · begun' : ''}</small></span></button></li>`;
+        return `<li><button data-action="open" id="tw-${esc(p.id)}" data-id="${esc(app.key(p))}" class="${at === 2 ? 'tw-on' : at ? 'tw-half' : ''}${p.id === town.tonight && at < 2 ? ' tw-hot' : ''}"><i></i><span><b>${esc(EVENINGS[p.id]?.[0] || p.title)}</b><small>${EVENINGS[p.id] ? `${esc(p.title)} · ` : ''}${esc(app.facts(p))}${at === 2 ? ' · solved' : at ? ' · begun' : ''}</small></span></button></li>`;
       })
       .join(
         '',
@@ -742,6 +816,7 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       const now = doc.querySelector('.tw-front')?.dataset.tw,
         wide = G.innerWidth > G.innerHeight * 1.02 && G.innerWidth >= 640;
       if (now && now !== (wide ? 'wide' : 'tall')) G.AlibiTown.redraw?.();
+      else fit();
     }, 150);
   });
   G.AlibiTown = {

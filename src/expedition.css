@@ -10,13 +10,9 @@
   --sidebar: #132f3a;
   --line: #d9ddd6;
 }
-.sidebar {
-  background: linear-gradient(165deg, #183c48, #102730);
-}
 .topbar {
   background: color-mix(in srgb, var(--paper) 93%, transparent);
 }
-.welcome h1,
 .section-head h2,
 .case-opening h1 {
   letter-spacing: -0.035em;
@@ -408,9 +404,6 @@
   }
   .shell.playing:has(.bridge-map) {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .shell.playing:has(.bridge-map) > .sidebar {
-    display: none;
   }
   .player-grid:has(.bridge-map) {
     grid-template-columns: minmax(0, 1fr);

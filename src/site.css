@@ -78,20 +78,19 @@ the --lk-* tokens of src/looks.css; without that file these fall back to the ord
   max-width: 1208px;
   padding: 14px 44px 40px;
 }
-.club-home .main,
-.on-town .main {
+:is(.club-home, .on-town) .main {
   max-width: none;
   padding: 0;
 }
-.club-home .topbar,
-.club-home .shell {
+:is(.club-home, .on-town) .shell {
   background: var(--t-sky0);
   color: var(--t-ink);
   --lk-on: var(--t-ink);
   --lk-on-2: var(--t-ink-2);
 }
-.club-home .tw-below {
-  --lk-on: var(--t-below, #ece3cf);
+/* Outdoors the ground below the town is the water's colour. */
+:is(.club-home, .on-town) .main {
+  background: var(--t-foot);
 }
 .footer {
   max-width: 1120px;
@@ -189,8 +188,173 @@ the --lk-* tokens of src/looks.css; without that file these fall back to the ord
     font-size: 13px;
     font-weight: 500;
   }
+  .shell .mobile-nav button span {
+    font-size: 12.5px;
+  }
   .mobile-nav:not(.main-tools) .active {
     color: var(--lk-on, var(--ink));
     box-shadow: inset 0 3px 0 -1px currentcolor;
   }
+}
+.club-two-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 23px;
+  margin-top: 28px;
+}
+.club-zen .club-two-panels {
+  display: none !important;
+}
+/* Reading sizes. The older sheets set much of this at 7 to 12 px. Boards keep their own. */
+.shell:not(.playing) .main :is(p, li, label, .data-list, .btn, .chip, select, input, textarea) {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.shell:not(.playing) .main :is(.btn.small, .fine, .collection-caption, figcaption, .toast) {
+  font-size: 14.5px;
+}
+.shell:not(.playing)
+  .main
+  :is(
+    small,
+    time,
+    .tag,
+    .eyebrow,
+    .case-duration,
+    .book-number,
+    .book-progress span,
+    .card-family,
+    .card-meta span,
+    .collection-stamp,
+    .collection-stamp span,
+    .difficulty,
+    .empty-records,
+    .club-stats span,
+    .local-label,
+    .verification,
+    .lab-instruments span,
+    figcaption *
+  ) {
+  font-size: 14px;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+.shell:not(.playing) .main :is(.eyebrow, .tag, .gamecard-copy small, .book-number) {
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.engraving-no,
+.gamecard-copy h3 span {
+  display: none;
+}
+.club-gameheading h1 {
+  color: inherit;
+  font-family: var(--font-display);
+  text-shadow: none;
+}
+.shell:not(.playing) .main .stat-card span {
+  font-size: 14px;
+}
+.family-card,
+.club-gamecard {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.club-portrait {
+  width: 100%;
+}
+.room-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 0 34px;
+  margin: 26px 0 18px;
+}
+.room-links a {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+.room-links b {
+  display: block;
+  font: 600 19px/1.2 var(--font-display);
+}
+.room-links small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.room-online {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.theatre-room {
+  border-color: var(--line);
+  background: var(--paper);
+}
+.theatre-heading h2 {
+  margin: 0;
+  color: inherit;
+  font-family: var(--font-display);
+}
+.theatre-scene-list button {
+  font-size: 14px;
+}
+.theatre-room .theatre-rail,
+.panel .theatre-rail {
+  margin: 14px 0;
+}
+.collection-cards {
+  margin-top: 16px;
+}
+.settings-grid {
+  display: block;
+  columns: 2 420px;
+  column-gap: 20px;
+}
+.settings-grid > .panel {
+  margin-bottom: 20px;
+  break-inside: avoid;
+}
+.shell:not(.playing) .main .data-list > div {
+  font-size: 15px;
+}
+.panel h3 {
+  margin-top: 20px;
+}
+html:is([data-look='book']:not([data-theme='night']), [data-look='lamp'].tb-daylight)
+  .topbar
+  .wordmark
+  i {
+  color: #82362a;
+}
+.footer-links {
+  align-items: center;
+}
+.museum-atmosphere figcaption {
+  background: none;
+  color: var(--muted);
+}
+.shell .main .atlas-bottom .btn {
+  color: #1f4448;
+}
+.shell .main .club-atlas :is(span, .btn),
+.shell:not(.playing) .main :is(.club-stamp span, .club-note h3, .stamp-grid span) {
+  font-size: 14px;
+}
+html .lab-instruments .btn:not(.secondary, .ghost) {
+  color: var(--paper);
+}
+.shell .main .lab-instruments .btn.active {
+  color: var(--paper);
+}
+.theatre-stage-copy button,
+.theatre-settings summary {
+  font-size: 14px;
+}
+.shell:not(.playing) .main .generator-steps :is(i, strong, span) {
+  font-size: 14px;
 }

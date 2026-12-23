@@ -51,7 +51,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --lk-back: #b79e78;
     --lk-bar: rgba(255, 252, 245, 0.6);
     --lk-on: #23302f;
-    --lk-on-2: #453b2a;
+    --lk-on-2: #382f20;
     --lk-edge: rgba(70, 50, 20, 0.3);
     --lk-drop: 0 2px 3px rgba(60, 40, 10, 0.2), 0 18px 34px -12px rgba(60, 40, 10, 0.45);
   }
@@ -363,6 +363,94 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --lk-edge: var(--lk-on);
   }
 
+  /* Every other page lies straight in the room: its words take the room's ink, its links the room's
+     light, and what is a sheet of paper takes the sheet's own colours back. */
+  html[data-look]:has(.shell) {
+    --pk-ink: var(--ink);
+    --pk-muted: var(--muted);
+    --pk-line: var(--line);
+    --pk-green: var(--green);
+    --pk-red: var(--red);
+    --lk-link: #f0c67a;
+  }
+  html[data-look='desk']:has(.shell) {
+    --lk-link: #9adbd6;
+  }
+  html:is([data-look='book']:not([data-theme='night']), [data-look='lamp'].tb-daylight):has(
+      .shell
+    ) {
+    --lk-link: #59211a;
+  }
+  html[data-look] .shell:not(.playing) .main {
+    --ink: var(--lk-on);
+    --muted: var(--lk-on-2);
+    --line: var(--lk-edge);
+    --green: var(--lk-link);
+    --red: var(--lk-link);
+    color: var(--lk-on);
+  }
+  html[data-look]
+    .shell:not(.playing)
+    .main
+    :is(
+      .btn:not(.ghost),
+      .panel,
+      .puzzle-card,
+      .family-card,
+      .collection-card,
+      .book-card,
+      .club-gamecard,
+      .chapter-entry,
+      .collection-atmosphere,
+      .chip,
+      .curation-collections,
+      .case-header,
+      .club-note,
+      .family-intro,
+      .stat-card,
+      .verification,
+      .lab-instruments,
+      .club-atlas,
+      .cast-file,
+      .club-stats,
+      .club-stamp,
+      .theatre-room,
+      input,
+      select,
+      textarea
+    ) {
+    --ink: var(--pk-ink);
+    --muted: var(--pk-muted);
+    --line: var(--pk-line);
+    --green: var(--pk-green);
+    --red: var(--pk-red);
+  }
+  html[data-look]
+    .shell:not(.playing)
+    .main
+    :is(
+      .panel,
+      .puzzle-card,
+      .family-card,
+      .collection-card,
+      .book-card,
+      .club-gamecard,
+      .chapter-entry,
+      .collection-atmosphere,
+      .curation-collections,
+      .club-note,
+      .family-intro,
+      .stat-card,
+      .verification,
+      .lab-instruments,
+      .cast-file,
+      .club-stats,
+      .club-stamp,
+      .theatre-room
+    ) {
+    color: var(--ink);
+  }
+
   /* The room around the panels. */
   html[data-look] body:has(.shell):not(:has(.tb)) {
     background: none;
@@ -392,12 +480,6 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   }
   html[data-look] .playing .topbar {
     background: var(--lk-bar);
-  }
-  html[data-look] .playing .breadcrumb span {
-    color: var(--muted);
-  }
-  html[data-look] .playing .sidebar {
-    background: var(--lk-side);
   }
   html[data-look] .playing :is(.board-card, .evidence-card, .play-context) {
     border-color: transparent;

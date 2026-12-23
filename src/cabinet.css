@@ -21,40 +21,14 @@ body {
 .shell {
   grid-template-columns: 240px minmax(0, 1fr);
 }
-.sidebar {
-  padding-top: 32px;
-}
-.brand {
-  padding-bottom: 26px;
-}
 /* The wordmark is a deliberate display exception, independent of room headings. */
-.brand .wordmark {
-  font-size: 58px;
-}
-.brand small {
-  font-size: 10px;
-  letter-spacing: 0.14em;
-}
 .nav-item {
   min-height: 44px;
   font-size: 14px;
 }
-.nav-types .nav-item {
-  min-height: 38px;
-  font-size: 13px;
-}
-.nav-section {
-  font-size: 11px;
-}
-.sidebar-foot {
-  font-size: 12px;
-}
 .topbar {
   height: 70px;
   padding-inline: 40px;
-}
-.breadcrumb {
-  font-size: 13px;
 }
 .device-status {
   font-size: 12px;
@@ -76,24 +50,6 @@ body {
 .eyebrow {
   font-size: 11px;
   letter-spacing: 0.15em;
-}
-.welcome {
-  align-items: flex-end;
-  margin-bottom: 24px;
-}
-.welcome h1 {
-  font-size: clamp(30px, 3vw, 42px);
-}
-.welcome .eyebrow {
-  margin-bottom: 7px;
-}
-.welcome .date {
-  font-size: 13px;
-  text-align: right;
-}
-.welcome .date small {
-  display: block;
-  margin-top: 4px;
 }
 
 .case-art {
@@ -194,9 +150,7 @@ body {
 .case-ending p {
   font-size: 16px;
 }
-.chip,
-.filter-row select,
-.filter-row input {
+.chip {
   font-size: 14px;
   min-height: 44px;
 }
@@ -324,9 +278,6 @@ html[data-theme='night'] .book-number {
   .shell {
     display: flex;
   }
-  .sidebar {
-    flex: 0 0 215px;
-  }
   .main-wrap {
     flex: 1;
     min-width: 0;
@@ -363,16 +314,6 @@ html[data-theme='night'] .book-number {
   }
   .top-actions {
     gap: 9px;
-  }
-  .welcome {
-    margin-bottom: 18px;
-  }
-  .welcome h1 {
-    font-size: 31px;
-    max-width: 285px;
-  }
-  .welcome .date {
-    display: none;
   }
 
   .section-head {
