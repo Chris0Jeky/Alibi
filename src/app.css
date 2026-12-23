@@ -4303,8 +4303,13 @@ html[data-reduced='true'] *:after {
   .accusation p {
     font-size: 11px;
   }
+  .accuse-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
   .accuse-options .btn {
-    font-size: 10px;
+    font-size: 14px;
+    min-height: 44px;
     padding: 8px 11px;
   }
   .statement {
