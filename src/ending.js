@@ -18,9 +18,7 @@ table (src/table.js) has its own. It reads the puzzle and changes neither a rule
       network: 'The signal reaches every tile.',
       trail: 'One path, first number to last.',
       bridges: 'Every island is connected.',
-    },
-    // A wide window, or a phone on its side.
-    roomy = () => G.innerWidth > 1000 || (G.innerHeight < 500 && G.innerWidth > 700);
+    };
 
   // The board rises and settles once, square by square: along the trail, out from the signal's source,
   // or down from the first corner.
@@ -36,10 +34,11 @@ table (src/table.js) has its own. It reads the puzzle and changes neither a rule
       }),
       pace = 620 / Math.max(1, ...steps);
     cells.forEach((el, k) =>
-      el.animate(
-        [{}, { transform: 'translateY(-5px) scale(1.07)', filter: 'brightness(1.12)' }, {}],
-        { duration: 420, delay: steps[k] * pace, easing: 'ease-in-out' },
-      ),
+      el.animate([{}, { translate: '0 -5px', scale: 1.07, filter: 'brightness(1.12)' }, {}], {
+        duration: 420,
+        delay: steps[k] * pace,
+        easing: 'ease-in-out',
+      }),
     );
   }
 
@@ -93,12 +92,17 @@ table (src/table.js) has its own. It reads the puzzle and changes neither a rule
 
     // Beside the board where there is room for both, and under it where there is not.
     function place() {
-      const wide = roomy(),
-        page = $('.board-wrap').getBoundingClientRect(),
-        side = $('.evidence-column').getBoundingClientRect();
-      d.classList.toggle('fin-side', wide);
-      if (wide) d.style.cssText = `left:${side.left}px;width:${side.width}px`;
-      else d.style.cssText = '';
+      const page = $('.board-wrap').getBoundingClientRect(),
+        side = $('.evidence-column').getBoundingClientRect(),
+        column = side.left >= page.right && side.width >= 240,
+        // A phone on its side has no room under the board, even where the page is one column.
+        short = G.innerHeight < 500;
+      d.classList.toggle('fin-side', column || short);
+      d.style.cssText = column
+        ? `left:${side.left}px;width:${side.width}px`
+        : short
+          ? 'left:auto;right:8px;width:min(230px,42vw)'
+          : '';
       // What is finished belongs in the light: the middle of the board, and as far as its corners.
       d.style.setProperty('--x', `${page.left + page.width / 2}px`);
       d.style.setProperty(
@@ -107,10 +111,12 @@ table (src/table.js) has its own. It reads the puzzle and changes neither a rule
       );
       d.style.setProperty('--r', `${Math.min(Math.hypot(page.width, page.height) / 2, 620)}px`);
     }
+    // A close event can come late, from the hint that opened this; the dialog is open again by then.
+    const closed = () => d.open || leave();
     function leave() {
       watch.disconnect();
       G.removeEventListener('resize', place);
-      d.removeEventListener('close', leave);
+      d.removeEventListener('close', closed);
       d.style.cssText = '';
       // Nothing stays behind in a closed dialog, or the next page would think it has them.
       for (const [q, before] of HOMES) {
@@ -122,17 +128,18 @@ table (src/table.js) has its own. It reads the puzzle and changes neither a rule
     }
     // The page is drawn once more after this; then it can be moved and measured.
     G.requestAnimationFrame(() => {
-      if (!panel.isConnected || !$('.board-wrap')) return;
+      if (!d.open || !panel.isConnected || !$('.board-wrap')) return;
       const top = $('.board-wrap').getBoundingClientRect().top;
-      G.scrollTo({ top: G.scrollY + top - (roomy() ? 60 : 14), behavior: 'instant' });
+      G.scrollTo({ top: G.scrollY + top - (G.innerWidth > 1000 ? 60 : 14), behavior: 'instant' });
       place();
       G.addEventListener('resize', place);
-      d.addEventListener('close', leave);
+      d.addEventListener('close', closed);
       watch.observe(doc.getElementById('app'), { childList: true, subtree: true });
       watch.observe(d, { childList: true });
       adopt();
       if (
         root.dataset.reduced !== 'true' &&
+        !doc.body.classList.contains('club-zen') &&
         !G.matchMedia('(prefers-reduced-motion: reduce)').matches
       )
         bow(p);

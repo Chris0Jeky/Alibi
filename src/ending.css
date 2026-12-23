@@ -39,9 +39,9 @@ html[data-look='desk'] #dialog:has(> .fin) {
 }
 #dialog:has(> .fin)::backdrop {
   background: radial-gradient(
-    circle at var(--x) var(--y),
-    transparent var(--r),
-    rgba(8, 9, 10, 0.62) calc(var(--r) * 1.7)
+    circle at var(--x, 50%) var(--y, 30%),
+    transparent var(--r, 300px),
+    rgba(8, 9, 10, 0.62) calc(var(--r, 300px) * 1.7)
   );
   backdrop-filter: none;
 }
@@ -105,6 +105,9 @@ html[data-look='book'] .fin {
   font: 500 14px/1.6 var(--font-body, inherit);
   letter-spacing: 0;
 }
+.fin .chip.active {
+  color: var(--tb-on-ink, #2b1c05);
+}
 .fin .chapter-reveal {
   background: var(--bg);
 }
@@ -128,6 +131,7 @@ html[data-look='book'] .fin {
   background: var(--bg);
 }
 .fin .ev-send-on i {
+  flex: none;
   margin: 0;
 }
 .fin .dialog-actions .btn:first-child,
