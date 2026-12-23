@@ -32,16 +32,17 @@ with sync_playwright() as pw:
         page.set_content((ROOT / 'alibi-deluxe-play.html').read_text(encoding='utf-8'), wait_until='load')
         page.wait_for_function('globalThis.AlibiDiagnostics')
         page.wait_for_selector('.main')
-        navigation = '.mobile-nav' if label == 'phone' else '.sidebar'
-        for name, destination, icon, identity in [
-            ('Desk', 'home', 'home', ''),
+        navigation = '.mobile-nav' if label == 'phone' else '.topnav'
+        places = [
+            ('Town', 'home', 'home', ''),
             ('Puzzles', 'library', 'library', ''),
             ('Cases', 'casebooks', 'book', ''),
             ('Games', 'salon', 'table', ''),
-            ('Wing', 'quiet', 'quiet', ''),
-            ('Castle', 'quiet', 'castle', 'castle'),
-        ]:
-            # Quiet Wing owns its own navigation after entry; inspect each shell destination from Desk.
+        ]
+        if label == 'desktop':
+            places += [('Wing', 'quiet', 'quiet', ''), ('Castle', 'quiet', 'castle', 'castle')]
+        for name, destination, icon, identity in places:
+            # Quiet Wing owns its own navigation after entry; inspect each shell destination from the town.
             page.evaluate('location.hash = "#/home"')
             page.wait_for_selector(navigation, state='visible')
             button = page.locator(f'{navigation} button[data-action="navigate"][data-page="{destination}"][data-id="{identity}"]').first
@@ -56,8 +57,25 @@ with sync_playwright() as pw:
             page.wait_for_function('(destination) => location.hash.startsWith("#/" + destination)', arg=destination)
             page.wait_for_timeout(350)
             checks += 4
-            if name in ['Desk', 'Puzzles', 'Games']:
+            if name in ['Town', 'Puzzles', 'Games']:
                 page.screenshot(path=str(OUT / f'{label}-{destination}.png'))
+        if label == 'phone':
+            # The Wing and the castle are behind "More", whose button carries the Wing's mark.
+            for destination, identity in [('quiet', ''), ('quiet', 'castle')]:
+                page.evaluate('location.hash = "#/home"')
+                more = page.locator(f'{navigation} button[data-action="menu"]')
+                more.wait_for(state='visible')
+                expected = page.evaluate('fragment => {const e=document.createElement("div");e.innerHTML="<svg>"+fragment+"</svg>";return e.firstChild.innerHTML}', MASTERS['quiet'])
+                assert more.locator('svg').evaluate('(e) => e.innerHTML') == expected, (label, 'More', 'master')
+                assert more.locator('svg').get_attribute('aria-hidden') == 'true'
+                assert more.get_attribute('aria-label')
+                more.click()
+                entry = page.locator(f'#dialog button[data-page="{destination}"][data-id="{identity}"]')
+                assert entry.is_visible(), (label, destination, identity)
+                entry.click()
+                page.wait_for_function('(hash) => location.hash === hash', arg=f'#/{destination}' + (f'/{identity}' if identity else ''))
+                page.wait_for_timeout(350)
+                checks += 4
         # All family icons remain mapped to their matching, uniquely named family.
         assert page.evaluate('Object.entries(AlibiUI.data).every(([type, meta]) => type === meta.icon)')
         assert not errors, errors

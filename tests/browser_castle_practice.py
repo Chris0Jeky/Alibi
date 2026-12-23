@@ -21,7 +21,11 @@ def main() -> None:
             context=browser.new_context(viewport={'width':width,'height':900})
             page=context.new_page()
             page.goto(BASE + '#/home')
-            page.locator((' .mobile-nav' if width<900 else '.sidebar')+' [data-page="quiet"][data-id="castle"]').click()
+            if width<900:
+                page.locator('.mobile-nav [data-action="menu"]').click()
+                page.locator('#dialog [data-page="quiet"][data-id="castle"]').click()
+            else:
+                page.locator('.topnav [data-page="quiet"][data-id="castle"]').click()
             expect(page.locator('#castle-main h1')).to_have_text('Wrenmere Castle')
             page.locator('#castle-dialog [data-do="visit"][data-value="library"]').click()
             page.locator('[data-do="puzzle"]').click()
