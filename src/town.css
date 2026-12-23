@@ -1295,3 +1295,14 @@ i.tw-who-N {
     align-items: center;
   }
 }
+@media (max-height: 520px) {
+  .tw-below :is(h1, h2) {
+    margin-top: 16px;
+  }
+  .tw-below h1 {
+    font-size: 32px;
+  }
+  .tw-view svg {
+    height: 190px;
+  }
+}

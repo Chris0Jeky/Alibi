@@ -160,12 +160,29 @@ body.outdoors .mobile-nav {
   color: var(--ink);
 }
 @media (max-width: 960px) {
-  .topnav {
-    display: none;
-  }
   .topbar {
     height: 58px;
     padding: 0 20px;
+  }
+  .topnav {
+    gap: 0;
+    margin-left: 14px;
+  }
+  .topnav button {
+    padding: 0 9px;
+  }
+  .topnav .active::after {
+    right: 9px;
+    left: 9px;
+  }
+  .main {
+    padding: 8px 20px 30px;
+  }
+}
+/* A phone held upright has its bar at the bottom, under the thumb. */
+@media (max-width: 760px) {
+  .topnav {
+    display: none;
   }
   .main {
     padding: 8px 20px calc(92px + env(safe-area-inset-bottom));
