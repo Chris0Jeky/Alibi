@@ -1,0 +1,236 @@
+"""The town: the front page with one window per puzzle, and its addresses.
+
+At two portrait phones, a phone on its side and a desktop: the first screen holds the heading and the
+way into tonight's case, the red window can be seen, and every published puzzle has exactly one place
+behind one door. Also: a solved record turns a light on, the three looks draw the same page, and
+tonight's case survives a reload. Simulated viewports in Chromium, not a device.
+
+    npm start
+    PYTHONUTF8=1 py -3 tests/browser_town.py
+"""
+import os
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+from official_fixture import official_puzzles
+
+ROOT = Path(__file__).resolve().parents[1]
+URL = os.environ.get('ALIBI_URL', 'http://127.0.0.1:8797').rstrip('/')
+OUT = Path(os.environ.get('ALIBI_RESULTS', str(ROOT / 'test-results' / 'town')))
+OUT.mkdir(parents=True, exist_ok=True)
+VIEWPORTS = ((390, 664), (390, 844), (844, 390), (1280, 800))
+LOOKS = ('lamp', 'desk', 'book')
+PUBLISHED = sorted(p['id'] for p in official_puzzles())
+# Windows of the houses that open an address. The castle is scenery; a train case has three windows and the
+# lighthouse has a lamp, so this count is at least one per puzzle. The houses' own labels give the exact total.
+HOUSE_WINDOWS = '.tw-front a.t-house[href^="#/town/"] .t-win'
+errors, failures = [], []
+
+FRONT = """() => {
+  const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
+  // Uncovered: the middle and the four corners, a little inside the rounding, hit the element itself.
+  // The words let clicks through to the houses, so they take hits only while they are measured.
+  const uncovered = (el) => { if (!el) return false; const r = el.getBoundingClientRect(), i = 7;
+    const through = el.style.pointerEvents; el.style.pointerEvents = 'auto';
+    const whole = [[r.x + r.width / 2, r.y + r.height / 2], [r.x + i, r.y + i], [r.right - i, r.y + i], [r.x + i, r.bottom - i], [r.right - i, r.bottom - i]]
+      .every(([x, y]) => { const hit = document.elementFromPoint(x, y); return !!hit && (el === hit || el.contains(hit)); });
+    el.style.pointerEvents = through; return whole; };
+  const h1 = document.querySelector('.tw-front h1'), go = document.querySelector('.tw-go'), nav = document.querySelector('.mobile-nav');
+  return {
+    scroll: scrollY, width: innerWidth, height: innerHeight, page: document.documentElement.scrollWidth,
+    h1: box(h1), h1Text: h1?.textContent.trim(), h1Uncovered: uncovered(h1),
+    go: box(go), goUncovered: uncovered(go),
+    nav: nav && getComputedStyle(nav).display !== 'none' ? box(nav) : null,
+    say: box(document.querySelector('.tw-say')), card: box(document.querySelector('.tw-card')),
+    hot: [...document.querySelectorAll('.tw-front .t-hot')].map(box),
+  };
+}"""
+
+
+def check(value, label):
+    if value:
+        print('PASS', label, flush=True)
+    else:
+        failures.append(label)
+        print('FAIL', label, flush=True)
+
+
+def new_page(browser, width, height, look=None, reduced=True):
+    phone = min(width, height) < 600
+    context = browser.new_context(
+        viewport={'width': width, 'height': height},
+        has_touch=phone,
+        is_mobile=phone,
+        service_workers='block',
+        reduced_motion='reduce' if reduced else 'no-preference',
+    )
+    if look:
+        context.add_init_script(f"localStorage.setItem('alibi:look:v1', '{look}')")
+    page = context.new_page()
+    page.set_default_timeout(20000)
+    page.on('pageerror', lambda error: errors.append(f'{width}x{height} {page.url}: {error}'))
+    return context, page
+
+
+def open_front(page):
+    page.goto(URL + '/#/home')
+    page.wait_for_selector('.tw-front .tw-go')
+    # The town is moved under the words and the card on the frame after it is drawn.
+    page.evaluate('() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
+    page.wait_for_timeout(150)
+
+
+def overflow(page):
+    return page.evaluate('() => document.documentElement.scrollWidth - innerWidth')
+
+
+def first_screen(page, width, height):
+    tag = f'{width}x{height}'
+    open_front(page)
+    seen = page.evaluate(FRONT)
+    page.screenshot(path=str(OUT / f'front-{tag}.png'))
+    check(seen['h1Text'] == 'Every window is a case.', f'{tag}: the front page carries its heading')
+    check(seen['page'] <= width, f"{tag}: no horizontal overflow on the front page ({seen['page']})")
+    bar = seen['nav']['top'] if seen['nav'] else height
+    check((seen['nav'] is not None) == (width <= 960), f'{tag}: the phone bar shows only up to 960 px')
+    for name in ('h1', 'go'):
+        r = seen[name]
+        check(
+            seen['scroll'] == 0 and r['top'] >= 0 and r['left'] >= 0 and r['right'] <= width + 0.5
+            and r['bottom'] <= bar + 0.5 and seen[name + 'Uncovered'],
+            f"{tag}: {name} is whole, uncovered and above the bar without scrolling "
+            f"(top {r['top']:.0f}, bottom {r['bottom']:.0f}, limit {bar:.0f})",
+        )
+    check(seen['go']['h'] >= 44, f"{tag}: the way in is at least 44 px tall ({seen['go']['h']:.1f})")
+    check(len(seen['hot']) == 1, f"{tag}: one red window in the town ({len(seen['hot'])})")
+    if height > width and seen['hot']:
+        r = seen['hot'][0]
+        centre = r['top'] + r['h'] / 2
+        check(
+            seen['say']['bottom'] < centre < seen['card']['top'],
+            f"{tag}: the red window lies between the words and the card "
+            f"(words end {seen['say']['bottom']:.0f}, window {centre:.0f}, card starts {seen['card']['top']:.0f})",
+        )
+    windows = page.locator(HOUSE_WINDOWS).count()
+    check(windows >= len(PUBLISHED), f'{tag}: a window for every puzzle ({windows} for {len(PUBLISHED)})')
+    labelled = page.locator('.tw-front a.t-house[href^="#/town/"]').evaluate_all(
+        "els => els.reduce((n, a) => n + Number(a.getAttribute('aria-label').match(/of (\\d+) windows/)[1]), 0)"
+    )
+    check(labelled == len(PUBLISHED), f'{tag}: the houses hold every puzzle ({labelled} of {len(PUBLISHED)})')
+    page.locator('.tw-go').click()
+    page.wait_for_function("() => location.hash.startsWith('#/play/') && !!AlibiDiagnostics.getCurrent()")
+    check(True, f'{tag}: the way in opens a puzzle ({page.evaluate("location.hash")})')
+
+
+def addresses(page, width, height):
+    tag = f'{width}x{height}'
+    page.goto(URL + '/#/town')
+    page.wait_for_selector('.tw-streets a[href^="#/town/"]')
+    check(overflow(page) <= 0, f'{tag}: no horizontal overflow among the addresses')
+    doors = page.locator('.tw-streets a[href^="#/town/"]').evaluate_all('els => els.map(a => a.getAttribute("href"))')
+    check(len(doors) > 0 and len(doors) == len(set(doors)), f'{tag}: {len(doors)} addresses, each once')
+    listed, wide, empty = [], [], []
+    for door in doors:
+        page.evaluate('hash => { location.hash = hash; }', door)
+        name = door.rsplit('/', 1)[1]
+        page.wait_for_function(
+            "name => location.hash === '#/town/' + name && !!document.querySelector('.tw-house .tw-windows')",
+            arg=name,
+        )
+        # The previous house may still be on screen for a frame; wait for this one's picture and list.
+        page.wait_for_timeout(60)
+        ids = page.locator('.tw-windows button[data-action="open"]').evaluate_all(
+            'els => els.map(b => b.dataset.id.split("@")[0])'
+        )
+        if not ids:
+            empty.append(name)
+        if overflow(page) > 0:
+            wide.append((name, overflow(page)))
+        listed += ids
+    check(not empty, f'{tag}: every address lists its puzzles {empty}')
+    check(not wide, f'{tag}: no address overflows sideways {wide}')
+    check(
+        sorted(listed) == PUBLISHED,
+        f'{tag}: the addresses list every published puzzle exactly once '
+        f'({len(listed)} rows, {len(set(listed))} different, {len(PUBLISHED)} published)',
+    )
+
+
+def solved_record(browser):
+    context, page = new_page(browser, 390, 844)
+    open_front(page)
+    before = page.locator(HOUSE_WINDOWS + '.t-on').count()
+    check(page.locator('.lights').inner_text().strip() == '0 lit', 'a new town has no lights')
+    page.evaluate("""() => new Promise((resolve, reject) => {
+      const puzzle = ALIBI_CATALOG.puzzles.find(p => p.id === 'nonogram-01');
+      const request = indexedDB.open('alibi-device', 1);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result, tx = db.transaction('runs', 'readwrite'), key = puzzle.id + '@' + puzzle.revision,
+          at = '2026-09-01T10:00:00.000Z';
+        tx.objectStore('runs').put({key, value: {schemaVersion: 1, key, rev: 1, puzzle,
+          state: AlibiCore.registry[puzzle.type].initial(puzzle), undo: [], redo: [], moves: 0, hints: 0,
+          elapsed: 0, completedAt: null, firstCompletedAt: at, updatedAt: at, note: ''}});
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onabort = () => { db.close(); reject(tx.error); };
+      };
+    })""")
+    page.reload()
+    page.wait_for_selector('.tw-front .tw-go')
+    page.wait_for_function("() => document.querySelector('.lights')?.textContent.trim() === '1 lit'")
+    check(True, 'one solved record says "1 lit"')
+    after = page.locator(HOUSE_WINDOWS + '.t-on').count()
+    check(after == before + 1, f'one solved record turns on one window ({before} to {after})')
+    context.close()
+
+
+def looks_and_reload(browser):
+    drawn = {}
+    for look in LOOKS:
+        context, page = new_page(browser, 390, 844, look=look)
+        open_front(page)
+        page.screenshot(path=str(OUT / f'front-{look}.png'))
+        drawn[look] = (
+            page.locator('.tw-front h1').inner_text(),
+            page.locator('.tw-go').get_attribute('data-id'),
+            page.locator(HOUSE_WINDOWS).count(),
+            page.locator('.tw-front .t-hot').count(),
+        )
+        check(page.evaluate('() => document.documentElement.dataset.look') == look, f'{look}: the look is applied')
+        check(overflow(page) <= 0, f'{look}: no horizontal overflow')
+        page.reload()
+        page.wait_for_selector('.tw-front .tw-go')
+        check(
+            page.locator('.tw-go').get_attribute('data-id') == drawn[look][1],
+            f'{look}: the same case tonight after a reload',
+        )
+        context.close()
+    check(len(set(drawn.values())) == 1, f'the three looks draw the same front page {drawn}')
+
+
+with sync_playwright() as pw:
+    launch = {'headless': True}
+    if os.environ.get('CHROMIUM_PATH'):
+        launch['executable_path'] = os.environ['CHROMIUM_PATH']
+    browser = pw.chromium.launch(**launch)
+    for width, height in VIEWPORTS:
+        context, page = new_page(browser, width, height)
+        first_screen(page, width, height)
+        addresses(page, width, height)
+        context.close()
+    # With motion allowed the town zooms to the window before the puzzle opens.
+    context, page = new_page(browser, 390, 844, reduced=False)
+    open_front(page)
+    page.locator('.tw-go').click()
+    page.wait_for_function("() => location.hash.startsWith('#/play/')")
+    check(True, 'the way in opens a puzzle after its zoom')
+    context.close()
+    solved_record(browser)
+    looks_and_reload(browser)
+    browser.close()
+
+check(not errors, f'no page errors {errors}')
+if failures:
+    raise SystemExit(f'{len(failures)} town check(s) failed:\n' + '\n'.join(failures))
+print('PASS town', flush=True)
