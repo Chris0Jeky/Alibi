@@ -284,10 +284,10 @@
 }
 .bc-piece-shape {
   /* Pieces four and five squares long are drawn smaller, so that they stay inside their card. */
-  --cell: min(var(--most, 21px), calc(72px / max(var(--pw), var(--ph)) - 2px));
+  --square: min(var(--most, 21px), calc(72px / max(var(--pw), var(--ph)) - 2px));
   display: grid;
-  grid-template-columns: repeat(var(--pw), var(--cell));
-  grid-template-rows: repeat(var(--ph), var(--cell));
+  grid-template-columns: repeat(var(--pw), var(--square));
+  grid-template-rows: repeat(var(--ph), var(--square));
   gap: 2px;
   pointer-events: none;
 }
