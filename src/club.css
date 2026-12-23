@@ -2777,7 +2777,7 @@ body.club-experiment {
     display: none;
   }
   .club-atlas canvas {
-    height: 310px;
+    height: min(310px, 45vw);
   }
   .atlas-caption {
     padding: 14px 17px;

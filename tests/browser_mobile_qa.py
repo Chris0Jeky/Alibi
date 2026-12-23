@@ -719,6 +719,25 @@ class MobileQA(unittest.TestCase):
                     self.assertLess(seen['menu'], 250, seen)
                     self.assertGreaterEqual(seen['menu'] + seen['main'], width - 1, seen)
 
+    def test_quiet_wing_tabs_keep_whole_words_and_the_atlas_its_shape_on_phones(self):
+        for width, height in [(320, 640), (390, 844)]:
+            with self.subTest(width=width):
+                page = self.open_page(width, height)
+                page.evaluate('location.hash = "#/quiet"')
+                page.locator('.rail button').first.wait_for()
+                broken = page.locator('.rail button span').evaluate_all('''spans => spans.filter(el => {
+                    const range = document.createRange();
+                    range.selectNodeContents(el);
+                    return new Set([...range.getClientRects()].map(r => Math.round(r.top))).size
+                        > el.textContent.split(' ').length;
+                }).map(el => el.textContent)''')
+                self.assertEqual(broken, [])
+                self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                page.evaluate('location.hash = "#/lab"')
+                scene = page.locator('#club-canvas').bounding_box()
+                # The scene is drawn 1100 by 550; any other shape makes the moon an egg.
+                self.assertAlmostEqual(scene['width'] / scene['height'], 2, delta=0.1)
+
     def test_home_first_screen_starts_a_first_case_on_phones(self):
         """First-use, 23 December 2026: the first screen of a phone had nothing to press but tabs."""
         page = self.open_page(390, 760)

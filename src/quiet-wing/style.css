@@ -1754,14 +1754,13 @@ dialog select {
     flex-direction: row;
     justify-content: space-around;
     gap: 1px;
+    overflow-x: auto;
   }
   .rail button {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
+    flex: auto;
     min-height: 48px;
     font-size: 9px;
-    padding: 4px;
+    padding: 4px 1px;
     gap: 3px;
   }
   .rail button svg {
