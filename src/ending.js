@@ -96,7 +96,7 @@ table (src/table.js) has its own. It reads the puzzle and changes neither a rule
         side = $('.evidence-column').getBoundingClientRect(),
         column = side.left >= page.right && side.width >= 240,
         // A phone on its side has no room under the board, even where the page is one column.
-        short = G.innerHeight < 500;
+        short = G.innerHeight < 500 && G.innerWidth > G.innerHeight;
       d.classList.toggle('fin-side', column || short);
       d.style.cssText = column
         ? `left:${side.left}px;width:${side.width}px`
