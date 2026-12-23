@@ -335,12 +335,10 @@
       return;
     const link = e
       .composedPath()
-      .find(
-        (node) => node instanceof HTMLAnchorElement && node.getAttribute('href')?.startsWith('#/'),
-      );
-    if (!link || link.target || link.hasAttribute('download')) return;
-    const hash = link.hash;
-    if (!hash.startsWith('#/')) return;
+      .find((node) => node.localName === 'a' && node.getAttribute('href')?.startsWith('#/'));
+    // A window or a building in the picture is an SVG link, which has neither .hash nor a plain .target.
+    if (!link || link.getAttribute('target') || link.hasAttribute('download')) return;
+    const hash = link.getAttribute('href');
     const focusSerial = ++routeFocusSerial;
     if (location.hash === hash) {
       e.preventDefault();
@@ -597,7 +595,7 @@
       lights = lightCount();
     dialog(
       'Around the town',
-      `<div class="menu-list">${row('Your notebook', `${lights} solved, and what you left open`, 'journal')}${row('The quiet wing', 'A garden, a village, animals', 'quiet')}${row('Wrenmere Castle', 'Old doors and escape rooms', 'quiet', 'castle')}${row('The workshop', 'Make a case, or add a pack', 'workshop')}${row('Settings and saves', 'Light, text size, sound, backups', 'settings')}${act('Zen', 'Only the board, nothing around it', 'club-zen')}${act('Install Alibi', 'Keep it on your home screen', 'install')}</div><h3>Experiments</h3><p class="menu-line"><a href="#/quiet/eclipse">Eclipse Lab</a><a href="#/quiet/timeline">Timeline Desk</a><a href="#/lab">The living atlas</a><a href="#/home?ux=house">The Wrenmere desk</a></p>`,
+      `<div class="menu-list">${row('Your notebook', `${lights} lit, and what you left open`, 'journal')}${row('The quiet wing', 'A garden, a village, animals', 'quiet')}${row('Wrenmere Castle', 'Old doors and escape rooms', 'quiet', 'castle')}${row('The workshop', 'Make a case, or add a pack', 'workshop')}${row('Settings and saves', 'Light, text size, sound, backups', 'settings')}${act('Zen', 'Only the board, nothing around it', 'club-zen')}${act('Install Alibi', 'Keep it on your home screen', 'install')}</div><h3>Experiments</h3><p class="menu-line"><a href="#/quiet/eclipse">Eclipse Lab</a><a href="#/quiet/timeline">Timeline Desk</a><a href="#/lab">The living atlas</a><a href="#/home?ux=house">The Wrenmere desk</a></p>`,
       [],
       'menu',
     );
@@ -733,7 +731,8 @@
       if (route.page === 'town' && !T.name(id)) return overview(true);
       // Whoever solved the small case on the front page knows the rule: no lesson before the first one.
       T.tried = () => {
-        if (prefs.seen.includes('scene')) return;
+        // Preferences that could not be read are not written over.
+        if (storageFatal || prefs.seen.includes('scene')) return;
         prefs.seen.push('scene');
         savePreferences();
       };
@@ -1521,6 +1520,7 @@
     const places = {
       home: 'the town',
       town: 'the town',
+      casebooks: 'the case',
       journal: 'your notebook',
       workshop: 'the workshop',
     };
@@ -1746,8 +1746,12 @@
         AlibiClub.afterRender(route);
         byId('zen-exit')?.remove();
       }
+      // The Quiet Wing has its own rooms; the way back to town is the same as everywhere. The castle has its own.
+      const room = globalThis.AlibiTheatre.bar(true);
       byId('quiet-update').innerHTML =
-        globalThis.AlibiTheatre.bar(true) +
+        (room
+          ? `<div class="topbar quiet-bar">${places('topnav', 'Main navigation', PLACES)}${room}</div>`
+          : '') +
         (updateRequested
           ? `<div class="banner" role="status"><span>Saving your place for the update. Controls are paused until it loads.</span></div>`
           : waitingUpdate
@@ -1950,7 +1954,7 @@
     if (
       current.rehearsal ||
       current.firstCompletedAt !== current.completedAt ||
-      !starter.puzzles.some((q) => q.id === p.id)
+      !starter.puzzles.some((q) => keyFor(q) === keyFor(p))
     )
       return '';
     return `<a class="new-light" href="${route.book ? `#/casebooks/${esc(route.book)}` : '#/home'}"><i></i><span>A light came on${name ? ` at ${esc(name.replace(/^The /, 'the '))}` : ''}. <u>${route.book ? 'See the case' : 'See the town'}</u></span></a>`;
@@ -3495,6 +3499,7 @@
     const a = el.dataset.action,
       v = el.dataset.value,
       id = el.dataset.id;
+    if (a === 'club-zen' && $('#dialog').open) closeDialog();
     if (a.startsWith('club-')) return AlibiClub.action(el, e);
     switch (a) {
       case 'navigate':
@@ -3552,25 +3557,29 @@
         break;
       // What kind of evening is it? Anything unsolved of that strength, not the same kind twice running.
       case 'sit': {
-        const fits = starter.puzzles.filter((p) => {
+        const open = (p) => !solved(rec(p)) && !activeRun(rec(p)),
+          fits = starter.puzzles.filter((p) => {
             const level = C.DIFFICULTIES.indexOf(p.difficulty);
-            return (
-              level >= +el.dataset.from &&
-              level <= +el.dataset.to &&
-              !solved(rec(p)) &&
-              !activeRun(rec(p))
-            );
+            return level >= +el.dataset.from && level <= +el.dataset.to;
           }),
-          other = fits.filter((p) => p.type !== lastSit),
-          from = other.length ? other : fits.length ? fits : starter.puzzles,
-          p = from[Math.floor(Math.random() * from.length)];
+          fresh = fits.filter(open),
+          rest = fresh.length ? fresh : fits.filter((p) => !solved(rec(p))),
+          other = rest.filter((p) => p.type !== lastSit),
+          from = other.length ? other : rest;
+        if (!from.length) {
+          toast('You have solved every one of these. Try the next step up.');
+          break;
+        }
+        const p = from[Math.floor(Math.random() * from.length)];
         lastSit = p.type;
-        location.hash = `#/play/${encodeURIComponent(keyFor(p))}`;
+        navigate('play', keyFor(p));
         break;
       }
       case 'browse-all':
         library.browseAll = true;
-        render();
+        // The same page also opens at the list of addresses, which has no list of its own.
+        if (route.page === 'town') location.hash = '#/library';
+        else render();
         break;
       case 'reset-filters':
         clearFilters();
@@ -4678,7 +4687,7 @@
     if (bits[0] === 'play' && route.page !== 'play')
       // A directly opened puzzle has no shelf to return to; its family list stands in.
       origin =
-        route.hash && /^(home|town|library|journal|workshop)$/.test(route.page)
+        route.hash && /^(home|town|library|casebooks|journal|workshop)$/.test(route.page)
           ? { ...route, y: scrollY }
           : null;
     route = {
@@ -4758,11 +4767,18 @@
         if (!late) toast('That puzzle revision is not in this collection.', true);
       }
     }
+    // The long list closes behind whoever leaves it; a puzzle opened from it still leads back there.
+    if (route.page !== 'library' && route.page !== 'play') library.browseAll = false;
     if (route.page !== 'quiet')
       await Promise.all([
         chunk(cfg.looks, 'AlibiLooks', 1500),
-        route.page !== 'play' && chunk(cfg.town, 'AlibiTown', 4000),
+        chunk(cfg.town, 'AlibiTown', route.page === 'play' ? 0 : 4000),
       ]);
+    // A town that comes late takes the place of the plain list.
+    if (route.page !== 'play' && !globalThis.AlibiTown)
+      chunks.AlibiTown?.then(() => {
+        if (serial === routeSerial && globalThis.AlibiTown) render();
+      });
     await AlibiClub.onRoute(route);
     if (serial !== routeSerial) return;
     render();

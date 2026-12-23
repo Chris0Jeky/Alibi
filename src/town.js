@@ -594,7 +594,6 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       };
     seed = 7;
     let s =
-      `<defs>${fades}</defs>` +
       paint('') +
       `<rect y="-500" width="${w}" height="${h + 500}" fill="url(#t-sky)"/><g class="t-stars">`;
     for (let i = 0; i < (town.wide ? 120 : 60); i++)
@@ -664,14 +663,15 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       });
     if (/^(lodge|winter|signal)$/.test(id))
       sky += fall(broad ? 200 : 26, () => O(...at(), 0.7, 'snow'));
-    return `<svg class="t-map" viewBox="${f(x)} ${f(y)} ${f(wide)} ${f(tall)}" preserveAspectRatio="${id === 'train' && broad ? 'xMin' : 'xMid'}YMax slice" aria-hidden="true">${paint(n)}<defs>${doc.getElementById('t-halo') ? '' : fades}</defs><rect x="${f(x)}" y="${f(y)}" width="${f(wide)}" height="${f(tall)}" fill="url(#t-sky${n})"/><g class="t-stars">${sky}</g><g class="t-l${id === 'train' ? 5 : 1}">${s}</g><rect x="${f(x)}" y="0" width="${f(wide)}" height="${f(tall)}" class="t-${/^(light|train)$/.test(id) ? 'deep' : 'ground'}"/></svg>`;
+    return `<svg class="t-map" viewBox="${f(x)} ${f(y)} ${f(wide)} ${f(tall)}" preserveAspectRatio="${id === 'train' && broad ? 'xMin' : 'xMid'}YMax slice" aria-hidden="true">${paint(n)}<rect x="${f(x)}" y="${f(y)}" width="${f(wide)}" height="${f(tall)}" fill="url(#t-sky${n})"/><g class="t-stars">${sky}</g><g class="t-l${id === 'train' ? 5 : 1}">${s}</g><rect x="${f(x)}" y="0" width="${f(wide)}" height="${f(tall)}" class="t-${/^(light|train)$/.test(id) ? 'deep' : 'ground'}"/></svg>`;
   }
 
   function survey(app) {
     const by = {};
     for (const p of app.puzzles) (by[houseOf(p)] ||= []).push(p);
     const lit = app.puzzles.filter((p) => app.lit(p) === 2).map((p) => p.id),
-      seen = memory('sessionStorage', 'alibi:lights');
+      kept = memory('sessionStorage', 'alibi:lights'),
+      seen = Array.isArray(kept) && kept;
     return {
       by,
       count: lit.length,
@@ -742,8 +742,12 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
         TRIAL.rooms[j] && TRIAL.rooms[j] !== TRIAL.rooms[i] ? ` tw-wall-${side}` : '';
     return `<button type="button" data-try="${i}" class="tw-${TRIAL.rooms[i]}${i > 2 ? edge(i - 3, 'n') : ''}${i % 3 ? edge(i - 1, 'w') : ''}" aria-label="${room}, row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}${who ? ', ' + who[1] : ''}">${TRIAL.rooms.indexOf(TRIAL.rooms[i]) === i ? `<small>${room}</small>` : ''}${who ? `<i class="tw-who tw-who-${who[0]}">${who[0]}</i>` : ''}</button>`;
   }
+  const FOUND =
+    'He was in the library, alone with Mr Finch. That was a whole case, only smaller. The real ones have more people and true clues.<br><a class="btn tw-go" href="#tw-top">To the red window</a>';
+  // The page may be drawn again while somebody is still reading the answer.
+  let cracked = false;
   const trial = () =>
-    `<section class="tw-try" id="tw-try"><div class="tw-plan" role="group" aria-label="A floor plan, three squares by three">${[...TRIAL.rooms].map((_, i) => trialCell(i)).join('')}</div><div><h2>Solve one in a single tap.</h2><p>Everyone has a row and a column to themselves. <b class="tw-who-F">Mr Finch</b> lies dead in the library. <b class="tw-who-C">The cook</b> was in the kitchen. Which square was the nephew’s?</p><p class="tw-told" role="status"></p></div></section>`;
+    `<section class="tw-try${cracked ? ' tw-solved' : ''}" id="tw-try"><div class="tw-plan" role="group" aria-label="A floor plan, three squares by three">${[...TRIAL.rooms].map((_, i) => trialCell(i, cracked)).join('')}</div><div><h2>${cracked ? 'The nephew did it.' : 'Solve one in a single tap.'}</h2><p>Everyone has a row and a column to themselves. <b class="tw-who-F">Mr Finch</b> lies dead in the library. <b class="tw-who-C">The cook</b> was in the kitchen. Which square was the nephew’s?</p><p class="tw-told" role="status">${cracked ? FOUND : ''}</p></div></section>`;
   function tryCell(cell) {
     const box = cell.closest('.tw-try'),
       told = box.querySelector('.tw-told'),
@@ -752,11 +756,12 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
       col = i % 3;
     if (box.classList.contains('tw-solved')) return;
     if (i === TRIAL.goal) {
+      cracked = true;
       cell.outerHTML = trialCell(i, true);
       box.classList.add('tw-solved');
       box.querySelector('h2').textContent = 'The nephew did it.';
-      told.innerHTML =
-        'He was in the library, alone with Mr Finch. That was a whole case, only smaller. The real ones have more people and true clues.<br><a class="btn tw-go" href="#tw-top">To the red window</a>';
+      told.innerHTML = FOUND;
+      box.querySelector(`[data-try="${i}"]`).focus({ preventScroll: true });
       G.AlibiTown.tried?.();
       return;
     }
@@ -907,6 +912,11 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
     name: (id) => HOUSES[id]?.[0],
     book: (id) => BOOKS[id],
   };
+  // The page is drawn again and again; the fading lights stay.
+  doc.body.insertAdjacentHTML(
+    'beforeend',
+    `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${fades}</defs></svg>`,
+  );
   const style = doc.createElement('style');
   style.textContent = 'TOWN_CSS';
   doc.head.append(style);

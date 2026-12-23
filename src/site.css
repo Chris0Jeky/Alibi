@@ -461,3 +461,45 @@ html:not([data-look='book']) body:has(.boot) {
 #dialog .tw-kinds {
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
 }
+/* Over the Quiet Wing, which has a header of its own. */
+.quiet-bar.topbar {
+  display: flex;
+  align-items: center;
+  height: 54px;
+  background: #081520;
+  color: #f5ecd9;
+  --lk-on: #f5ecd9;
+  --lk-on-2: #c9d3cd;
+}
+.quiet-bar .topnav {
+  margin-left: -12px;
+}
+.quiet-bar a {
+  padding: 12px 0;
+  color: inherit;
+  font-size: 15px;
+  text-underline-offset: 3px;
+}
+/* In the games room the notes beside a board are read too. */
+.club-playlayout
+  :is(
+    .seed-label,
+    .borough-meta *,
+    .domino-meta *,
+    .mahjong-meta *,
+    .archive-header span,
+    .versus,
+    .club-turn-status,
+    .club-local-note,
+    .archive-status,
+    .domino-status,
+    .mahjong-status,
+    .domino-empty-chain,
+    .duel-player *,
+    summary
+  ) {
+  font-size: 14px;
+}
+#dialog-title:focus {
+  outline: none;
+}

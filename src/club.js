@@ -61,7 +61,7 @@
     roomError = '',
     uiError = '';
   // The number of editions the old front page had. Saves still carry the last one shown.
-  const EDITIONS = 5;
+  const EDITIONS = 4;
   function E() {
     return root.AlibiClubEngines;
   }
