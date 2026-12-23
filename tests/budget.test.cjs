@@ -296,6 +296,19 @@ test('shell and content stay inside the existing ceilings', async (t) => {
     // Measured 6,940 bytes, 3,198 gzip.
     assert.ok(info.privacyChunkGzipBytes < 4 * 1024, 'The Privacy chunk stays under 4 KiB gzip');
   });
+  await t.test('The harbour drawing is deferred, precached and inline only in standalone', () => {
+    // 2,449 gzip bytes that every visit downloaded and only #/lab draws with.
+    const matches = assetNames.filter((name) => /^atlas\.[a-f0-9]{12}\.js$/.test(name)),
+      app = assetNames.find((name) => /^alibi\.[a-f0-9]{12}\.js$/.test(name)),
+      text = (name) => fs.readFileSync(path.join(root, name), 'utf8');
+    assert.equal(matches.length, 1, 'One hashed atlas chunk is emitted');
+    assert.ok(serviceWorker.includes(`"./assets/${matches[0]}"`), 'The atlas chunk is precached');
+    assert.ok(!text('dist/index.html').includes(matches[0]), 'It is not a startup script');
+    assert.ok(text(`dist/assets/${app}`).includes(`"atlas":"./assets/${matches[0]}"`));
+    assert.match(text(`dist/assets/${matches[0]}`), /WEST QUAY/);
+    assert.doesNotMatch(text(`dist/assets/${app}`), /ALIBI {2}\/ {2}WEST QUAY/);
+    assert.match(text('alibi-deluxe-play.html'), /ALIBI {2}\/ {2}WEST QUAY/);
+  });
   await t.test('Voices is deferred, precached and within its budgets', () => {
     // The Voices sheet, survey form, rating row, panels and delivery queue: one deferred chunk,
     // precached so feedback works offline, never a startup script.

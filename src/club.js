@@ -2019,6 +2019,16 @@
     const canvas = document.getElementById('club-canvas');
     if (!canvas) return;
     if (lab?.canvas === canvas) return;
+    if (!root.AlibiAtlas) {
+      // The drawing is a precached chunk of its own; leaving and coming back tries again.
+      root.AlibiActivities.loadSource({ script: root.ALIBI_CONFIG.atlas })
+        .then(mountLab)
+        .catch((e) => {
+          const line = document.getElementById('lab-engine');
+          if (line) line.textContent = e.message;
+        });
+      return;
+    }
     stopLab();
     const paused =
       matchMedia('(prefers-reduced-motion: reduce)').matches ||
