@@ -100,7 +100,7 @@ def library_checks(page, width, wide):
         page.locator('.family-card[data-id="lightup"]').click()
     else:
         go(page, "library/lightup")
-    expect(page.locator(".page-head h1")).to_have_text("Lanterns.")
+    expect(page.locator(".tw-all > header h1")).to_have_text("Lanterns.")
     check(
         page.locator("#difficulty-filter").input_value() == "all"
         and page.locator("#status-filter").input_value() == "all",
@@ -397,7 +397,7 @@ def home_checks(page, width):
     go(page, "library")
     for family, count, name in (("binary", SUN_AND_MOON, "Sun & Moon"), ("futoshiki", FUTOSHIKI, "Futoshiki")):
         card = page.locator(f'.family-card[data-id="{family}"]').inner_text()
-        check(f"{count} puzzles" in card, f"{width}: the {name} family card counts from the catalogue (m1)")
+        check(card.strip().endswith(f"of {count}"), f"{width}: the {name} family card counts from the catalogue (m1)")
     go(page, "home")
     page.locator('[data-action="feedback-report"]').first.click()
     text = page.locator("dialog[open]").inner_text()

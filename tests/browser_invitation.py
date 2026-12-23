@@ -29,10 +29,11 @@ with sync_playwright() as pw:
         page.wait_for_selector('.chapter')
         check('Best read in order, but nothing is locked.' in page.locator('#main').inner_text(),f'{width}: the casebook says it is one story')
         check(page.locator('.chapter').count()==8,f'{width}: eight chapters')
+        page.wait_for_function('()=>{const i=document.querySelector(".case-art");return i?.complete && i.naturalWidth>0}')
+        check(True,f'{width}: original cover loads')
         page.locator('.tw-opening header .btn').click()
         page.wait_for_selector('.story-page')
         check(book['intro'] in page.locator('.story-page').inner_text(),f'{width}: introduction before puzzle')
-        check(page.locator('.case-art').evaluate('(e)=>e.complete && e.naturalWidth>0'),f'{width}: original cover loads')
         page.screenshot(path=str(ROOT/'test-results'/f'invitation-opening-{width}.png'),full_page=True)
         for index,p in enumerate(puzzles):
             page.locator('[data-action="story-play"]').click()

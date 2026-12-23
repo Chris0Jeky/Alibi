@@ -614,7 +614,7 @@ def complete_bellweather(page: Page) -> None:
             page.locator('dialog[open] [data-action="next"]').click()
             page.wait_for_selector('.story-page')
             check(casebook['ending'] in page.locator('.story-page').inner_text(), 'Final chapter opens the epilogue')
-            page.get_by_role('button', name='Back to case file', exact=True).click()
+            page.locator('.story-where a').click()
             wait_check(page, "path => location.hash.replace(/^#\\/?/, '').startsWith(path)", arg=f"casebooks/{BELLWEATHER_ID}", timeout=TIMEOUT_MS)
             page.wait_for_selector(".case-ending", timeout=TIMEOUT_MS)
             check(page.locator(".case-ending").count() == 1, "Bellweather casebook shows its final ending after six chapters")

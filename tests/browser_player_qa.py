@@ -175,7 +175,7 @@ with sync_playwright() as pw:
         expect(page.locator('.story-page')).to_contain_text('RECORD 4 OF 4')
         expect(page.get_by_role('button', name='Continue to puzzle', exact=True)).to_be_visible()
         assert book['ending'] not in page.locator('.story-page').inner_text(), 'partial anthology stays short of its ending'
-        page.get_by_role('button', name='Back to case file', exact=True).click()
+        page.locator('.story-where a').click()
         page.locator('.chapter[data-action="open"]').nth(2).click()
         expect(page.locator('.story-page')).to_contain_text('RECORD 3 OF 4')
         expect(page.get_by_role('button', name='Continue to the next record', exact=True)).to_be_visible()
