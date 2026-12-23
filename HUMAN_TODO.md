@@ -17,7 +17,16 @@ No owner input is needed to continue the authorized browser-game launch.
 Answer in the estate cockpit or in chat; rendered with `py -3 scripts/decisions.py render --repo alibi` in agent-hq.
 
 <!-- owner-inbox:begin (generated from agent-hq decisions; do not edit) -->
-No open owner decisions in the agent-hq inbox for this repository.
+- [ ] **alibi-whole-site-look-20261223: Should Alibi's looks (Lamplit, Case desk, Open book) cover the whole site, not only the puzzle screens?**
+  - (a) Yes, the whole site (recommended): An agent brings the three looks to every page except the games room, the Quiet Wing and the castle, which have their own rooms. Lamplit becomes what a new visitor sees first.
+    + One place instead of two styles; + The choice a player makes holds everywhere; - The bright front page is gone unless a player picks Open book
+  - (b) Only the pages around the puzzles: Puzzle lists, casebooks and journal follow the look. Your desk, the front page, stays as it is.
+    + The step into a puzzle is smooth; + The front page keeps its own character; - The change of style moves to the front page
+  - (c) No, keep it as it is: Looks stay on the puzzle screens.
+    + Nothing changes for players; - Two styles side by side
+  - Why: The mock-up already holds together on all five pages, and the seam between the two styles is now the most visible flaw of the site.
+  - Why an agent may not decide: Product direction: it changes the first impression of the site.
+  - Source: `decisions/alibi-whole-site-look-20261223.json`
 <!-- owner-inbox:end -->
 
 2026-09-09 playtest update: the owner reports that two real players have played Alibi and loved
