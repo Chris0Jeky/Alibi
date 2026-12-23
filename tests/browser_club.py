@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,time
 from playwright.sync_api import sync_playwright
-r=Path(__file__).resolve().parents[1];checks=[];errors=[];shots=r/'test-results'/'afterhours-club';shots.mkdir(parents=True,exist_ok=True)
+r=Path(__file__).resolve().parents[1];checks=[];errors=[];faults=[];shots=r/'test-results'/'afterhours-club';shots.mkdir(parents=True,exist_ok=True)
 def check(v,label):
  assert v,label
  checks.append(label);print('PASS',label,flush=True)
@@ -23,7 +23,7 @@ with sync_playwright() as p:
  def log(id):return diag()['state']['runs'][id]['log']
  def shot(name):page.evaluate('document.activeElement?.blur();window.scrollTo(0,0)');page.screenshot(path=str(shots/(name+'.png')),full_page=True)
  check(not diag()['engineLoaded'],'New game engines are not executed on home')
- shot('home-desktop');h=diag()['hero'];action('club-rotate');check(diag()['hero']==(h+1)%4,'Manual edition switch changes the front page');action('club-pin');check(diag()['pinned']==diag()['hero'],'Pinning records the chosen edition');route('/library');route('/home');check(diag()['hero']==(h+1)%4,'Edition does not rotate during navigation');action('club-pin');action('club-rotate');action('club-rotate');action('club-rotate')
+ shot('home-desktop')
  route('/salon/duel');check(diag()['engineLoaded'],'Games room loads its engine on demand');check(page.locator('.duel-cell.legal').count()==4,'Duel advertises four legal opening moves');duel_labels=page.locator('.duel-cell').evaluate_all("els=>els.map(e=>e.getAttribute('aria-label'))");check(all(label.startswith('Row ') and ', column ' in label for label in duel_labels),'Duel labels expose row and column');check(any('gold lantern' in label for label in duel_labels) and any('ink lantern' in label for label in duel_labels),'Duel labels expose occupied lanterns');check(any('legal move' in label for label in duel_labels),'Duel labels expose legal move state');page.locator('.duel-cell.legal').first.click();page.wait_for_function('AlibiClub.diagnostics().state.runs.duel.log.length===2');check(not diag()['botPending'],'Offline worker opponent replies');action('club-undo','[data-id="duel"]');check(len(log('duel'))==0,'Undo against keeper rewinds the whole exchange');action('club-redo','[data-id="duel"]');check(len(log('duel'))==2,'Redo restores both turns')
  action('club-duel-mode','[data-value="local"]');action('club-reset-confirm');check(diag()['state']['runs']['duel']['mode']=='local','Switch to actual same-device two-player mode')
  for k in range(40):
@@ -37,7 +37,7 @@ with sync_playwright() as p:
   action('club-plan',f'[data-value="{k%3}"]');page.locator('.borough-cell:not(.built)').first.click();action('club-build')
   if k==10:shot('borough-desktop')
  check(page.locator('.town-finished').count()==1,'Eighteen placements complete the town');check(any(x['type']=='borough' for x in diag()['state']['records']),'Town result enters the personal records');route('/club');check(page.locator('.club-town-records>div').count()==1,'Local leaderboard contains the actual town result');check('THIS BROWSER ONLY' in page.locator('section.panel:has(.club-town-records) .local-label').inner_text(),'Leaderboard scope is visible');shot('journal-desktop')
- route('/home');action('club-daily');page.wait_for_timeout(200);page.locator('.borough-cell:not(.built)').first.click();action('club-build');before=log('borough');route('/home');check(page.locator('.club-letter.has-run').count()==1,'Home offers to continue the latest unfinished game');action('club-daily');page.wait_for_timeout(180);check(log('borough')==before,'Opening today’s town again does not erase it')
+ route('/salon/borough');action('club-daily');page.wait_for_timeout(200);page.locator('.borough-cell:not(.built)').first.click();action('club-build');before=log('borough');route('/home');check(page.locator('.tw-back[href="#/salon/borough"]').count()==1,'Home offers to continue the latest unfinished game');page.locator('.tw-back').click();page.wait_for_timeout(180);action('club-daily');page.wait_for_timeout(180);check(log('borough')==before,'Opening today’s town again does not erase it')
  route('/salon/archive');before=log('archive')
  for chord in ('Control+s','Control+d','Meta+a','Alt+ArrowRight'):page.keyboard.press(chord)
  check(log('archive')==before,'Archive walk keys ignore Ctrl, Cmd and Alt shortcuts');page.keyboard.press('ArrowRight');check(len(log('archive'))==len(before)+1,'A plain arrow still walks in the Archive');page.keyboard.press('Control+z');check(log('archive')==before,'Ctrl+Z still undoes an Archive step')
@@ -56,7 +56,7 @@ with sync_playwright() as p:
  page.evaluate('HTMLCanvasElement.prototype.transferControlToOffscreen=undefined');route('/lab');page.wait_for_timeout(1400);check('FALLBACK' in page.locator('#lab-engine').inner_text(),'Canvas fallback runs without OffscreenCanvas');check('fps' in page.locator('#lab-fps').inner_text(),'Fallback also reports real counters')
  page.emulate_media(reduced_motion='reduce');route('/home');route('/lab');check(page.locator('#lab-pause').inner_text()=='Resume harbour','Reduced motion starts the scene paused');page.emulate_media(reduced_motion='no-preference')
  # Zen is an explicit display mode, not a reset or another scoring mode.
- route('/salon/borough');before=log('borough');action('club-zen');check(page.locator('body').get_attribute('class').find('club-zen')>=0,'Zen mode activates');check(not page.locator('.sidebar').is_visible(),'Zen removes main navigation');check(page.locator('[data-action="club-undo"]').first.is_visible(),'Zen keeps essential controls');check(log('borough')==before,'Zen does not change the game');shot('zen-desktop');page.keyboard.press('Escape');check(not diag()['state']['settings']['zen'],'Escape exits Zen')
+ route('/salon/borough');before=log('borough');action('club-zen');check(page.locator('body').get_attribute('class').find('club-zen')>=0,'Zen mode activates');check(not page.locator('.topnav').is_visible(),'Zen removes main navigation');check(page.locator('[data-action="club-undo"]').first.is_visible(),'Zen keeps essential controls');check(log('borough')==before,'Zen does not change the game');shot('zen-desktop');page.keyboard.press('Escape');check(not diag()['state']['settings']['zen'],'Escape exits Zen')
  # All rendered routes on four device widths, closing onboarding before inspection.
  paths=['/home','/salon','/salon/duel','/salon/borough','/salon/archive','/lab','/club','/play/scene-02','/play/sudoku-01','/play/dossier-02','/play/bridges-01']
  for width in [360,390,768,1440]:
@@ -66,7 +66,9 @@ with sync_playwright() as p:
    if width==390:
     name={'/home':'home-mobile','/salon':'games-mobile','/salon/duel':'duel-mobile','/salon/borough':'borough-mobile','/salon/archive':'archive-mobile','/lab':'atlas-mobile','/club':'journal-mobile','/play/scene-02':'scene-mobile','/play/sudoku-01':'assisted-sudoku-mobile','/play/dossier-02':'dossier-mobile','/play/bridges-01':'bridges-mobile'}[path];shot(name)
   if width==390:
-   route('/play/scene-02');action('club-zen');check(page.locator('.main-tools [data-action="undo"]').is_visible(),'Zen retains puzzle undo on mobile');check(page.locator('.evidence-column').is_visible(),'Zen retains puzzle evidence on mobile');shot('zen-mobile');action('club-zen')
+   route('/play/scene-02');page.locator('.top-actions [data-action="menu"]').click();action('club-zen')
+   if page.locator('dialog[open]').count():faults.append('390px /play/scene-02: the menu stays open over the board after Zen is chosen in it');page.locator('dialog[open] [data-action="close-dialog"]').click()
+   check(page.locator('.main-tools [data-action="undo"]').is_visible(),'Zen retains puzzle undo on mobile');check(page.locator('.evidence-column').is_visible(),'Zen retains puzzle evidence on mobile');shot('zen-mobile');action('club-zen')
  route('/club')
  with page.expect_download() as d:action('club-export')
  exported=json.loads(Path(d.value.path()).read_text());check(exported['schema']==1 and len(exported['records'])>=8,'Club backup contains played games and records');check('token' not in json.dumps(exported),'Private-room credentials are excluded from backup')
@@ -74,4 +76,5 @@ with sync_playwright() as p:
  page.locator('#club-import').set_input_files({'name':'good.json','mimeType':'application/json','buffer':json.dumps(exported).encode()});page.wait_for_timeout(150);check(page.locator('dialog[open]').count()==1,'Valid restore requires confirmation');action('close-dialog')
  action('club-online-settings');check('optional room server' in page.locator('dialog').inner_text(),'Online UI explains separate backend requirement');action('club-room-create');check('Deploy the optional room server' in page.locator('body').inner_text(),'Unconfigured online action gives an actionable error');dismiss()
  check(not errors,'No unhandled browser page errors')
- (r/'tests/browser-club-results.json').write_text(json.dumps({'passed':True,'assertions':len(checks),'scope':'Real Chromium DOM, Blob workers and controls in an isolated document. No browser-origin storage, Android installation or Cloudflare runtime claims.','checks':checks,'errors':errors},indent=2));browser.close()
+ (r/'tests/browser-club-results.json').write_text(json.dumps({'passed':not faults,'faults':faults,'assertions':len(checks),'scope':'Real Chromium DOM, Blob workers and controls in an isolated document. No browser-origin storage, Android installation or Cloudflare runtime claims.','checks':checks,'errors':errors},indent=2));browser.close()
+ assert not faults,'; '.join(faults)

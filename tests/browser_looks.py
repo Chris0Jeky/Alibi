@@ -340,17 +340,14 @@ def choosing(browser):
     other.locator('#look-book').click()
     page.wait_for_function("document.documentElement.dataset.look === 'book'")
     check(True, 'another open tab follows')
-    page.evaluate("location.hash = '#/home'")
-    page.wait_for_function("!document.querySelector('.playing')")
+    page.evaluate("location.hash = '#/settings'")
+    page.wait_for_function("!document.querySelector('.playing') && !!document.querySelector('.settings-grid')")
     page.add_style_tag(content='*, *::before { transition: none !important; animation: none !important }')
-    styles = """() => [document.documentElement, ...document.querySelectorAll('body, #app *')].map((el) => {
-      const c = getComputedStyle(el), b = getComputedStyle(el, '::before');
-      return [c.color, c.backgroundColor, c.backgroundImage, c.fontFamily, c.borderColor, c.boxShadow, b.content].join();
-    }).join('|')"""
-    page.evaluate("document.documentElement.dataset.look = 'book'")
-    dressed = page.evaluate(styles)
-    page.evaluate("delete document.documentElement.dataset.look")
-    check(dressed == page.evaluate(styles), 'the rest of the app is not dressed')
+    rooms = [page.evaluate("""(look) => {
+      document.documentElement.dataset.look = look;
+      return getComputedStyle(document.documentElement).backgroundColor;
+    }""", look) for look in LOOKS]
+    check(len(set(rooms)) == len(LOOKS), f'every other page stands in the chosen room {rooms}')
     context.close()
 
 

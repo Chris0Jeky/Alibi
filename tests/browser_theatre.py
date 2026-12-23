@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'test-results/theatre'; OUT.mkdir(parents=True,exist_ok=True)
 URL=os.environ.get('ALIBI_URL','http://127.0.0.1:8797/').rstrip('/')+'/'
-checks=[]
+checks=[];faults=[]
 def check(value,label):
  assert value,label
  checks.append(label); print('PASS',label,flush=True)
@@ -19,7 +19,7 @@ with sync_playwright() as pw:
   page=c.new_page(); errors=[]; media=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
   page.on('request',lambda r:media.append(r.url) if '.mp4' in r.url or '.ogg' in r.url or '.mp3' in r.url else None)
-  page.goto(URL); page.wait_for_function('()=>window.AlibiTheatre && navigator.serviceWorker.controller')
+  page.goto(URL+'#/salon'); page.wait_for_function('()=>window.AlibiTheatre && navigator.serviceWorker.controller')
   runtime=page.evaluate('ALIBI_CONFIG')
   check(not media,'No sound or films download before a gesture '+str(width))
   page.locator('.theatre-stage').scroll_into_view_if_needed()
@@ -34,11 +34,14 @@ with sync_playwright() as pw:
   for scene in page.evaluate('AlibiTheatre.scenes.map(s=>s.id)'):
    page.locator('button[data-theatre-scene="'+scene+'"]').click()
    page.wait_for_function('()=>{const i=document.querySelector(".theatre-stage img");return i.complete && i.naturalWidth>0}')
-   check(page.locator('.club-hero .theatre-weather').get_attribute('class').split()[-1] == page.locator('.theatre-stage .theatre-weather').get_attribute('class').split()[-1], 'Hero and selected room weather agree')
    check(page.locator('.theatre-stage').get_attribute('data-theatre-stage')==scene,'Offline room '+scene+' '+str(width))
    check(page.locator('button[data-theatre-scene="'+scene+'"]').get_attribute('aria-pressed')=='true','Room choice has semantic pressed state')
   page.locator('button[data-theatre-scene="glasshouse"]').focus(); page.keyboard.press('Enter')
   check(page.evaluate('AlibiTheatre.diagnostics().scene')=='glasshouse','Room choice works with keyboard')
+  # Choosing a room must leave the settings the player opened as they were.
+  if not page.locator('.theatre-settings').evaluate('e=>e.open'):
+   faults.append(str(width)+'px #/salon: choosing a room closes the open Room settings')
+   print('FAULT',faults[-1],flush=True); page.locator('.theatre-settings > summary').click()
   page.locator('[data-theatre-moment]').click()
   check('Something stirs' in page.locator('.theatre-stage-copy p').inner_text(),'Notice action reveals scene-specific observation')
   page.locator('[data-theatre-sound]').click()
@@ -93,11 +96,12 @@ with sync_playwright() as pw:
   page.keyboard.press('Escape'); check(page.locator('.theatre-dialog').count()==0,'Escape closes and disposes film')
   page.locator('.theatre-room').screenshot(path=str(OUT/f'painted-{width}.png'))
   page.goto(URL+'#/settings'); page.locator('#theme-select').select_option('night')
-  page.goto(URL+'#/home'); page.wait_for_selector('.club-welcome h1')
-  contrast=page.locator('.club-welcome h1').evaluate('''e=>{function luminance(rgb){return rgb.match(/[\\d.]+/g).slice(0,3).map(v=>{v=Number(v)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0)};const a=luminance(getComputedStyle(e).color), b=luminance(getComputedStyle(document.body).backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)}''')
+  page.goto(URL+'#/home'); page.wait_for_selector('.tw-front h1')
+  contrast=page.locator('.tw-front h1').evaluate('''e=>{function luminance(rgb){return rgb.match(/[\\d.]+/g).slice(0,3).map(v=>{v=Number(v)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0)};const a=luminance(getComputedStyle(e).color), b=luminance(getComputedStyle(e.closest(".shell")).backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)}''')
   check(contrast>=4.5,'Night heading contrast exceeds 4.5:1 '+str(width))
-  check(not page.evaluate('document.documentElement.scrollWidth>innerWidth+1'),'Room controls fit viewport '+str(width))
   page.screenshot(path=str(OUT/f'night-{width}.png'),full_page=True)
+  page.goto(URL+'#/salon'); page.wait_for_selector('.theatre-room')
+  check(not page.evaluate('document.documentElement.scrollWidth>innerWidth+1'),'Room controls fit viewport '+str(width))
   c.set_offline(False)
   page.locator('.theatre-screenings summary').click(); page.locator('[data-theatre-film]').first.click()
   page.wait_for_function('()=>document.querySelector(".theatre-dialog video").currentTime>0')
@@ -108,7 +112,7 @@ with sync_playwright() as pw:
  # Browser autoplay policy must not erase the native Play control's source.
  c=browser.new_context();page=c.new_page()
  page.add_init_script("const play=HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play=function(){if(this.tagName==='VIDEO'&&!window.allowFilm)return Promise.reject(new DOMException('Gesture needed','NotAllowedError'));return play.call(this)}")
- page.goto(URL);page.wait_for_function('()=>window.AlibiDiagnostics?.getStatus().offlineReady && navigator.serviceWorker.controller');page.locator('.theatre-screenings summary').click();page.locator('[data-theatre-film]').first.click()
+ page.goto(URL+'#/salon');page.wait_for_function('()=>window.AlibiDiagnostics?.getStatus().offlineReady && navigator.serviceWorker.controller');page.locator('.theatre-screenings summary').click();page.locator('[data-theatre-film]').first.click()
  page.wait_for_function('()=>document.querySelector(".theatre-dialog [role=status]").textContent.includes("Press play")')
  page.wait_for_timeout(8200)
  check(bool(page.locator('.theatre-dialog video').get_attribute('src')),'Autoplay refusal retains a playable source beyond the network deadline')
@@ -117,5 +121,6 @@ with sync_playwright() as pw:
  check(True,'A deliberate subsequent play recovers after autoplay refusal')
  page.locator('[data-close-film]').click();c.close()
  browser.close()
-(OUT/'results.json').write_text(json.dumps({'passed':True,'runtime':runtime,'checks':checks},indent=2))
+(OUT/'results.json').write_text(json.dumps({'passed':not faults,'runtime':runtime,'checks':checks,'faults':faults},indent=2))
+assert not faults,'; '.join(faults)
 print('PASS',len(checks),'theatre browser checks')
