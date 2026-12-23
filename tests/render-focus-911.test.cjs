@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const app = fs.readFileSync(require('node:path').join(__dirname, '../src/app.js'), 'utf8');
 const source = app.slice(
   app.indexOf('      if (focusID'),
-  app.indexOf("      if (paused) document.querySelector('.paused-cover button')"),
+  app.indexOf('      if (paused && (!covered'),
 );
 
 function restore({

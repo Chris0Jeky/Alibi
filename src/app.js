@@ -1683,6 +1683,7 @@
         el.dataset.disclosureKey,
         el.open,
       ]),
+      covered = !!$('.paused-cover'),
       sy = window.scrollY;
     let usedFocusFallback = false;
     const isFocusTarget = (el) =>
@@ -1765,10 +1766,12 @@
           }
         }
       }
-      if (paused) document.querySelector('.paused-cover button')?.focus({ preventScroll: true });
+      // Once the pause is on screen, a side tab used during it keeps its focus and its place.
+      if (paused && (!covered || focusID === 'play-pause'))
+        $('.paused-cover button')?.focus({ preventScroll: true });
       if (!usedFocusFallback && window.scrollY !== sy)
         window.scrollTo({ top: sy, behavior: 'instant' });
-      if (paused && !active?.closest('.evidence-column'))
+      if (paused && !covered)
         $('.paused-cover button')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     } finally {
       rendering = false;

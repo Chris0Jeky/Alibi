@@ -367,6 +367,13 @@ def play_order_checks(page, width):
     page.locator('.evidence-tab[data-value="notes"]').click()
     notes = page.evaluate("(() => { const r = document.querySelector('.evidence-tab').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()")
     check(notes, f"{width}: a tab used during a pause stays in view")
+    check(page.evaluate("document.activeElement.dataset.value") == "notes", f"{width}: and keeps the focus")
+    # Safari does not focus a button that is tapped; a click from a script does not either.
+    page.locator(".paused-cover button").focus()
+    page.locator(".evidence-tab").first.scroll_into_view_if_needed()
+    before = page.evaluate("scrollY")
+    page.evaluate("document.querySelector('.evidence-tab:not(.active)').click()")
+    check(abs(page.evaluate("scrollY") - before) < 2, f"{width}: also when the tap gives it no focus")
     page.keyboard.press("Escape")
     page.set_viewport_size(size)
 
