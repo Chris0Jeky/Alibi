@@ -389,3 +389,61 @@ html:not([data-look='book']) body:has(.boot) {
 .boot .busy {
   font-size: 16px;
 }
+.shell .workshop-step :is(span, strong, i) {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.toast-container .toast {
+  font-size: 15px;
+}
+.new-light {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 12px 0;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.new-light i {
+  flex: none;
+  width: 15px;
+  height: 21px;
+  background: #ffd27a;
+  box-shadow: 0 0 16px 4px rgba(255, 200, 100, 0.6);
+  animation: new-light 1.4s 0.5s both;
+}
+.new-light u {
+  text-underline-offset: 3px;
+}
+@keyframes new-light {
+  0%,
+  30%,
+  45% {
+    background: #2a3a40;
+    box-shadow: none;
+  }
+  38% {
+    background: #ffd27a;
+  }
+}
+[data-reduced='true'] .new-light i {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-light i {
+    animation: none;
+  }
+}
+
+#dialog :is(p, .guide-rule, .hint-box, .lesson-text) {
+  font-size: 16px;
+  line-height: 1.5;
+}
+#dialog .dialog-actions .btn {
+  font-size: 16px;
+}
+#dialog .tw-kinds {
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+}

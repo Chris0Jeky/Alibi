@@ -2542,26 +2542,6 @@ dialog .dialog-actions {
 .success-facts small {
   font-size: 10px;
 }
-.lesson-art {
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  margin: 15px 0 20px;
-  height: 142px;
-  background: var(--green-soft);
-}
-.lesson-art .puzzle-art {
-  height: 142px;
-  width: 100%;
-}
-.lesson-art ~ .hint-box {
-  margin-top: 18px;
-}
-@media (max-width: 700px) {
-  .lesson-art,
-  .lesson-art .puzzle-art {
-    height: 78px;
-  }
-}
 .lesson-demo {
   margin: 20px 0;
   padding: 20px;

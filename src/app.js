@@ -1578,7 +1578,7 @@
         after: done && !route.book && !current.rehearsal && nextFamilyPuzzle(),
         back: backLabel(),
         banner: practiceReturnBanner(p),
-        reveal: chapterReveal(p),
+        reveal: chapterReveal(p) + (done ? newLight() : ''),
         act,
         undo,
         envelope,
@@ -1942,6 +1942,19 @@
           : nextLabel(),
     ];
   }
+  // The first time a case is solved its window lights up, and the ending says where.
+  function newLight() {
+    const p = current.puzzle,
+      T = globalThis.AlibiTown,
+      name = T?.name(T.houseOf(p));
+    if (
+      current.rehearsal ||
+      current.firstCompletedAt !== current.completedAt ||
+      !starter.puzzles.some((q) => q.id === p.id)
+    )
+      return '';
+    return `<a class="new-light" href="${route.book ? `#/casebooks/${esc(route.book)}` : '#/home'}"><i></i><span>A light came on${name ? ` at ${esc(name.replace(/^The /, 'the '))}` : ''}. <u>${route.book ? 'See the case' : 'See the town'}</u></span></a>`;
+  }
   function completion() {
     if (!current) return;
     const p = current.puzzle;
@@ -1988,7 +2001,7 @@
       const [title, next] = conclusion(p);
       dialog(
         title,
-        `<div class="success-icon">${icon('check')}</div><p>${esc(explanation)}</p>${chapterReveal(p)}<div class="success-facts"><div><strong>${current.moves}</strong><small>Moves made</small></div><div><strong>${current.hints}</strong><small>Reveals used</small></div><div><strong>${solved(current) ? '✓' : ''}</strong><small>${current.rehearsal ? 'Not saved' : `<a href="#/journal">${temporaryProgress() ? 'In this session’s journal' : 'Saved in your journal'}</a>`}</small></div></div>`,
+        `<div class="success-icon">${icon('check')}</div><p>${esc(explanation)}</p>${chapterReveal(p)}<div class="success-facts"><div><strong>${current.moves}</strong><small>Moves made</small></div><div><strong>${current.hints}</strong><small>Reveals used</small></div><div><strong>${solved(current) ? '✓' : ''}</strong><small>${current.rehearsal ? 'Not saved' : `<a href="#/journal">${temporaryProgress() ? 'In this session’s journal' : 'Saved in your journal'}</a>`}</small></div></div>${newLight()}`,
         [
           {
             label: next,
@@ -2448,15 +2461,15 @@
     if (l.step === 0) {
       dialog(
         m.title + '.',
-        `<div class="dialog-eyebrow">${m.tag} · A short hands-on lesson</div><div class="lesson-art">${art(l.type)}</div><p>${esc(m.goal)}</p><div class="lesson-rules">${m.rules
-          .filter((_, i) => m.first.includes(i))
+        `<p>${esc(m.goal)}</p><div class="lesson-rules">${[
+          ...m.rules.filter((_, i) => m.first.includes(i)),
+          m.gesture,
+        ]
           .map((r) => `<div class="guide-rule">${esc(r)}</div>`)
-          .join(
-            '',
-          )}</div><div class="hint-box">${esc(m.gesture)}</div><p class="fine">Replay from the puzzle’s How to play button.</p>`,
+          .join('')}</div>`,
         [
-          { label: 'Try a tiny example', action: 'lesson-example', icon: 'arrow' },
-          { label: 'Start playing', action: 'lesson-finish', secondary: true },
+          { label: 'Start playing', action: 'lesson-finish', icon: 'arrow' },
+          { label: 'Try a tiny example', action: 'lesson-example', secondary: true },
         ],
       );
       return;
@@ -3811,12 +3824,10 @@
       case 'choose-lesson':
         dialog(
           'Choose a little lesson.',
-          `<p>Every game has a miniature interactive example.</p><div class="family-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">${Object.entries(
-            M,
-          )
+          `<div class="tw-kinds">${Object.entries(M)
             .map(
               ([t, m]) =>
-                `<button class="family-card" data-action="lesson" data-type="${t}"><span class="family-icon">${icon(m.icon)}</span><h3>${m.title}</h3></button>`,
+                `<button class="family-card" data-action="lesson" data-type="${t}"><i>${icon(m.icon)}</i><span>${m.title}</span></button>`,
             )
             .join('')}</div>`,
         );

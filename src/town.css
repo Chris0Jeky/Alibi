@@ -545,7 +545,7 @@ take the room's --lk-* tokens from src/looks.css. */
   gap: 18px 8px;
   margin-top: 20px;
 }
-.tw-kinds a {
+.tw-kinds :is(a, button) {
   display: grid;
   align-content: start;
   justify-items: center;
@@ -555,6 +555,11 @@ take the room's --lk-* tokens from src/looks.css. */
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
+}
+.tw-kinds button {
+  padding: 0;
+  border: 0;
+  background: none;
 }
 /* A window with its cross bar. It lights when you come near. */
 .tw-kinds i {
@@ -659,7 +664,7 @@ take the room's --lk-* tokens from src/looks.css. */
 .tw-time button:hover span {
   color: inherit;
 }
-.tw-kinds a:is(:hover, :focus-visible) i {
+.tw-kinds :is(a, button):is(:hover, :focus-visible) i {
   background-color: var(--t-lit);
   box-shadow: 0 0 34px 2px color-mix(in srgb, var(--t-lit) 45%, transparent);
   color: #241a08;
@@ -951,7 +956,7 @@ i.tw-who-N {
   border: 3px solid color-mix(in srgb, var(--t-wall1) 70%, var(--t-trim));
   border-radius: 0;
   background: color-mix(in srgb, var(--t-wall3) 60%, var(--t-dark));
-  color: var(--t-pane, var(--t-lit));
+  color: color-mix(in srgb, var(--t-pane, var(--t-lit)) 50%, #fff);
   font: 600 18px/1 var(--lk-type, Georgia);
 }
 .tw-row .tw-on,
