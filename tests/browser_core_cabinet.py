@@ -175,7 +175,7 @@ def witness_plural(page, width):
     page.locator('[data-action="submit-accuse"]').click()
     expect(page.locator("dialog[open]")).to_be_visible()
     text = page.locator("dialog[open]").inner_text()
-    expect(page.locator('dialog[open] [data-action="next"]')).to_have_text('Another puzzle')
+    expect(page.locator('dialog[open] [data-action="next"]')).to_contain_text('Another puzzle')
     check(
         "1 statements" not in text and "1 statement" in text,
         f"{width}: one true statement is singular (p1)",

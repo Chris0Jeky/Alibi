@@ -2381,6 +2381,13 @@ input[type='checkbox'] {
   color: var(--muted);
   margin-bottom: 5px;
 }
+.verdict {
+  margin-left: 5px;
+  padding: 1px 6px;
+  border: 1px solid;
+  border-radius: 4px;
+  color: var(--ink);
+}
 .statement p {
   font-family: Georgia, serif;
   font-size: 18px;
