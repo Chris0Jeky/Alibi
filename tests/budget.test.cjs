@@ -461,6 +461,23 @@ test('shell and content stay inside the existing ceilings', async (t) => {
     // Measured 4,564 gzip: two palettes of the table, three of every other page, and the choice.
     assert.ok(info.looksChunkGzipBytes < 5 * 1024, 'The looks stay under 5 KiB gzip');
   });
+  await t.test('the ending is optional, outside startup, the core shell and standalone', () => {
+    const matches = assetNames.filter((name) => /^ending\.[a-f0-9]{12}\.js$/.test(name));
+    assert.equal(matches.length, 1, 'One hashed ending chunk is emitted');
+    const read = (file) => fs.readFileSync(path.join(root, file)),
+      chunk = read('dist/assets/' + matches[0]),
+      app = read('dist/assets/' + assetNames.find((n) => /^alibi\.[a-f0-9]{12}\.js$/.test(n)));
+    assert.equal(zlib.gzipSync(chunk).length, info.endingChunkGzipBytes);
+    assert.ok(!chunk.includes('ENDING_CSS'), 'The chunk carries its own styles');
+    assert.ok(!serviceWorker.includes(matches[0]), 'The ending is not precached');
+    assert.ok(app.includes(`"ending":"./assets/${matches[0]}"`), 'The app config names the chunk');
+    assert.ok(
+      read('alibi-deluxe-play.html').includes('"ending":null'),
+      'The standalone file keeps the plain dialog',
+    );
+    // Measured 2,882 gzip: the panel, the stamp and the board's bow.
+    assert.ok(info.endingChunkGzipBytes < 3.5 * 1024, 'The ending stays under 3.5 KiB gzip');
+  });
   await t.test('platform and identity stay within their gzip budget', () => {
     assert.ok(info.platformGzipBytes < 6 * 1024, 'Platform and identity stay under 6 KiB gzip');
   });
