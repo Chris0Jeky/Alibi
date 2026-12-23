@@ -2019,13 +2019,18 @@
     const canvas = document.getElementById('club-canvas');
     if (!canvas) return;
     if (lab?.canvas === canvas) return;
-    if (!root.AlibiAtlas) {
+    const missing = !root.AlibiAtlas;
+    for (const b of document.querySelectorAll('[data-action^="club-lab"]')) b.disabled = missing;
+    if (missing) {
       // The drawing is a precached chunk of its own; leaving and coming back tries again.
       root.AlibiActivities.loadSource({ script: root.ALIBI_CONFIG.atlas })
-        .then(mountLab)
+        .then(() => {
+          if (!root.AlibiAtlas) throw Error('The harbour could not be drawn.');
+          mountLab();
+        })
         .catch((e) => {
           const line = document.getElementById('lab-engine');
-          if (line) line.textContent = e.message;
+          if (line && !lab) line.textContent = e.message;
         });
       return;
     }
