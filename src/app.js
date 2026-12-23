@@ -1848,21 +1848,25 @@
       render();
       // The table tells the ending in its own panel.
       if (table) return;
-      let explanation = 'All constraints fit. Board and notes stay in your journal.';
+      let explanation = 'All constraints fit. Board and notes stay in your journal.',
+        culprit;
       if (p.type === 'scene') {
         const id = C.murderer(p, current.state),
           who = p.people.find((x) => x.id === id),
           room = p.roomNames[p.rooms[current.state.placements[p.victim]]];
+        culprit = who.name;
         explanation = `${who.name} was the only other person in the ${room} with ${p.people.find((x) => x.id === p.victim).name}. Every person and clue fits the reconstructed scene. The floor plan establishes who shared a room; the case narrative explains what that means.`;
       } else if (p.type === 'dossier') {
         const a = X.dossierAssignments(p, current.state),
           who = p.people[a.slice(p.size).indexOf(p.targetItem)];
+        culprit = who;
         explanation = `${who} carried the ${p.categories[1].values[p.targetItem]}. Both category grids fit every clue.`;
       } else if (p.type === 'witness') {
         const who = p.people[current.state.accused],
           trues = p.statements
             .map((cl, i) => (X.truth(cl, current.state.accused) ? i + 1 : null))
             .filter((v) => v !== null);
+        culprit = who;
         explanation =
           typeof p.action === 'string' && p.action.trim()
             ? `${who} is the only candidate who ${X.witnessAction(p)}. Exactly ${p.trueCount} statement${p.trueCount === 1 ? ' is' : 's are'} true; account${trues.length === 1 ? '' : 's'} ${trues.join(', ')} ${trues.length === 1 ? 'is' : 'are'} true.`
@@ -1881,6 +1885,10 @@
           { label: 'Review the record', action: 'review-record', secondary: true },
         ],
       );
+      // How it ends (src/ending.js) is an optional chunk; the dialog says it all without it.
+      try {
+        globalThis.AlibiEnding?.(p, culprit);
+      } catch {}
     }
   }
   function commit(next, { reveal = false, history = true } = {}) {
@@ -4571,6 +4579,7 @@
           wait = setTimeout(() => serial === routeSerial && render(), 300);
         await Promise.all([
           chunk(cfg.looks, 'AlibiLooks', 1500),
+          chunk(cfg.ending, 'AlibiEnding', 0),
           scene && chunk(cfg.table, 'AlibiTable', 4000),
         ]);
         clearTimeout(wait);

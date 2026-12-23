@@ -186,6 +186,9 @@ def readable(browser, names, part, width, height, themes=('light', 'night'), con
         context, page = new_page(browser, width, height)
         open_puzzle(page, name)
         play(page, part)
+        if part == 1:
+            # A finished board rises and settles once, and is lighter while it does.
+            page.wait_for_timeout(1200)
         page.add_style_tag(content=HIDE)
         for look in LOOKS:
             for theme in themes:
