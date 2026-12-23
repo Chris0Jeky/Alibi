@@ -16,6 +16,9 @@ never sees a puzzle or a save. The choice stays in this browser, under a key of 
     show = (name) => {
       root.dataset.look = Object.hasOwn(NAMES, name) ? name : 'lamp';
       doc
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', { desk: '#10191d', book: '#efe3c8' }[name] || '#081520');
+      doc
         .querySelectorAll('[data-look-name]')
         .forEach((el) =>
           el.setAttribute('aria-pressed', el.dataset.lookName === root.dataset.look),

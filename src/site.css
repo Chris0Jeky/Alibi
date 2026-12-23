@@ -373,3 +373,12 @@ html .lab-instruments .btn:not(.secondary, .ghost) {
     content: 'Feedback';
   }
 }
+html:not([data-look='book']) body:has(.boot) {
+  background: #081520;
+  color: #f5ecd9;
+  --muted: #c9d3cd;
+}
+.boot p,
+.boot .busy {
+  font-size: 16px;
+}

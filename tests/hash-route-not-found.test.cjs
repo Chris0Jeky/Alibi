@@ -78,7 +78,7 @@ function descendants(root) {
 
 function createDocument() {
   const document = {
-    title: 'Alibi · A little room to think',
+    title: 'Alibi · Every window is a case',
     activeElement: null,
     createElement(tagName) {
       return new FakeElement(tagName, document);

@@ -1,5 +1,9 @@
 (function () {
   'use strict';
+  // The waiting screen already has the colours of the page that follows it.
+  try {
+    document.documentElement.dataset.look = localStorage.getItem('alibi:look:v1') || 'lamp';
+  } catch {}
   const $ = (id) => document.getElementById(id),
     aliases = {
       __proto__: null,
