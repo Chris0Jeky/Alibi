@@ -1,5 +1,5 @@
-/* A sealed case (src/envelope.js). Its own materials are the --ev-* tokens; type and text colours
-come from the table's --tb-* tokens. */
+/* A sealed case (src/envelope.js). Its own materials are the --ev-* tokens. Type and button colours
+follow the table's --tb-* tokens, which the ordinary play page does not have. */
 html {
   --ev-paper: #eadfc8;
   --ev-paper-2: #dccdae;
@@ -33,6 +33,9 @@ html {
   place-content: center;
   text-align: center;
   vertical-align: middle;
+}
+.play-end [data-action='review-record'] {
+  margin-right: 8px;
 }
 .ev-send-on i {
   width: 18px;
@@ -75,6 +78,10 @@ dialog.ev {
 .ev-send .ev-dark {
   background: rgba(10, 8, 6, 0.94);
 }
+/* The ordinary page has no wooden table under the envelope, so the dark brings its own. */
+.ev-page .ev-dark {
+  background-color: #1a140f;
+}
 .ev-stage {
   position: absolute;
   inset: 0;
@@ -107,6 +114,17 @@ dialog.ev {
   z-index: 2;
   background: var(--tb-paper);
   box-shadow: 0 2px 6px var(--ev-shadow);
+}
+/* A board copied from the ordinary page, on a margin of the app's own paper. */
+.ev-page .ev-sheet {
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow: 0 0 0 10px var(--paper);
+  color: var(--ink);
+}
+/* The player's own marks have no place on it. */
+.ev-sheet .truth-mark {
+  display: none;
 }
 .ev-pocket {
   z-index: 3;
@@ -190,7 +208,7 @@ dialog.ev {
   clip-path: none;
 }
 .ev-wax b {
-  font: 600 calc(var(--d) * 0.5) / 1 var(--tb-serif);
+  font: 600 calc(var(--d) * 0.5) / 1 var(--tb-serif, serif);
   translate: 0 -6%;
 }
 .ev-open .ev-stage:hover .ev-seal {
@@ -214,9 +232,9 @@ dialog.ev {
   max-width: none;
   margin: 2px 0 4px;
   color: inherit;
-  font: 600 clamp(25px, 4.6vh, 38px) / 1.15 var(--tb-serif);
+  font: 600 clamp(25px, 4.6vh, 38px) / 1.15 var(--tb-serif, serif);
 }
-.ev p {
+.ev-words p {
   margin: 0 0 18px;
   color: inherit;
   font-size: 16px;
@@ -228,7 +246,8 @@ dialog.ev {
   gap: 10px;
   justify-content: center;
 }
-.ev button {
+.ev-words button,
+.ev-close {
   min-height: 50px;
   padding: 0 22px;
   border: 1px solid rgba(255, 240, 210, 0.3);
@@ -238,22 +257,22 @@ dialog.ev {
   font-size: 16px;
 }
 .ev button:focus-visible {
-  outline: 3px solid var(--tb-brass);
+  outline: 3px solid var(--ev-glow);
   outline-offset: 3px;
 }
 .ev .ev-go {
   border: 0;
-  background: var(--tb-go);
+  background: var(--tb-go, linear-gradient(#f6d491, #dfae58));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
     0 8px 18px rgba(0, 0, 0, 0.35);
-  color: var(--tb-on-ink);
-  font: 600 19px/1.2 var(--tb-serif);
+  color: var(--tb-on-ink, #2a1e08);
+  font: 600 19px/1.2 var(--tb-serif, serif);
 }
-.ev button:active {
+.ev-words button:active {
   transform: scale(0.97);
 }
-.ev p.ev-fine {
+.ev-words p.ev-fine {
   margin: 16px 0 0;
   overflow-wrap: anywhere;
   font-size: 14px;

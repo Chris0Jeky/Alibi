@@ -1383,6 +1383,35 @@
       new Promise((resolve) => setTimeout(resolve, ms)),
     ]);
   }
+  // A sealed puzzle (src/envelope.js): one that came from a friend, or a solved one to send on.
+  async function envelope(job, done, paper) {
+    const from = routeSerial;
+    await chunk(cfg.envelope, 'AlibiEnvelope', 4000);
+    // Another puzzle may be open by now; it asks for itself.
+    if (from !== routeSerial) return;
+    // The table says when to skip the show; for the ordinary page it is said here.
+    if (paper)
+      document.documentElement.classList.toggle(
+        'tb-plain',
+        settings.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches,
+      );
+    (globalThis.AlibiEnvelope || done)(job, current.puzzle, done, paper);
+  }
+  // The board as it first lies, with nothing chosen or checked: the paper in the envelope.
+  function blankBoard() {
+    const p = current.puzzle,
+      was = [selectedCell, checking, zoomed, bridgeAnchor, dossierTab];
+    [selectedCell, checking, zoomed, bridgeAnchor, dossierTab] = [-1, false, false, null, 0];
+    const html = board(p, E[p.type].initial(p)).replace(/ (id|data-scroll-key)="[^"]*"/g, '');
+    [selectedCell, checking, zoomed, bridgeAnchor, dossierTab] = was;
+    return html;
+  }
+  // Behind an unopened envelope the page is unseen, takes no tap or key, and its clock waits.
+  function veil(on) {
+    const app = $('#app');
+    app.inert = on;
+    app.style.opacity = on ? 0 : '';
+  }
   // One way back: every control names and opens the place this puzzle was opened from.
   function backLabel() {
     const places = { home: 'your desk', journal: 'your journal', workshop: 'the workshop' };
@@ -1443,6 +1472,7 @@
         reveal: chapterReveal(p),
         act,
         undo,
+        envelope,
         checking,
         context,
         difficulty,
@@ -1677,6 +1707,9 @@
       $('#app').innerHTML = shell((views[route.page] || home)());
       globalThis.AlibiUsageSlot?.();
       globalThis.AlibiVoices?.(current, records);
+      // The table offers this itself.
+      if (current?.completedAt && !current.rehearsal && !$('.tb'))
+        envelope('solved', () => {}, blankBoard);
       {
         const mainEl = document.getElementById('main');
         if (mainEl) mainEl.inert = updateRequested;
@@ -4287,6 +4320,7 @@
     if (
       !current ||
       $('#dialog').open ||
+      $('#app').inert ||
       ['INPUT', 'TEXTAREA', 'SELECT', 'SUMMARY'].includes(e.target.tagName)
     )
       return;
@@ -4508,6 +4542,8 @@
     if (rehearsed) rehearsal = null;
     if (route.page === 'library' && route.id && !M[route.id]) route.id = '';
     current = null;
+    // Only now: until here the board behind an unopened envelope could still be played.
+    if ($('#app').inert) veil(false);
     if (route.page !== 'quiet') await AlibiActivities.leave();
     if (serial !== routeSerial) return;
     let late;
@@ -4591,19 +4627,36 @@
     window.scrollTo({ top: back?.hash === route.hash ? back.y : 0, behavior: 'instant' });
     if (rehearsed && route.page === 'workshop') $('.draft-editor')?.scrollIntoView();
     document.title = current ? `${current.puzzle.title} · Alibi` : 'Alibi · A little room to think';
-    if (
-      current &&
-      !current.rehearsal &&
-      !prefs.seen.includes(current.puzzle.type) &&
-      !storageFatal &&
-      !saveError
-    )
-      // A case from a friend opens with its envelope, and the table says what to do.
-      if (table && query === 'sealed' && !current.moves) {
-        prefs.seen.push('scene');
-        savePreferences();
-      } else startLesson(current.puzzle.type, true);
-    else revealPlayBoard();
+    const learn = () => {
+      if (
+        current &&
+        !current.rehearsal &&
+        !prefs.seen.includes(current.puzzle.type) &&
+        !storageFatal &&
+        !saveError
+      )
+        // A case from a friend opens with its envelope, and the table says what to do.
+        if (table && query === 'sealed' && !current.moves) {
+          prefs.seen.push('scene');
+          savePreferences();
+        } else startLesson(current.puzzle.type, true);
+      else revealPlayBoard();
+    };
+    // The table greets its own sealed case. A lesson, if due, follows the broken seal.
+    if (query === 'sealed' && current && !table && !current.moves && !current.completedAt) {
+      revealPlayBoard();
+      veil(true);
+      envelope(
+        'open',
+        () => {
+          if (serial !== routeSerial) return;
+          veil(false);
+          $('#main').focus({ preventScroll: true });
+          learn();
+        },
+        blankBoard,
+      );
+    } else learn();
     if ((closedDialog || (focusSerial && focusSerial === routeFocusSerial)) && !$('#dialog').open) {
       if (route.page !== 'quiet' || !AlibiActivities.focusDestination?.())
         $('#main')?.focus({ preventScroll: true });
@@ -4618,7 +4671,14 @@
     loadRoute(focusSerial).catch((e) => toast(e.message, true));
   });
   setInterval(() => {
-    if (current && !paused && !document.hidden && !$('dialog[open]') && !current.completedAt) {
+    if (
+      current &&
+      !paused &&
+      !document.hidden &&
+      !$('dialog[open]') &&
+      !$('#app').inert &&
+      !current.completedAt
+    ) {
       sessionSeconds++;
       if ($('#timer')) $('#timer').textContent = time(sessionSeconds);
       if (sessionSeconds % 15 === 0) enqueueSave();

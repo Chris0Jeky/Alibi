@@ -71,7 +71,7 @@ function writeSealedCasePage(dist, origin) {
       'og:type': 'website',
       'og:site_name': 'Alibi',
       'og:title': 'A sealed case, for you',
-      'og:description': 'Break the seal, place everyone, and say who did it. Free, no account.',
+      'og:description': 'Break the seal and solve what is inside. Free, no account.',
       'og:url': `${origin}/case/`,
       'og:image': `${origin}/${file}`,
       'og:image:width': '1200',
@@ -381,21 +381,17 @@ function build() {
   // The lamplit table: the play screen for scenes with its own styles, loaded when one opens and
   // not precached. Without it, and in the standalone file, scenes use the ordinary play page.
   const esbuild = require('esbuild'),
-    // A chunk that carries its own styles, and may name another chunk.
-    styledChunk = (name, slots = {}) => {
+    // A chunk that carries its own styles.
+    styledChunk = (name) => {
       const styles = esbuild.transformSync(read(path.join(SRC, `${name}.css`)), {
         loader: 'css',
         minify: true,
         target: 'es2022',
       }).code;
       let text = read(path.join(SRC, `${name}.js`));
-      for (const [slot, value] of Object.entries({
-        [`${name.toUpperCase()}_CSS`]: styles.trim(),
-        ...slots,
-      })) {
-        if (text.split(`'${slot}'`).length !== 2) throw new Error(`Expected one ${slot} slot.`);
-        text = text.replace(`'${slot}'`, () => JSON.stringify(value));
-      }
+      const slot = `'${name.toUpperCase()}_CSS'`;
+      if (text.split(slot).length !== 2) throw new Error(`Expected one ${slot} slot.`);
+      text = text.replace(slot, () => JSON.stringify(styles.trim()));
       const code = esbuild.transformSync(text, {
           minify: true,
           target: 'es2022',
@@ -407,9 +403,9 @@ function build() {
     },
     // The looks of every puzzle screen: styles and one choice, loaded when a puzzle opens.
     [looksChunk, looksURL] = styledChunk('looks'),
-    // A sealed case: the envelope a scene is sent in. The table loads it when one arrives or leaves.
+    // A sealed case: the envelope a puzzle is sent in, loaded when one arrives or is solved.
     [envelopeChunk, envelopeURL] = styledChunk('envelope'),
-    [tableChunk, tableURL] = styledChunk('table', { ENVELOPE_URL: envelopeURL }),
+    [tableChunk, tableURL] = styledChunk('table'),
     // Written here, before the payload identity is taken below.
     sealedCaseBytes = Buffer.byteLength(envelopeChunk) + writeSealedCasePage(DIST, PRIMARY_ORIGIN);
   const base = [
@@ -500,6 +496,7 @@ function build() {
       build: release,
       covers: coversURL,
       table: tableURL,
+      envelope: envelopeURL,
       looks: looksURL,
       atlas: atlasURL,
       standalone: false,
@@ -641,7 +638,7 @@ self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(
     '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alibi · No clue here</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f1eee7;color:#213c43;font:17px/1.6 system-ui,sans-serif}main{box-sizing:border-box;max-width:440px;margin:24px;padding:32px;background:#fffcf5;border:1px solid #d9ddd6;border-radius:18px}small{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#55666a}h1{font:500 32px/1.2 Georgia,serif;margin:8px 0 12px}a{display:inline-block;margin-top:8px;padding:12px 22px;border-radius:999px;background:#235861;color:#fff;font-weight:600;text-decoration:none}a:focus-visible{outline:3px solid #c29350;outline-offset:3px}</style><body><main><small>alibi: · page not found</small><h1>This clue leads nowhere.</h1><p>This address is not part of Alibi. Nothing here changes your saved progress.</p><a href="/">Return to Alibi</a></main></body></html>',
   );
   writePathRouteAliases(DIST);
-  const standalone = `globalThis.ALIBI_BUILD_TARGET='standalone';\nglobalThis.ALIBI_HOUSE_CONFIG=${JSON.stringify(house.standalone)};\nglobalThis.ALIBI_BLOCK_MOTION=${JSON.stringify(blockMotion.standalone)};\nglobalThis.ALIBI_THEATRE=${JSON.stringify({ ...theatre, audio: [], films: [] })};\nglobalThis.ALIBI_CURATION_MEDIA=${JSON.stringify(curation.inlineMedia)};\n globalThis.ALIBI_QUIET_CONFIG=${JSON.stringify(quiet.standalone)};\nglobalThis.ALIBI_CONFIG=${JSON.stringify({ ...cfg, standalone: true, insights: null, privacy: null, atlas: null, covers: null, table: null, looks: null })};\nglobalThis.ALIBI_MEDIA=${JSON.stringify(inlineMedia)};\nglobalThis.ALIBI_WORKER_SOURCE=${JSON.stringify(worker)};\nglobalThis.ALIBI_CLUB_CONFIG=${JSON.stringify({ engineSource: clubEngine, apiBase: '' })};\n${voicesConfig(null)}${base}\n${read(path.join(SRC, 'block-motion-loader.js'))}\n${voicesSources.join('\n')}`;
+  const standalone = `globalThis.ALIBI_BUILD_TARGET='standalone';\nglobalThis.ALIBI_HOUSE_CONFIG=${JSON.stringify(house.standalone)};\nglobalThis.ALIBI_BLOCK_MOTION=${JSON.stringify(blockMotion.standalone)};\nglobalThis.ALIBI_THEATRE=${JSON.stringify({ ...theatre, audio: [], films: [] })};\nglobalThis.ALIBI_CURATION_MEDIA=${JSON.stringify(curation.inlineMedia)};\n globalThis.ALIBI_QUIET_CONFIG=${JSON.stringify(quiet.standalone)};\nglobalThis.ALIBI_CONFIG=${JSON.stringify({ ...cfg, standalone: true, insights: null, privacy: null, atlas: null, covers: null, table: null, looks: null, envelope: null })};\nglobalThis.ALIBI_MEDIA=${JSON.stringify(inlineMedia)};\nglobalThis.ALIBI_WORKER_SOURCE=${JSON.stringify(worker)};\nglobalThis.ALIBI_CLUB_CONFIG=${JSON.stringify({ engineSource: clubEngine, apiBase: '' })};\n${voicesConfig(null)}${base}\n${read(path.join(SRC, 'block-motion-loader.js'))}\n${voicesSources.join('\n')}`;
   write(
     path.join(ROOT, 'alibi-deluxe-play.html'),
     template
