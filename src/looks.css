@@ -427,12 +427,16 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   /* A square that breaks a rule is striped, so it is not told from the chosen one by colour alone,
      and what was marked in it stays visible. */
   html[data-look] .playing .cell.error:not(.light-wall) {
-    background: repeating-linear-gradient(
+    --lk-line: color-mix(in srgb, var(--lk-stripe, var(--red)) var(--lk-part, 34%), transparent);
+    /* A tile and not a repeating gradient: Firefox drew that one as a veil over the whole square. */
+    background: linear-gradient(
         135deg,
-        transparent 0 5px,
-        color-mix(in srgb, var(--lk-stripe, var(--red)) var(--lk-part, 34%), transparent) 5px 7px
+        transparent 36%,
+        var(--lk-line) 0 50%,
+        transparent 0 86%,
+        var(--lk-line) 0
       )
-      var(--lk-under, var(--red-bg)) !important;
+      0 0 / 10px 10px var(--lk-under, var(--red-bg)) !important;
   }
   html[data-look] .playing .cell.filled {
     --lk-stripe: var(--paper);
