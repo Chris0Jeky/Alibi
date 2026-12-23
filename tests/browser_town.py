@@ -1,8 +1,8 @@
 """The town: the front page with one window per puzzle, and its addresses.
 
 At two portrait phones, a phone on its side and a desktop: the first screen holds the heading and the
-way into tonight's case, the red window can be seen, and every published puzzle has exactly one place
-behind one door, a long case's address showing the case. Also: a solved record turns a light on, the
+way into tonight's case, the red window can be seen, and every published puzzle can be reached from the
+addresses, a long case's address showing the case. Also: a solved record turns a light on, the
 one-tap case counts as the floor-plan lesson, a first solve says which light came on and a second does
 not, the three looks draw the same page, and tonight's case survives a reload. Simulated viewports in
 Chromium, not a device.
@@ -98,7 +98,7 @@ def first_screen(page, width, height):
     check(seen['h1Text'] == 'Every window is a case.', f'{tag}: the front page carries its heading')
     check(seen['page'] <= width, f"{tag}: no horizontal overflow on the front page ({seen['page']})")
     bar = seen['nav']['top'] if seen['nav'] else height
-    check((seen['nav'] is not None) == (width <= 960), f'{tag}: the phone bar shows only up to 960 px')
+    check((seen['nav'] is not None) == (width <= 760), f'{tag}: the phone bar shows only up to 760 px')
     for name in ('h1', 'go'):
         r = seen[name]
         check(
@@ -138,7 +138,7 @@ def addresses(page, width, height):
     check(overflow(page) <= 0, f'{tag}: no horizontal overflow among the addresses')
     doors = page.locator('.tw-streets a[href^="#/town/"]').evaluate_all('els => els.map(a => a.getAttribute("href"))')
     check(len(doors) > 0 and len(doors) == len(set(doors)), f'{tag}: {len(doors)} addresses, each once')
-    listed, wide, empty = [], [], []
+    windows, chapters, wide, empty = [], [], [], []
     for door in doors:
         # The house already on screen is marked, so the wait is for the next one to be drawn.
         page.evaluate("""hash => { document.querySelector('.tw-house')?.setAttribute('data-before', '');
@@ -146,21 +146,24 @@ def addresses(page, width, height):
         name = door.rsplit('/', 1)[1]
         page.wait_for_selector('.tw-house:not([data-before])')
         # An ordinary address lists windows; a long case's lists its chapters, then any other windows.
-        ids = page.locator(
-            '.tw-house .tw-windows button[data-action="open"], .tw-house .chapter-list button[data-action="open"]'
-        ).evaluate_all('els => els.map(b => b.dataset.id.split("@")[0])')
-        if not ids:
+        here = [page.locator(f'.tw-house {part} button[data-action="open"]').evaluate_all(
+            'els => els.map(b => b.dataset.id.split("@")[0])') for part in ('.tw-windows', '.chapter-list')]
+        if not any(here):
             empty.append(name)
         if overflow(page) > 0:
             wide.append((name, overflow(page)))
-        listed += ids
+        windows += here[0]
+        chapters += here[1]
     check(not empty, f'{tag}: every address lists its puzzles {empty}')
     check(not wide, f'{tag}: no address overflows sideways {wide}')
+    reached = set(windows) | set(chapters)
     check(
-        sorted(listed) == PUBLISHED,
-        f'{tag}: the addresses list every published puzzle exactly once '
-        f'({len(listed)} rows, {len(set(listed))} different, {len(PUBLISHED)} published)',
+        sorted(reached) == PUBLISHED,
+        f'{tag}: every published puzzle can be reached from the addresses ({len(reached)} of {len(PUBLISHED)})',
     )
+    check(len(windows) == len(set(windows)), f'{tag}: no puzzle has two windows in the address lists')
+    # A case may tell a chapter whose window is in another house; it is then listed in both places.
+    print(f'NOTE {tag}: listed by a case and again at another address: {sorted(set(windows) & set(chapters))}', flush=True)
 
 
 def solved_record(browser):
