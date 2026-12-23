@@ -1005,24 +1005,7 @@ input[type='checkbox'] {
   border-radius: var(--radius-md);
   background: var(--paper);
 }
-.chapter-number {
-  border: 1px solid var(--line);
-  width: 43px;
-  height: 43px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  font:
-    23px Georgia,
-    serif;
-  color: var(--green);
-  flex-shrink: 0;
-}
-.chapter.done .chapter-number {
-  background: var(--green);
-  color: #fff;
-  border-color: var(--green);
-}
+
 .chapter h3 {
   font-size: 14px;
 }
@@ -1571,19 +1554,7 @@ input[type='checkbox'] {
   color: #725d54;
   opacity: 0.7;
 }
-.scene-cell .candidate-dots {
-  position: absolute;
-  bottom: 3px;
-  right: 4px;
-  display: flex;
-  gap: 2px;
-}
-.scene-cell .candidate-dots i {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--green);
-}
+
 .person-token {
   position: relative;
   border-radius: 50%;
@@ -2106,13 +2077,7 @@ input[type='checkbox'] {
 .play-end .btn {
   margin-top: 18px;
 }
-.scene-progress {
-  font-size: 10px;
-  color: var(--muted);
-}
-.scene-progress strong {
-  color: var(--green);
-}
+
 .counter-line {
   font-size: 10px;
   color: var(--muted);
@@ -3878,11 +3843,7 @@ html[data-reduced='true'] *:after {
     padding: 17px;
     gap: 13px;
   }
-  .chapter-number {
-    width: 35px;
-    height: 35px;
-    font-size: 19px;
-  }
+
   .chapter .btn {
     font-size: 10px;
     padding: 8px 10px;
@@ -4267,9 +4228,7 @@ html[data-reduced='true'] *:after {
     font-size: 9px;
     gap: 10px;
   }
-  .scene-progress {
-    font-size: 9px;
-  }
+
   .save-state {
     font-size: 9px;
   }
@@ -4365,11 +4324,7 @@ html[data-reduced='true'] *:after {
     padding: 15px;
     gap: 10px;
   }
-  .chapter-number {
-    width: 31px;
-    height: 31px;
-    font-size: 18px;
-  }
+
   .chapter p {
     font-size: 10px;
   }

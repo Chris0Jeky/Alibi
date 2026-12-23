@@ -1368,27 +1368,25 @@
         : p.people.map((name, id) => ({ name, id }));
     return `<section class="accusation"><div class="eyebrow">${p.type === 'witness' ? 'Test your conclusion' : 'The final deduction'}</div><h3>${esc(p.question || (p.type === 'scene' ? 'Who was alone with the victim?' : p.type === 'witness' ? `Who ${X.witnessAction(p)}?` : 'Who took the missing object?'))}</h3><p>${p.questionContext ? esc(p.questionContext) : p.type === 'scene' ? 'Only one suspect shares the victim’s room. Select them, then make your accusation.' : p.type === 'dossier' ? `The evidence links the theft to whoever carried the ${esc(p.categories[1].values[p.targetItem])}.` : typeof p.action === 'string' && p.action.trim() ? `Choose the only candidate who ${esc(X.witnessAction(p))}; your T/F notes do not affect your answer.` : 'Choose the only suspect who makes the truth count work. Your T/F notes do not affect your answer.'}</p><div class="accuse-options">${people.map((person) => B(esc(person.name), 'choose-accuse', '', 'secondary ' + (String(accuseChoice) === String(person.id) ? 'active' : ''), `data-id="${esc(person.id)}" aria-pressed="${String(accuseChoice) === String(person.id)}"`)).join('')}</div><div style="margin-top:13px">${B(p.type === 'witness' || p.questionContext ? 'Submit conclusion' : 'Make accusation', 'submit-accuse', 'check', '', accuseChoice === null ? 'disabled' : '')}</div></section>`;
   }
-  // An optional chunk is waited for at most 4 s, and asked for again if it failed.
-  const loading = {};
-  const chunk = (url) =>
-    Promise.race([
-      (loading[url] ||= new Promise((resolve) => {
+  // The lamplit table (src/table.js) is an optional chunk; without it a scene keeps the page below.
+  // So are the looks (src/looks.js), which are worth a shorter wait.
+  const chunks = {};
+  function chunk(url, name, ms) {
+    if (!url || globalThis[name]) return;
+    return Promise.race([
+      (chunks[name] ||= new Promise((resolve) => {
         const s = document.createElement('script');
         s.src = url;
-        s.onload = s.onerror = () => resolve((loading[url] = null));
+        s.onload = s.onerror = () => resolve((chunks[name] = null));
         document.head.append(s);
       })),
-      new Promise((resolve) => setTimeout(resolve, 4000)),
+      new Promise((resolve) => setTimeout(resolve, ms)),
     ]);
-  // The lamplit table (src/table.js) is an optional chunk; without it a scene keeps the page below.
-  async function openTable() {
-    if (cfg.table && !globalThis.AlibiTable) await chunk(cfg.table);
-    return globalThis.AlibiTable;
   }
   // A sealed puzzle (src/envelope.js): one that came from a friend, or a solved one to send on.
   async function envelope(job, done, paper) {
     const from = routeSerial;
-    if (cfg.envelope && !globalThis.AlibiEnvelope) await chunk(cfg.envelope);
+    await chunk(cfg.envelope, 'AlibiEnvelope', 4000);
     // Another puzzle may be open by now; it asks for itself.
     if (from !== routeSerial) return;
     // The table says when to skip the show; for the ordinary page it is said here.
@@ -1464,7 +1462,7 @@
         : route.book
           ? 'Continue the casebook'
           : nextLabel(m.title),
-      more = `${B('Restart puzzle', 'restart', 'refresh', 'ghost small')}${globalThis.AlibiCuration.get(p) ? B('Curator notes', 'curation-notes', 'book', 'ghost small') : ''}`,
+      more = `${globalThis.AlibiLooks?.() || ''}${B('Restart puzzle', 'restart', 'refresh', 'ghost small')}${globalThis.AlibiCuration.get(p) ? B('Curator notes', 'curation-notes', 'book', 'ghost small') : ''}`,
       context = `<details class="play-context" data-disclosure-key="play-context"><summary id="play-context-summary">Story, room &amp; assistance</summary>${chapterAtmosphere(p)}${AlibiClub.assistBar()}${globalThis.AlibiTheatre.bar()}</details>`,
       page = table?.view({
         run: current,
@@ -4569,14 +4567,14 @@
             (!revision ? [...records.values()].find((r) => r.puzzle.id === pid)?.puzzle : null);
       if (p) {
         const scene = p.type === 'scene',
-          wait =
-            scene &&
-            !globalThis.AlibiTable &&
-            setTimeout(() => serial === routeSerial && render(), 300),
-          seat = scene ? await openTable() : null;
+          wait = setTimeout(() => serial === routeSerial && render(), 300);
+        await Promise.all([
+          chunk(cfg.looks, 'AlibiLooks', 1500),
+          scene && chunk(cfg.table, 'AlibiTable', 4000),
+        ]);
         clearTimeout(wait);
         if (serial !== routeSerial) return;
-        table = seat;
+        table = scene ? globalThis.AlibiTable : null;
         if (caseReturn && caseReturn.puzzleKey !== keyFor(p)) caseReturn = null;
         current = re ? rehearsal : getRun(p);
         sessionSeconds = current.elapsed;

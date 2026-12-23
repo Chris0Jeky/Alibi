@@ -2024,10 +2024,8 @@ body.club-experiment {
 .club-zen .club-gameheading,
 .club-zen .club-gameaside,
 .club-zen .bc-aside,
-.club-zen .play-header,
 .club-zen .play-end,
 .club-zen .play-head,
-.club-zen .case-context,
 .club-zen .lab-instruments,
 .club-zen .club-two-panels,
 .club-zen .assist-bar,
@@ -2067,10 +2065,7 @@ body.club-experiment {
 .club-zen .device-status {
   display: none;
 }
-.club-zen .play-layout {
-  max-width: 1050px;
-  margin: auto;
-}
+
 .club-zen .board-card {
   box-shadow: none;
 }
@@ -2857,9 +2852,7 @@ body.club-experiment {
   .club-zen .evidence-column {
     display: block;
   }
-  .club-zen .play-layout {
-    display: block;
-  }
+
   .club-zen .evidence-column .evidence {
     display: block;
   }

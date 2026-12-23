@@ -34,6 +34,7 @@ ${section('  const sw = `', "  write(\n    path.join(DIST, 'sw.js')")}
     voicesURL: './assets/voices.fixture.js',
     insightsURL: './assets/insights.fixture.js',
     privacyURL: './assets/privacy.fixture.js',
+    atlasURL: './assets/atlas.fixture.js',
     curation: { media: {} },
     media: {},
   },
