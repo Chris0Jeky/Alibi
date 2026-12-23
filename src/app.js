@@ -2329,7 +2329,7 @@
     if (l.step === 0) {
       dialog(
         m.title + '.',
-        `<div class="dialog-eyebrow">${m.tag} · A short hands-on lesson</div><div class="lesson-art">${art(l.type)}</div><p>${esc(m.goal)}</p><div class="guide-rules">${m.rules
+        `<div class="dialog-eyebrow">${m.tag} · A short hands-on lesson</div><div class="lesson-art">${art(l.type)}</div><p>${esc(m.goal)}</p><div class="lesson-rules">${m.rules
           .filter((_, i) => m.first.includes(i))
           .map((r) => `<div class="guide-rule">${esc(r)}</div>`)
           .join(

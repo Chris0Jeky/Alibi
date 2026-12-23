@@ -241,10 +241,11 @@ def edges(browser):
     page.locator('#ev-break').click()
     check(page.locator('dialog.ev').count() == 0, 'reduced motion: the seal opens at once')
     close_dialog(page)
-    solve(page)
-    page.locator('.play-end').wait_for()
+    solve(page, keep=True)
+    page.locator('#dialog[open] [data-action="review-record"]').wait_for()
     page.wait_for_timeout(500)
-    check(page.locator('#ev-send').count() == 0, 'another address offers nothing to send')
+    check(page.locator('#ev-send, [data-action="send-friend"]').count() == 0, 'another address offers nothing to send')
+    close_dialog(page)
 
     # From one sealed link to another, then away.
     page.goto(URL + link('binary'))

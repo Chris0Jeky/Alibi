@@ -1932,7 +1932,8 @@ input[type='checkbox'] {
   color: var(--muted);
   margin-top: 13px;
 }
-.guide-rules {
+.guide-rules,
+.lesson-rules {
   counter-reset: rule;
   display: grid;
   gap: 14px;

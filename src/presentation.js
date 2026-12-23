@@ -77,7 +77,7 @@
       icon: 'witness',
       goal: 'One person did it. Find the only one for whom exactly the stated number of accounts is true.',
       gesture:
-        'Tap ? to note an account as true or false, if it helps. Then name the person, below the accounts.',
+        'To keep notes, tap ? once for true, twice for false. Then name the person, below the accounts.',
       first: [1],
       rules: [
         'Exactly one listed candidate fits the event in the record. There is no unlisted candidate.',

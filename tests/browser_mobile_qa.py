@@ -736,6 +736,7 @@ class MobileQA(unittest.TestCase):
         page.evaluate('location.hash = "#/home"')
         another = page.locator('.club-letter [data-action="navigate"][data-page="library"]')
         expect(another).to_be_visible()
+        expect(page.locator('.club-start')).to_have_count(0)
         self.assertIn('Find another puzzle', another.inner_text())
         page.screenshot(path=str(OUT / 'home-solved-390.png'), full_page=True)
         another.tap()

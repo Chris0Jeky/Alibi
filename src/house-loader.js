@@ -18,7 +18,7 @@
       ? h.home?.() ||
         `<section class="panel"><h1>The Wrenmere desk</h1><p role="status">${h.error ? 'Preview unavailable. Your saves are unchanged.' : 'Opening the desk…'}</p><button class="btn" data-house-retry>Try again</button><a class="btn secondary" href="#/home">Classic desk</a></section>`
       : home().replace(
-          '<div class="club-underhero">',
+          '<section class="theatre-room"',
           `<a class="btn secondary" href="#/home?ux=house">Try the Wrenmere desk →</a>$&`,
         );
   function load() {
