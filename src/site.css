@@ -83,15 +83,29 @@ the --lk-* tokens of src/looks.css; without that file these fall back to the ord
   max-width: none;
   padding: 0;
 }
-:is(.club-home, .on-town) .shell {
-  background: var(--t-sky0);
-  color: var(--t-ink);
+.outdoors .shell {
+  background: var(--t-foot, var(--lk-back));
+  color: var(--t-ink, var(--lk-on));
   --lk-on: var(--t-ink);
   --lk-on-2: var(--t-ink-2);
 }
-/* Outdoors the ground below the town is the water's colour. */
-:is(.club-home, .on-town) .main {
-  background: var(--t-foot);
+.outdoors .topbar {
+  background: var(--t-sky0, none);
+}
+.outdoors .main :is(h1, h2) {
+  font-family: var(--lk-type, Georgia);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.outdoors .page-head {
+  padding-top: 30px;
+}
+.outdoors :is(.page-head, .privacy-copy, .release-history) h1 {
+  font-size: 40px;
+  line-height: 1.1;
+}
+body.outdoors .mobile-nav {
+  background: var(--t-sky0, var(--lk-back));
 }
 .footer {
   max-width: 1120px;

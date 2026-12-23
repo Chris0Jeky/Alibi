@@ -4750,8 +4750,7 @@
     if (route.page !== 'quiet')
       await Promise.all([
         chunk(cfg.looks, 'AlibiLooks', 1500),
-        /^(home|town|library|casebooks|story|journal|salon)$/.test(route.page) &&
-          chunk(cfg.town, 'AlibiTown', 4000),
+        route.page !== 'play' && chunk(cfg.town, 'AlibiTown', 4000),
       ]);
     await AlibiClub.onRoute(route);
     if (serial !== routeSerial) return;

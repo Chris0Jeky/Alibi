@@ -2089,6 +2089,11 @@
     const playing = ['play', 'salon', 'lab'].includes(r.page) && !(r.page === 'salon' && !r.id);
     document.body.classList.toggle('club-zen', state.settings.zen && playing);
     document.body.classList.toggle('club-home', r.page === 'home');
+    // Every page but a game and the rooms of the games room stands under the town's sky.
+    document.body.classList.toggle(
+      'outdoors',
+      !['play', 'salon', 'lab', 'club', 'quiet'].includes(r.page),
+    );
     document.body.classList.toggle(
       'on-town',
       /^(town|library|casebooks|story|journal)$/.test(r.page),
