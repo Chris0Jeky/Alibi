@@ -205,13 +205,6 @@ small,
 .btn.ghost:hover:not(:disabled) {
   background: var(--green-soft);
 }
-.btn.cream {
-  background: #ede7d5;
-  color: #294333;
-}
-.btn.cream:hover:not(:disabled) {
-  background: #fff7e8;
-}
 .btn.danger {
   background: var(--red);
   color: #fff;
@@ -299,11 +292,6 @@ small,
 }
 .muted {
   color: var(--muted);
-}
-.divider {
-  border: 0;
-  border-top: 1px solid var(--line);
-  margin: 22px 0;
 }
 .empty {
   border: 1px dashed var(--line);
@@ -489,32 +477,6 @@ small,
   display: flex;
   gap: 15px;
 } /* Desk and catalogue */
-.club-note {
-  background: var(--green-soft);
-  padding: 23px;
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  gap: 19px;
-  margin-top: 27px;
-}
-.club-note .icon {
-  width: 25px;
-  height: 25px;
-  color: var(--green);
-}
-.club-note h3 {
-  font-size: 12px;
-}
-.club-note p {
-  font-size: 11px;
-  margin-top: 4px;
-}
-.club-note .btn {
-  margin-left: auto;
-  white-space: nowrap;
-  font-size: 11px;
-}
 .filters {
   margin: 23px 0 22px;
 }
@@ -729,29 +691,6 @@ input[type='checkbox'] {
 .show-more {
   text-align: center;
   margin-top: 27px;
-}
-.family-intro {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  padding: 20px 25px;
-  background: var(--green-soft);
-  border-radius: var(--radius-md);
-  margin-bottom: 24px;
-}
-.family-intro .icon {
-  width: 31px;
-  height: 31px;
-}
-.family-intro p {
-  font-size: var(--text-body);
-  max-width: 650px;
-  color: var(--ink);
-}
-.family-intro .btn {
-  margin-left: auto;
-  flex-shrink: 0;
-  font-size: var(--text-meta);
 }
 /* Casebook detail and journal */
 /* Player: the board has priority */
@@ -3343,42 +3282,12 @@ html[data-reduced='true'] *:after {
   .statement .speaker {
     font-size: 10px;
   }
-  .club-note {
-    padding: 19px;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .club-note .btn {
-    margin: 0 0 0 38px;
-    font-size: 11px;
-  }
-  .club-note > div {
-    flex: 1;
-    min-width: 200px;
-  }
   .puzzle-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 13px;
   }
   .card-body {
     padding: 13px;
-  }
-  .family-intro {
-    padding: 17px;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-  .family-intro .icon {
-    width: 24px;
-    height: 24px;
-  }
-  .family-intro p {
-    flex: 1 1 14em;
-    font-size: var(--text-body);
-  }
-  .family-intro .btn {
-    margin-left: 38px;
-    font-size: var(--text-meta);
   }
   .page-head {
     align-items: flex-start;
@@ -3460,15 +3369,6 @@ html[data-reduced='true'] *:after {
     width: 13px;
   }
   .section-head p {
-    font-size: 10px;
-  }
-  .club-note {
-    padding: 17px;
-  }
-  .club-note h3 {
-    font-size: 12px;
-  }
-  .club-note p {
     font-size: 10px;
   }
   .footer {

@@ -363,9 +363,6 @@ html .lab-instruments .btn:not(.secondary, .ghost) {
 .theatre-settings summary {
   font-size: 14px;
 }
-.shell:not(.playing) .main .generator-steps :is(i, strong, span) {
-  font-size: 14px;
-}
 @media (min-width: 961px) {
   .top-actions #vo-open {
     width: auto;

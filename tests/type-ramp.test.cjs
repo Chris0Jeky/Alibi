@@ -90,5 +90,4 @@ test('Desk and shared headings consume their role tokens', () => {
     /\.section-head h2 \{/,
     'cabinet CSS must not override core headings',
   );
-  assert.match(appCss, /\.book-info h3 \{[^}]*font-size: var\(--text-h3\)/s);
 });

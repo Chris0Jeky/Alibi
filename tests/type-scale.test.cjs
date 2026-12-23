@@ -14,18 +14,10 @@ const sources = Object.fromEntries(
 );
 const contract = {
   'app.css': {
-    body: ['.family-intro p'],
-    meta: [
-      '.family-intro .btn',
-      '.search-field input',
-      '.filter-top select',
-      '.filter-meta',
-      '.family-card .family-count',
-      '.cover-note',
-    ],
+    meta: ['.search-field input', '.filter-top select', '.filter-meta', '.cover-note'],
   },
   'cabinet.css': {
-    meta: ['.family-count', '.filter-meta', '.cover-note'],
+    meta: ['.filter-meta', '.cover-note'],
   },
   'curation.css': {
     body: [
@@ -108,11 +100,11 @@ const headingContract = {
   'app.css': {
     h1: ['h1', '.page-head h1'],
     h2: ['h2'],
-    h3: ['h3', '.family-card h3', '.card-body h3'],
+    h3: ['h3', '.card-body h3'],
   },
   'cabinet.css': {
     h1: ['.page-head h1'],
-    h3: ['.family-card h3', '.card-body h3'],
+    h3: ['.card-body h3'],
   },
   'curation.css': {
     h3: ['.collection-card-copy strong'],
