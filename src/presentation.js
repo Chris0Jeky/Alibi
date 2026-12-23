@@ -71,7 +71,7 @@
       tag: 'Truth & lies',
       color: 'amber',
       icon: 'witness',
-      goal: 'Identify the only candidate who makes exactly the stated number of accounts true.',
+      goal: 'One person did it. Find the only one for whom exactly the stated number of accounts is true.',
       gesture:
         'Mark accounts as true or false while thinking. Then name the person, below the accounts, and submit your conclusion.',
       rules: [
