@@ -702,20 +702,20 @@ class MobileQA(unittest.TestCase):
         """From 801 to 1000 px the menu covered every page but the puzzles until 23 December 2026."""
         for width, height in [(800, 1100), (801, 1100), (820, 1180), (844, 390), (1000, 700), (1001, 700)]:
             page = self.open_page(width, height)
-            for route in ['home', 'library', 'settings']:
+            for route, title in [('library', 'The puzzle collection.'), ('settings', 'Your space.'), ('home', 'Make yourself at home.')]:
                 with self.subTest(width=width, route=route):
                     page.evaluate('(route) => location.hash = "#/" + route', route)
-                    page.wait_for_function('(route) => location.hash === "#/" + route', arg=route)
-                    page.wait_for_timeout(150)
+                    expect(page.locator('.main h1')).to_have_text(title)
+                    page.evaluate('scrollTo(0, 0)')
                     seen = page.evaluate("""() => {
                         const menu = document.querySelector('.sidebar').getBoundingClientRect(),
                             title = document.querySelector('.main h1'), box = title.getBoundingClientRect();
                         return {menu: menu.width, main: document.querySelector('.main').getBoundingClientRect().width,
                             title: title.contains(document.elementFromPoint(box.x + 4, box.y + box.height / 2)),
-                            wide: document.documentElement.scrollWidth - innerWidth};
+                            wide: document.documentElement.scrollWidth};
                     }""")
                     self.assertTrue(seen['title'], seen)
-                    self.assertLessEqual(seen['wide'], 1, seen)
+                    self.assertLessEqual(seen['wide'], width + 1, seen)
                     self.assertLess(seen['menu'], 250, seen)
                     self.assertGreaterEqual(seen['menu'] + seen['main'], width - 1, seen)
 
