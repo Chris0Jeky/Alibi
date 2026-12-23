@@ -304,23 +304,18 @@ def run():
           context = browser.new_context(viewport={'width': width, 'height': 900}, accept_downloads=True)
           page = context.new_page(); errors = []; page.on('pageerror', lambda e: errors.append(str(e)))
           if width >= 1000:
-            # The desktop sidebar carries the labelled entry; it opens the lab.
+            # The menu lists the lab under Experiments; it opens the lab.
             page.goto(url + '#/home', wait_until='domcontentloaded')
             page.wait_for_load_state('load')
-            nav = page.get_by_role('button', name='Timeline Desk, experimental')
-            nav.wait_for(timeout=30000)
-            for attempt in range(5):
-                try:
-                    nav.scroll_into_view_if_needed()
-                    page.screenshot(path=str(out / f'navigation-{width}.png'))
-                    nav.click()
-                    break
-                except Exception:
-                    if attempt == 4:
-                        raise
-                    page.wait_for_load_state('load')
+            page.locator('.top-actions [data-action="menu"]').click()
+            menu = page.locator('#dialog[open]')
+            menu.get_by_role('heading', name='Experiments', exact=True).wait_for()
+            nav = menu.get_by_role('link', name='Timeline Desk', exact=True)
+            nav.scroll_into_view_if_needed()
+            page.screenshot(path=str(out / f'navigation-{width}.png'))
+            nav.click()
           else:
-            # Phones have no sidebar: the Workshop link is the visible way in.
+            # On a phone the Workshop link is a second visible way in.
             page.goto(url + '#/workshop', wait_until='domcontentloaded')
             link = page.get_by_role('link', name='Timeline Desk', exact=True)
             link.wait_for(timeout=30000)
