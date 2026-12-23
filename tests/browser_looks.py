@@ -9,7 +9,6 @@ that it changes no save, and the pages without the optional file. Simulated view
     PYTHONUTF8=1 py -3 tests/browser_looks.py
 """
 import base64
-import json
 import os
 from pathlib import Path
 
@@ -20,7 +19,7 @@ URL = os.environ.get('ALIBI_URL', 'http://127.0.0.1:8797').rstrip('/')
 OUT = Path(os.environ.get('ALIBI_RESULTS', str(ROOT / 'test-results' / 'looks')))
 OUT.mkdir(parents=True, exist_ok=True)
 LOOKS = ('lamp', 'desk', 'book')
-KEY = 'alibi:table:v1'
+KEY = 'alibi:look:v1'
 FAMILIES = 'sudoku nonogram binary futoshiki dossier witness lightup tents aquarium network trail bridges'.split()
 # The families whose solved page has words or marks that the half played one has not.
 SOLVED = ('scene', 'dossier', 'witness', 'nonogram', 'aquarium', 'bridges')
@@ -65,7 +64,7 @@ COLLECT = """() => {
   const walk = document.createTreeWalker(document.querySelector('.playing'), NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const node = walk.currentNode, el = node.parentElement, words = node.data.trim();
-    if (!words || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest(':disabled, [aria-disabled=true], .sr-only, .sidebar, [data-pulseboard-slot]')) continue;
+    if (!words || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest(':disabled, [aria-disabled=true], .sr-only, [data-pulseboard-slot]')) continue;
     const range = document.createRange(); range.selectNodeContents(node);
     const r = range.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
     if (r.bottom < 1 || r.top > innerHeight - 1 || !r.width) continue;
@@ -90,7 +89,7 @@ def new_page(browser, width=390, height=844, look=None, **options):
     phone = width < 900
     context = browser.new_context(viewport={'width': width, 'height': height}, has_touch=phone, is_mobile=phone, service_workers='block', bypass_csp=True, **options)
     if look:
-        context.add_init_script(f"localStorage.getItem('{KEY}') || localStorage.setItem('{KEY}', '{json.dumps({'look': look})}')")
+        context.add_init_script(f"localStorage.getItem('{KEY}') || localStorage.setItem('{KEY}', '{look}')")
     page = context.new_page()
     page.set_default_timeout(15000)
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -198,8 +197,16 @@ def readable(browser, names, part, width, height, themes=('light', 'night'), con
                     [look, theme, str(contrast).lower()],
                 )
                 seen, low = low_text(page, not name.startswith('scene'))
-                problems += [f'{name} {look} {theme}: {x}' for x in low]
                 assert seen > 12, (name, look, seen)
+                # What the table keeps folded away: its menu, and on a phone its clues.
+                for opener in ('#tb-menu', '#tb-clues') if part < 1 else ():
+                    if page.locator(opener).count() and page.locator(opener).is_visible():
+                        page.locator(opener).click()
+                        page.wait_for_timeout(400)
+                        low += low_text(page, False)[1]
+                        page.keyboard.press('Escape')
+                        page.wait_for_timeout(300)
+                problems += [f'{name} {look} {theme}: {x}' for x in low]
             page.evaluate("document.documentElement.dataset.theme = 'light'; scrollTo(0, 0)")
             page.screenshot(path=str(OUT / f'{name}-{look}-{width}-{"solved" if part == 1 else "play"}.png'))
         context.close()
@@ -208,11 +215,12 @@ def readable(browser, names, part, width, height, themes=('light', 'night'), con
     check(not problems, f'{width}px: {len(names)} puzzles, {"solved" if part == 1 else "half played"}: the text reads in every look')
 
 
-def shade(page, selector):
-    """How light the middle of an element is, as someone who sees no colour gets it: 0 to 1."""
+def shade(page, selector, spread=False):
+    """How light the middle of an element is, 0 to 1, as someone who sees no colour gets it.
+    Or, for stripes, the contrast between its lightest and darkest parts."""
     shot = base64.b64encode(page.locator(selector).first.screenshot()).decode()
     return page.evaluate(
-        """async (shot) => {
+        """async ([shot, spread]) => {
           const image = new Image();
           image.src = 'data:image/png;base64,' + shot;
           await image.decode();
@@ -222,9 +230,10 @@ def shade(page, selector):
             line = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
             all = [];
           for (let i = 0; i < d.length; i += 4) all.push(0.2126 * line(d[i]) + 0.7152 * line(d[i + 1]) + 0.0722 * line(d[i + 2]));
-          return all.sort((a, b) => a - b)[all.length >> 1];
+          all.sort((a, b) => a - b);
+          return spread ? (all.at(-1) + 0.05) / (all[0] + 0.05) : all[all.length >> 1];
         }""",
-        shot,
+        [shot, spread],
     )
 
 
@@ -260,15 +269,16 @@ def without_colour(browser):
         cell(page, i)
     act(page, 'check')
     page.wait_for_selector('.nono-cell.error')
+    page.mouse.move(0, 0)
     for look in LOOKS:
-        page.evaluate('(look) => { document.documentElement.dataset.look = look }', look)
-        styles = page.evaluate(
-            """() => ['.nono-cell.error.filled', '.nono-cell.error:not(.filled)', '.nono-cell:not(.error)'].map((s) => {
-              const c = getComputedStyle(document.querySelector(s));
-              return [c.backgroundImage.includes('repeating-linear-gradient'), c.backgroundColor];
-            })"""
-        )
-        assert [x[0] for x in styles] == [True, True, False] and styles[0][1] != styles[1][1], (look, styles)
+        for theme in ('light', 'night'):
+            page.evaluate('([look, theme]) => Object.assign(document.documentElement.dataset, { look, theme })', [look, theme])
+            page.wait_for_timeout(300)
+            filled, empty = '.nono-cell.error.filled:not(.selected)', '.nono-cell.error:not(.filled, .selected)'
+            stripes = [round(shade(page, x, True), 2) for x in (filled, empty, '.nono-cell:not(.error, .filled)')]
+            assert min(stripes[:2]) >= 1.4 and stripes[2] < 1.05, (look, theme, stripes)
+            hi, lo = sorted((shade(page, filled), shade(page, empty)), reverse=True)
+            assert (hi + 0.05) / (lo + 0.05) >= 1.5, (look, theme, hi, lo)
     check(True, 'a square that breaks a rule is striped and still shows what was marked in it')
     context.close()
 
@@ -281,12 +291,12 @@ def choosing(browser):
     look = lambda: page.evaluate('document.documentElement.dataset.look')
     before = page.evaluate('AlibiDiagnostics.getCurrent()')
     check(look() == 'lamp' and page.locator('#look-lamp').get_attribute('aria-pressed') == 'true', 'Lamplit is what you get without choosing')
-    page.evaluate(f"localStorage.setItem('{KEY}', JSON.stringify({{ squares: false }}))")
     for name in ('book', 'desk'):
         page.locator(f'#look-{name}').click()
         check(look() == name and page.locator('.looks [aria-pressed="true"]').get_attribute('id') == f'look-{name}', f'{name}: one tap under the board changes the look')
     check(page.evaluate('AlibiDiagnostics.getCurrent()') == before, 'choosing a look leaves the puzzle and its save as they were')
-    check(page.evaluate(f"JSON.parse(localStorage.getItem('{KEY}'))") == {'squares': False, 'look': 'desk'}, 'the choice sits beside the other settings and keeps them')
+    page.evaluate(f"dispatchEvent(new StorageEvent('storage', {{ key: '{KEY}', newValue: 'gone' }}))")
+    check(look() == 'lamp', 'a name nobody knows is Lamplit')
     page.reload()
     page.wait_for_selector('.looks')
     check(look() == 'desk', 'the choice is there after a reload')
@@ -299,9 +309,11 @@ def choosing(browser):
     page.locator('#look-lamp').click()
     page.locator('#tb-menu').click()
     check(look() == 'lamp' and page.locator('#tb-look-day').is_visible(), 'the look can be chosen in the menu of the table')
-    page.locator('#tb-look-squares').click()
-    kept = page.evaluate(f"JSON.parse(localStorage.getItem('{KEY}'))")
-    check(kept.get('look') == 'lamp' and kept.get('squares') is True, 'a table setting changed after it keeps the look')
+    page.locator('#tb-look-day').click()
+    page.reload()
+    page.wait_for_selector('.tb-cell')
+    kept = page.evaluate(f"[localStorage.getItem('{KEY}'), JSON.parse(localStorage.getItem('alibi:table:v1')).day]")
+    check(kept == ['lamp', True] and look() == 'lamp', 'the look and the settings of the table are kept apart')
 
     other = context.new_page()
     open_puzzle(other, 'binary-01')
@@ -336,6 +348,16 @@ def without_the_file(browser):
     open_puzzle(page, 'sudoku-01')
     play(page, 1)
     check(page.evaluate('!!AlibiDiagnostics.getCurrent().completedAt') and not page.locator('.looks').count(), 'without its file a puzzle plays on the ordinary page')
+    context.close()
+
+    context, page = new_page(browser, look='book')
+    held = []
+    page.route('**/looks.*.js', lambda route: held.append(route))
+    open_puzzle(page, 'sudoku-01')
+    check(not page.locator('.looks').count(), 'a slow file does not hold the puzzle back')
+    held[0].continue_()
+    page.wait_for_selector('.looks')
+    check(page.evaluate('document.documentElement.dataset.look') == 'book' and page.locator('.looks').count() == 1, 'and brings its three buttons when it arrives')
     context.close()
 
     context = browser.new_context(viewport={'width': 390, 'height': 844}, bypass_csp=True)

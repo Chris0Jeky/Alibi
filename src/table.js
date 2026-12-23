@@ -95,13 +95,9 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     lamp,
     live;
   const look = { day: false, squares: true, plain: false };
-  // Read again before each write: src/looks.js keeps the chosen look in the same place.
-  const load = () => {
-    try {
-      Object.assign(look, JSON.parse(G.localStorage.getItem(LOOK)));
-    } catch {}
-  };
-  load();
+  try {
+    Object.assign(look, JSON.parse(G.localStorage.getItem(LOOK)));
+  } catch {}
   // Little memory is the one thing a device says about itself; slow frames are measured in aim().
   let slow = G.navigator?.deviceMemory <= 2;
   const calm = G.matchMedia('(prefers-reduced-motion: reduce)'),
@@ -693,7 +689,6 @@ Colours, materials and light are the --tb-* tokens at the top of src/table.css. 
     },
     look: (el) => {
       const name = el.dataset.look;
-      load();
       look[name] = name === 'plain' ? !plainNow() : !look[name];
       // Asking for the full light again also forgets a slow reading.
       if (name === 'plain' && !look.plain) slow = !!(slowFrames = 0);
