@@ -9,7 +9,7 @@ nothing a player sees was removed.
 - The harbour's drawing (`src/atlas.js`, only used by `#/lab`) is now a precached chunk of its own. It
   loads when that page opens and works offline as before. If it cannot load, the page says so, and
   coming back tries again. The standalone file still carries it.
-- 29 class names that no source, content or test file writes any more are gone from the stylesheets:
+- 27 class names that no source, content or test file writes any more are gone from the stylesheets:
   the old home page cards, the old play page frame and the old lesson boxes. 5,293 bytes of source.
 
 ## Room now

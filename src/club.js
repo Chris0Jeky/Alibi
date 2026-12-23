@@ -2022,7 +2022,10 @@
     if (!root.AlibiAtlas) {
       // The drawing is a precached chunk of its own; leaving and coming back tries again.
       root.AlibiActivities.loadSource({ script: root.ALIBI_CONFIG.atlas })
-        .then(mountLab)
+        .then(() => {
+          if (!root.AlibiAtlas) throw Error('The harbour could not be drawn.');
+          mountLab();
+        })
         .catch((e) => {
           const line = document.getElementById('lab-engine');
           if (line) line.textContent = e.message;

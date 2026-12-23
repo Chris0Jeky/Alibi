@@ -155,7 +155,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --tb-light: rgba(255, 250, 232, 0.7);
     --tb-light-2: rgba(255, 246, 220, 0.3);
     --tb-dark: rgba(110, 80, 40, 0.16);
-    --tb-shade: rgba(70, 56, 40, 0.2);
+    --tb-shade: rgba(70, 56, 40, 0.38);
     --tb-pool: rgba(240, 190, 90, 0.4);
     --tb-glass: rgba(27, 47, 54, 0.94);
     --tb-edge: rgba(255, 240, 210, 0.22);
@@ -322,6 +322,15 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --lk-on-2: #c3b295;
     --lk-edge: rgba(240, 217, 164, 0.24);
     --lk-lit: #7d5f24;
+    --tb-wood-1: #33281d;
+    --tb-wood-2: #1c150f;
+    --tb-light: rgba(255, 214, 140, 0.14);
+    --tb-light-2: rgba(255, 214, 140, 0.05);
+    --tb-dark: rgba(0, 0, 0, 0.3);
+    --tb-shade: rgba(24, 16, 8, 0.4);
+    --tb-text: #efe3cc;
+    --tb-glow: #f0c67a;
+    --tb-brass: #f0c67a;
     --bg: #40332680;
     --paper: #2a2118;
     --cell: #352a1f;
@@ -395,6 +404,32 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   }
   html[data-look='book'] .playing :is(.cell, .number-key, .island strong) {
     font-family: var(--lk-serif);
+  }
+  html[data-look] .playing .locked-question {
+    color: var(--lk-on-2);
+  }
+  html[data-look='book']:not([data-theme='night']) .playing .wordmark i {
+    color: #82362a;
+  }
+  /* A square that breaks a rule is striped, so it is not told from the chosen one by colour alone,
+     and what was marked in it stays visible. */
+  html[data-look] .playing .cell.error:not(.light-wall) {
+    background: repeating-linear-gradient(
+        135deg,
+        transparent 0 5px,
+        color-mix(in srgb, var(--lk-stripe, var(--red)) 34%, transparent) 5px 7px
+      )
+      var(--lk-under, var(--red-bg)) !important;
+  }
+  html[data-look] .playing .cell.filled {
+    --lk-stripe: #fff;
+    --lk-under: var(--green);
+  }
+  html[data-look] .playing .cell.wet {
+    --lk-under: var(--water);
+  }
+  html[data-look] .playing .play-context > summary {
+    border-color: transparent;
   }
   html[data-look] .playing .witness-rule {
     border-color: var(--line);
