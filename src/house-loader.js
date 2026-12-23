@@ -2,7 +2,6 @@
 (function (G) {
   const c = G.AlibiClub,
     init = c.init,
-    home = c.home,
     after = c.afterRender;
   const h = (G.AlibiHouseLoader = {
     active: () =>
@@ -16,11 +15,8 @@
   c.home = () =>
     h.active()
       ? h.home?.() ||
-        `<section class="panel"><h1>The Wrenmere desk</h1><p role="status">${h.error ? 'Preview unavailable. Your saves are unchanged.' : 'Opening the desk…'}</p><button class="btn" data-house-retry>Try again</button><a class="btn secondary" href="#/home">Classic desk</a></section>`
-      : home().replace(
-          '<section class="theatre-room"',
-          `<a class="btn secondary" href="#/home?ux=house">Try the Wrenmere desk →</a>$&`,
-        );
+        `<section class="panel"><h1>The Wrenmere desk</h1><p role="status">${h.error ? 'Preview unavailable. Your saves are unchanged.' : 'Opening the desk…'}</p><button class="btn" data-house-retry>Try again</button><a class="btn secondary" href="#/home">The town</a></section>`
+      : '';
   function load() {
     if (h.pending || h.home) return;
     h.pending = true;

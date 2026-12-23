@@ -562,52 +562,55 @@
           : `${label}, ${String(count).toLowerCase()}`;
     return `<button aria-label="${esc(name)}" class="nav-item ${active ? 'active' : ''}" data-action="navigate" data-page="${page}" data-id="${id}" ${active ? 'aria-current="page"' : ''}>${icon(ic)}<span>${esc(label)}</span>${count !== '' ? `<span class="count">${count}</span>` : active ? '<span class="dot"></span>' : ''}</button>`;
   }
-  function sidebar() {
-    return `<aside class="sidebar"><button class="brand" data-action="navigate" data-page="home" aria-label="Alibi home"><span class="wordmark">alibi<i>:</i></span><small>A little room to think</small></button><nav aria-label="Main navigation">${navItem('Your desk', 'home', 'home')}${navItem('The puzzle collection', 'library', 'library', '', all().length)}${navItem('Mystery casebooks', 'book', 'casebooks', '', books.length)}${navItem('The games room', 'table', 'salon')}${navItem('Club journal', 'heart', 'club')}${navItem('The quiet wing', 'quiet', 'quiet')}${navItem('Wrenmere Castle', 'castle', 'quiet', 'castle')}<div class="nav-section">Find your kind of puzzle</div><div class="nav-types">${['bridges', 'scene', 'dossier', 'witness', 'nonogram', 'lightup', 'tents', 'aquarium', 'network', 'trail', 'sudoku', 'binary', 'futoshiki'].map((t) => navItem(M[t].title, M[t].icon, 'library', t, all().filter((p) => p.type === t).length)).join('')}</div></nav><div class="sidebar-bottom">${navItem('Your journal', 'journal', 'journal')}${navItem('The workshop', 'workshop', 'workshop')}${navItem('Eclipse Lab', 'binary', 'quiet', 'eclipse')}${navItem('Timeline Desk', 'search', 'quiet', 'timeline', 'Experimental')}${navItem('Settings & saves', 'settings', 'settings')}<div class="sidebar-foot"><div class="row"><span class="dot"></span>${offlineReady ? 'Ready to play offline' : 'No account. No hurry.'}</div>Original puzzles. Yours to explore.</div></div></aside>`;
+  // One way round the site: the same places above the page, or below it on a phone. The rest is in the menu.
+  const PLACES = [
+    ['home', '', 'The town', 'home', 'Town'],
+    ['library', '', 'Puzzles', 'library', 'Puzzles'],
+    ['casebooks', '', 'Long cases', 'book', 'Long cases'],
+    ['salon', '', 'Games room', 'table', 'Games'],
+    ['quiet', '', 'Quiet wing', 'quiet'],
+    ['quiet', 'castle', 'Castle', 'castle'],
+  ];
+  function places(cls, label, list) {
+    return `<nav class="${cls}" aria-label="${label}">${list
+      .map(([page, id, name, ic, short]) => {
+        const here = route.page === 'town' ? 'home' : route.page,
+          active = here === page && (page !== 'quiet' || (route.id === 'castle') === !!id);
+        return `<button class="${active ? 'active' : ''}" data-action="navigate" data-page="${page}" data-id="${id}" aria-label="${name}" ${active ? 'aria-current="page"' : ''}>${icon(ic)}<span>${short || name}</span></button>`;
+      })
+      .join('')}</nav>`;
   }
   function mobileNav() {
     // The play screen docks its own tools instead (playPageInner).
     if (route.page === 'play' && current) return '';
-    return `<nav class="mobile-nav" aria-label="Mobile navigation">${[
-      ['home', 'home', 'Your desk'],
-      ['library', 'library', 'Puzzles'],
-      ['casebooks', 'book', 'Casebooks'],
-      ['salon', 'table', 'Games room'],
-      // The wing replaces a Settings tab that duplicated the top bar's always-visible Settings.
-      ['quiet', 'quiet', 'The quiet wing'],
-      ['quiet', 'castle', 'Castle', 'castle'],
-    ]
-      .map(([p, ic, label, id = '']) => {
-        const active = route.page === p && (!id || route.id === id);
-        const shortLabel =
-          { home: 'Desk', casebooks: 'Cases', salon: 'Games', quiet: 'Wing' }[p + id] || label;
-        return `<button aria-label="${label}" class="${active ? 'active' : ''}" data-action="navigate" data-page="${p}" data-id="${id}" ${active ? 'aria-current="page"' : ''}>${icon(ic)}<span>${shortLabel}</span></button>`;
-      })
-      .join('')}</nav>`;
+    return places('mobile-nav', 'Mobile navigation', PLACES.slice(0, 4)).replace(
+      '</nav>',
+      () =>
+        `<button data-action="menu" aria-label="More places and settings" aria-haspopup="dialog">${icon('quiet')}<span>More</span></button></nav>`,
+    );
+  }
+  function menu() {
+    const row = (label, note, page, id = '') =>
+        `<button data-action="navigate" data-page="${page}" data-id="${id}"><b>${label}</b><small>${note}</small></button>`,
+      act = (label, note, action) =>
+        `<button data-action="${action}"><b>${label}</b><small>${note}</small></button>`,
+      lights = lightCount();
+    dialog(
+      'Around the town',
+      `<div class="menu-list">${row('Your notebook', `${lights} solved, and what you left open`, 'journal')}${row('The quiet wing', 'A garden, a village, animals', 'quiet')}${row('Wrenmere Castle', 'Old doors and escape rooms', 'quiet', 'castle')}${row('The workshop', 'Make a case, or add a pack', 'workshop')}${row('Settings and saves', 'Light, text size, sound, backups', 'settings')}${act('Zen', 'Only the board, nothing around it', 'club-zen')}${act('Install Alibi', 'Keep it on your home screen', 'install')}</div><h3>Experiments</h3><p class="menu-line"><a href="#/quiet/eclipse">Eclipse Lab</a><a href="#/quiet/timeline">Timeline Desk</a><a href="#/lab">The living atlas</a><a href="#/home?ux=house">The Wrenmere desk</a></p>`,
+      [],
+      'menu',
+    );
+  }
+  function lightCount() {
+    return starter.puzzles.filter((p) => solved(rec(p))).length;
   }
   function footer() {
-    return `<footer class="footer"><span>alibi: &nbsp; A little room to think.</span><span class="footer-links"><button data-action="navigate" data-page="changelog">What’s new</button><button data-action="navigate" data-page="about">About</button><button data-action="navigate" data-page="privacy">Privacy & credits</button><button data-action="feedback-report">Report a puzzle issue</button><span>v${esc(cfg.version)}</span></span></footer>`;
+    return `<footer class="footer"><span class="device-status">${icon(offlineReady ? 'check' : 'device')}${offlineReady ? 'Offline ready' : store.mode === 'session' ? 'This session only' : 'On this device'}</span><span class="footer-links"><button data-action="navigate" data-page="changelog">What’s new</button><button data-action="navigate" data-page="about">About</button><button data-action="navigate" data-page="privacy">Privacy & credits</button><button data-action="feedback-report">Report a puzzle issue</button><span>v${esc(cfg.version)}</span></span></footer>`;
   }
   function shell(content) {
-    const label =
-      route.page === 'play'
-        ? M[current?.puzzle.type]?.title
-        : {
-            home: 'Your desk',
-            library: route.id ? M[route.id]?.title : 'The puzzle collection',
-            casebooks: books.find((b) => b.id === route.id)?.title || 'Mystery casebooks',
-            journal: 'Your journal',
-            workshop: 'The workshop',
-            settings: 'Settings & saves',
-            privacy: 'Privacy & credits',
-            about: 'About Alibi',
-            login: 'No accounts here',
-            changelog: 'What’s new',
-            salon: 'The games room',
-            lab: 'The living atlas',
-            club: 'Club journal',
-          }[route.page] || 'Your desk';
-    return `<div class="shell ${route.page === 'play' ? 'playing' : ''}">${sidebar()}<div class="main-wrap"><header class="topbar"><button class="mobile-brand" data-action="navigate" data-page="home" aria-label="Alibi home"><span class="wordmark">alibi<i>:</i></span></button><div class="breadcrumb">The puzzle club <span>/</span><strong>${esc(label)}</strong></div><div class="top-actions"><span class="device-status">${icon(offlineReady ? 'check' : 'device')}${offlineReady ? 'Offline ready' : store.mode === 'session' ? 'This session only' : 'On this device'}</span>${round('club-zen', 'moon', 'Toggle Zen mode')}${round('install', 'download', 'Install Alibi')}${round('navigate', 'settings', 'Settings', 'data-page="settings"')}</div></header>${updateRequested ? `<div class="banner" role="status"><span>Saving your place for the update. Controls are paused until it loads.</span></div>` : waitingUpdate ? `<div class="banner"><span>A new version is ready. Save your place before switching.</span>${B('Save & update', 'apply-update', 'refresh', 'small')}</div>` : ''}${saveError || storageFatal ? `<div class="banner warn"><span>${esc(storageFatal || saveError)}</span><div class="row">${B('Export backup', 'export', 'download', 'small secondary')}${B('Reload', 'reload', 'refresh', 'small secondary')}</div></div>` : ''}${quarantined ? `<div class="banner warn"><span>${quarantined} stored record${quarantined === 1 ? ' needs' : 's need'} attention. They have not been deleted. Export your data before making changes.</span>${B('Export raw backup', 'export', 'download', 'small secondary')}</div>` : ''}${legacyBanner()}${route.page === 'play' ? '' : globalThis.AlibiTheatre.bar()}<main id="main" class="main" tabindex="-1">${content}${footer()}</main></div>${mobileNav()}</div>`;
+    const lights = lightCount();
+    return `<div class="shell ${route.page === 'play' ? 'playing' : ''}"><div class="main-wrap"><header class="topbar"><button class="mobile-brand" data-action="navigate" data-page="home" aria-label="Alibi, the town"><span class="wordmark">alibi<i>:</i></span></button>${places('topnav', 'Main navigation', PLACES)}<div class="top-actions"><a class="lights" href="#/journal" aria-label="Your notebook, ${lights} of ${starter.puzzles.length} solved"><i></i><span>${lights} lit</span></a>${round('menu', 'settings', 'Menu', 'aria-haspopup="dialog"')}</div></header>${updateRequested ? `<div class="banner" role="status"><span>Saving your place for the update. Controls are paused until it loads.</span></div>` : waitingUpdate ? `<div class="banner"><span>A new version is ready. Save your place before switching.</span>${B('Save & update', 'apply-update', 'refresh', 'small')}</div>` : ''}${saveError || storageFatal ? `<div class="banner warn"><span>${esc(storageFatal || saveError)}</span><div class="row">${B('Export backup', 'export', 'download', 'small secondary')}${B('Reload', 'reload', 'refresh', 'small secondary')}</div></div>` : ''}${quarantined ? `<div class="banner warn"><span>${quarantined} stored record${quarantined === 1 ? ' needs' : 's need'} attention. They have not been deleted. Export your data before making changes.</span>${B('Export raw backup', 'export', 'download', 'small secondary')}</div>` : ''}${legacyBanner()}<main id="main" class="main" tabindex="-1">${content}${footer()}</main></div>${mobileNav()}</div>`;
   }
   function openAttrs(p, book = '') {
     return `data-id="${esc(keyFor(p))}" ${book ? `data-book="${esc(book)}"` : ''}`;
@@ -647,7 +650,36 @@
     return `<button class="family-card ${m.color}" data-action="navigate" data-page="library" data-id="${t}"><span class="family-icon">${icon(m.icon)}</span><span class="family-count">${ps.length} puzzles</span><h3>${m.title}</h3><p>${m.line}</p></button>`;
   }
   function home() {
-    return AlibiClub.home();
+    // The Wrenmere desk is an experiment at #/home?ux=house (src/house-loader.js).
+    return AlibiClub.home() || town();
+  }
+  // The town (src/town.js) is a precached chunk. Without it the way into a puzzle is a plain list.
+  function townApp() {
+    const left = activeRecords()[0],
+      game = AlibiClub.unfinished(),
+      open = game && (!left || game.updatedAt > left.updatedAt) ? game : left;
+    return {
+      puzzles: starter.puzzles,
+      books,
+      levels: C.DIFFICULTIES,
+      find,
+      key: keyFor,
+      lit: (p) => (solved(rec(p)) ? 2 : activeRun(rec(p)) ? 1 : 0),
+      about: (p) => M[p.type].goal,
+      facts: (p) => [M[p.type].title, p.difficulty, timing(p)].filter(Boolean).join(' · '),
+      open: open && {
+        title: open.puzzle.title,
+        href: open.clubId ? `#/salon/${open.clubId}` : `#/play/${encodeURIComponent(open.key)}`,
+      },
+    };
+  }
+  function town(id) {
+    const T = globalThis.AlibiTown;
+    if (T) {
+      T.redraw = render;
+      return T.page(townApp(), id);
+    }
+    return `<div class="page-head"><div><h1>Every window is a case.</h1><p>${lightCount()} of ${starter.puzzles.length} solved. The picture of the town could not load; the puzzles are all here.</p></div>${B('Solve a first case', 'open', 'arrow', '', `data-id="${starter.puzzles[0].id}"`)}</div><div class="family-grid">${C.TYPES.map(familyCard).join('')}</div>`;
   }
   // Filters belong to one family page, so another family starts clear (M2). Resetting keeps
   // the current view and collection (m4).
@@ -892,10 +924,10 @@
   }
 
   function aboutPage() {
-    return `<div class="privacy-copy"><div class="eyebrow">A little room to think</div><h1>About Alibi.</h1><p>Thirteen puzzle families, illustrated casebooks and lessons. Play offline; progress stays in this browser.</p><div class="data-list"><div><span>Version</span><strong>${esc(cfg.version)} · ${esc(cfg.build.slice(0, 8))}</strong></div><div><span>Source</span><strong><a href="https://github.com/Chris0Jeky/Alibi" target="_blank" rel="noopener noreferrer">Chris0Jeky/Alibi</a></strong></div></div><p>Original stories and art, familiar rules. Find credits and support below.</p><div class="row actions">${B('Privacy & credits', 'navigate', 'arrow', 'secondary', 'data-page="privacy"')}${B('What’s new', 'navigate', 'star', 'secondary', 'data-page="changelog"')}${B('Back to your desk', 'navigate', 'back', 'secondary', 'data-page="home"')}</div></div>`;
+    return `<div class="privacy-copy"><div class="eyebrow">A little room to think</div><h1>About Alibi.</h1><p>Thirteen puzzle families, illustrated casebooks and lessons. Play offline; progress stays in this browser.</p><div class="data-list"><div><span>Version</span><strong>${esc(cfg.version)} · ${esc(cfg.build.slice(0, 8))}</strong></div><div><span>Source</span><strong><a href="https://github.com/Chris0Jeky/Alibi" target="_blank" rel="noopener noreferrer">Chris0Jeky/Alibi</a></strong></div></div><p>Original stories and art, familiar rules. Find credits and support below.</p><div class="row actions">${B('Privacy & credits', 'navigate', 'arrow', 'secondary', 'data-page="privacy"')}${B('What’s new', 'navigate', 'star', 'secondary', 'data-page="changelog"')}${B('Back to the town', 'navigate', 'back', 'secondary', 'data-page="home"')}</div></div>`;
   }
   function loginPage() {
-    return `<div class="privacy-copy"><div class="eyebrow">No sign-in required</div><h1>No accounts here.</h1><p>Play without an account. Puzzles, notes and settings stay in this browser. There is no cloud save.</p><p>Moving devices? Export your saves in Settings, then restore them on the new device.</p><div class="row actions">${B('Settings & saves', 'navigate', 'settings', '', 'data-page="settings"')}${B('Privacy & credits', 'navigate', 'arrow', 'secondary', 'data-page="privacy"')}${B('Back to your desk', 'navigate', 'back', 'secondary', 'data-page="home"')}</div></div>`;
+    return `<div class="privacy-copy"><div class="eyebrow">No sign-in required</div><h1>No accounts here.</h1><p>Play without an account. Puzzles, notes and settings stay in this browser. There is no cloud save.</p><p>Moving devices? Export your saves in Settings, then restore them on the new device.</p><div class="row actions">${B('Settings & saves', 'navigate', 'settings', '', 'data-page="settings"')}${B('Privacy & credits', 'navigate', 'arrow', 'secondary', 'data-page="privacy"')}${B('Back to the town', 'navigate', 'back', 'secondary', 'data-page="home"')}</div></div>`;
   }
   function token(person, p, small = false) {
     return `<span class="person-token person-${person.color} ${person.id === p.victim ? 'victim' : ''}" aria-hidden="true">${person.id === p.victim ? icon('close') : esc(person.name.slice(0, 1))}</span>`;
@@ -1419,7 +1451,12 @@
   }
   // One way back: every control names and opens the place this puzzle was opened from.
   function backLabel() {
-    const places = { home: 'your desk', journal: 'your journal', workshop: 'the workshop' };
+    const places = {
+      home: 'the town',
+      town: 'the town',
+      journal: 'your notebook',
+      workshop: 'the workshop',
+    };
     return `Back to ${current.rehearsal ? 'the editor' : caseReturn ? 'Wrenmere' : route.book ? 'casebook' : places[origin?.page] || 'collection'}`;
   }
   function playPageInner() {
@@ -1695,6 +1732,7 @@
     try {
       const views = {
         home,
+        town: () => town(route.id),
         library: libraryPage,
         casebooks: casebooksPage,
         story: storyPage,
@@ -3383,6 +3421,9 @@
         closeDialog();
         navigate(el.dataset.page || 'home', id || '');
         break;
+      case 'menu':
+        menu();
+        break;
       case 'open':
         closeDialog();
         navigate(el.dataset.book ? 'story' : 'play', id, el.dataset.book || '');
@@ -4546,7 +4587,7 @@
     if (bits[0] === 'play' && route.page !== 'play')
       // A directly opened puzzle has no shelf to return to; its family list stands in.
       origin =
-        route.hash && /^(home|library|journal|workshop)$/.test(route.page)
+        route.hash && /^(home|town|library|journal|workshop)$/.test(route.page)
           ? { ...route, y: scrollY }
           : null;
     route = {
@@ -4556,7 +4597,7 @@
       book: new URLSearchParams(query || '').get('book') || '',
     };
     if (
-      !'home library play casebooks story journal settings workshop privacy about login changelog salon lab club quiet'
+      !'home town library play casebooks story journal settings workshop privacy about login changelog salon lab club quiet'
         .split(' ')
         .includes(route.page)
     )
@@ -4595,7 +4636,6 @@
         const scene = p.type === 'scene',
           wait = setTimeout(() => serial === routeSerial && render(), 300);
         await Promise.all([
-          chunk(cfg.looks, 'AlibiLooks', 1500),
           chunk(cfg.ending, 'AlibiEnding', 0),
           scene && chunk(cfg.table, 'AlibiTable', 4000),
         ]);
@@ -4627,6 +4667,11 @@
         if (!late) toast('That puzzle revision is not in this collection.', true);
       }
     }
+    if (route.page !== 'quiet')
+      await Promise.all([
+        chunk(cfg.looks, 'AlibiLooks', 1500),
+        /^(home|town|casebooks|salon)$/.test(route.page) && chunk(cfg.town, 'AlibiTown', 4000),
+      ]);
     await AlibiClub.onRoute(route);
     if (serial !== routeSerial) return;
     render();
@@ -4652,7 +4697,7 @@
     if (serial !== routeSerial) return;
     window.scrollTo({ top: back?.hash === route.hash ? back.y : 0, behavior: 'instant' });
     if (rehearsed && route.page === 'workshop') $('.draft-editor')?.scrollIntoView();
-    document.title = current ? `${current.puzzle.title} · Alibi` : 'Alibi · A little room to think';
+    document.title = current ? `${current.puzzle.title} · Alibi` : 'Alibi · Every window is a case';
     const learn = () => {
       if (
         current &&

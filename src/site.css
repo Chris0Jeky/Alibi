@@ -1,0 +1,196 @@
+/* The site around the puzzles: one navigation, one room behind every page, and words large enough to
+read. Last in the stylesheet, so it has the final say over the older sheets. The room's own colours are
+the --lk-* tokens of src/looks.css; without that file these fall back to the ordinary ones. */
+.shell,
+.shell.playing {
+  display: block;
+  min-height: 100svh;
+}
+.topbar {
+  position: relative;
+  z-index: 5;
+  height: 68px;
+  padding: 0 44px;
+  border: 0;
+  background: none;
+  color: var(--lk-on, var(--ink));
+}
+.mobile-brand {
+  display: block;
+  padding: 6px 0;
+  color: inherit;
+}
+.mobile-brand .wordmark {
+  font-size: 40px;
+}
+.topnav {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  margin-left: 26px;
+}
+.topnav button {
+  position: relative;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--lk-on-2, var(--muted));
+  font-size: 16px;
+}
+.topnav .icon {
+  display: none;
+}
+.topnav button:hover,
+.topnav .active {
+  color: var(--lk-on, var(--ink));
+}
+.topnav .active::after {
+  position: absolute;
+  right: 12px;
+  bottom: 6px;
+  left: 12px;
+  height: 2px;
+  background: currentcolor;
+  content: '';
+}
+.top-actions .round {
+  border-color: var(--lk-edge, var(--line));
+  background: none;
+  color: inherit;
+}
+.lights {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  color: inherit;
+  font-size: 16px;
+  text-decoration: none;
+}
+.lights i {
+  width: 11px;
+  height: 16px;
+  background: #ffd27a;
+  box-shadow: 0 0 12px 2px rgba(255, 200, 100, 0.55);
+}
+.main {
+  max-width: 1208px;
+  padding: 14px 44px 40px;
+}
+.club-home .main,
+.on-town .main {
+  max-width: none;
+  padding: 0;
+}
+.club-home .topbar,
+.club-home .shell {
+  background: var(--t-sky0);
+  color: var(--t-ink);
+  --lk-on: var(--t-ink);
+  --lk-on-2: var(--t-ink-2);
+}
+.club-home .tw-below {
+  --lk-on: var(--t-below, #ece3cf);
+}
+.footer {
+  max-width: 1120px;
+  margin: 34px auto 0;
+  padding: 18px 0 26px;
+  color: var(--lk-on-2, var(--muted));
+}
+:is(.club-home, .on-town) .footer {
+  padding-inline: 20px;
+}
+.footer,
+.footer button,
+.device-status {
+  color: var(--lk-on-2, var(--muted));
+  font-size: 14px;
+}
+.footer button {
+  min-height: 44px;
+}
+.menu-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0 26px;
+}
+.menu-list button {
+  min-height: 62px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.menu-list b {
+  display: block;
+  font: 600 19px/1.2 var(--font-display);
+}
+.menu-list small {
+  color: var(--muted);
+  font-size: 14.5px;
+}
+.menu h3 {
+  margin: 20px 0 0;
+}
+.menu-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+.menu-line a {
+  padding: 11px 0;
+  color: var(--ink);
+}
+@media (max-width: 960px) {
+  .topnav {
+    display: none;
+  }
+  .topbar {
+    height: 58px;
+    padding: 0 20px;
+  }
+  .main {
+    padding: 8px 20px calc(92px + env(safe-area-inset-bottom));
+  }
+  :is(.club-home, .on-town) .main {
+    padding: 0 0 calc(84px + env(safe-area-inset-bottom));
+  }
+  .mobile-nav:not(.main-tools) {
+    position: fixed;
+    z-index: 30;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    height: auto;
+    padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid var(--lk-edge, var(--line));
+    background: var(--lk-back, var(--paper));
+    color: var(--lk-on-2, var(--muted));
+  }
+  .mobile-nav:not(.main-tools) button {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .mobile-nav:not(.main-tools) .active {
+    color: var(--lk-on, var(--ink));
+    box-shadow: inset 0 3px 0 -1px currentcolor;
+  }
+}

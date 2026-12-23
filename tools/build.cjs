@@ -231,7 +231,9 @@ function build() {
         '\n' +
         read(path.join(SRC, 'after-hours.css')) +
         '\n' +
-        read(path.join(SRC, 'theatre.css')),
+        read(path.join(SRC, 'theatre.css')) +
+        '\n' +
+        read(path.join(SRC, 'site.css')),
       { loader: 'css', minify: true, target: ['chrome100', 'safari15.4'] },
     ).code,
     template = read(path.join(SRC, 'index.html'));
@@ -401,8 +403,10 @@ function build() {
       write(path.join(DIST, url), code);
       return [code, url];
     },
-    // The looks of every puzzle screen: styles and one choice, loaded when a puzzle opens.
+    // The looks of every page: styles and one choice.
     [looksChunk, looksURL] = styledChunk('looks'),
+    // The town: the front page and its addresses. Precached with the looks, because every page needs them.
+    [townChunk, townURL] = styledChunk('town'),
     // How a puzzle ends: the finished board, a stamp and the way on, loaded when a puzzle opens.
     [endingChunk, endingURL] = styledChunk('ending'),
     // A sealed case: the envelope a puzzle is sent in, loaded when one arrives or is solved.
@@ -472,6 +476,7 @@ function build() {
         coversChunk +
         tableChunk +
         looksChunk +
+        townChunk +
         endingChunk +
         envelopeChunk +
         boot +
@@ -501,6 +506,7 @@ function build() {
       table: tableURL,
       envelope: envelopeURL,
       looks: looksURL,
+      town: townURL,
       ending: endingURL,
       atlas: atlasURL,
       standalone: false,
@@ -528,7 +534,7 @@ function build() {
   const identityURL = './' + platformIdentity.path;
   const manifest = {
     id: './',
-    name: 'Alibi · A little room to think',
+    name: 'Alibi · Every window is a case',
     short_name: 'Alibi',
     description: `${catalog.puzzles.length} original mystery, logic and visual puzzles. Offline play and a puzzle workshop.`,
     lang: 'en',
@@ -545,8 +551,8 @@ function build() {
       { src: 'icons/icon-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
-      { name: 'Continue playing', short_name: 'Your desk', url: './#/home' },
-      { name: 'Mystery casebooks', short_name: 'Casebooks', url: './#/casebooks' },
+      { name: 'The town', short_name: 'The town', url: './#/home' },
+      { name: 'Long cases', short_name: 'Long cases', url: './#/casebooks' },
     ],
   };
   write(path.join(DIST, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2));
@@ -592,6 +598,8 @@ function build() {
     insightsURL,
     privacyURL,
     atlasURL,
+    looksURL,
+    townURL,
     ...Object.values(curation.media),
     ...Object.values(media),
   ];
@@ -703,7 +711,6 @@ self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(
       workshopShelf.bytes -
       Buffer.byteLength(coversChunk) -
       Buffer.byteLength(tableChunk) -
-      Buffer.byteLength(looksChunk) -
       Buffer.byteLength(endingChunk) -
       sealedCaseBytes,
     houseBytes: house.bytes,
@@ -724,6 +731,8 @@ self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(
     coversChunkGzipBytes: zlib.gzipSync(coversChunk).length,
     tableChunkBytes: Buffer.byteLength(tableChunk),
     tableChunkGzipBytes: zlib.gzipSync(tableChunk).length,
+    townChunkBytes: Buffer.byteLength(townChunk),
+    townChunkGzipBytes: zlib.gzipSync(townChunk).length,
     looksChunkBytes: Buffer.byteLength(looksChunk),
     looksChunkGzipBytes: zlib.gzipSync(looksChunk).length,
     endingChunkBytes: Buffer.byteLength(endingChunk),

@@ -10,7 +10,7 @@
       wrenmere: (x) => ['quiet', 'castle', ...(x.length ? x : ['map'])],
     },
     known =
-      /^(home|library|play|casebooks|story|journal|settings|workshop|privacy|about|login|changelog|salon|lab|club|quiet)$/,
+      /^(home|town|library|play|casebooks|story|journal|settings|workshop|privacy|about|login|changelog|salon|lab|club|quiet)$/,
     pathRoutes = {
       __proto__: null,
       privacy: 'privacy',
@@ -42,7 +42,7 @@
     if (!r || known.test(r) || !main) return;
     if ($('route-not-found')) return;
     main.innerHTML =
-      '<section id="route-not-found" class="empty" role="status"><h1>That door is not on the map.</h1><p>That address is not an Alibi room. Your saved progress is unchanged.</p><code id="route-not-found-hash"></code><div class="row actions"><a class="btn" href="#/home">Your desk</a><a class="btn secondary" href="#/library">Puzzles</a></div></section>';
+      '<section id="route-not-found" class="empty" role="status"><h1>That door is not on the map.</h1><p>That address is not an Alibi room. Your saved progress is unchanged.</p><code id="route-not-found-hash"></code><div class="row actions"><a class="btn" href="#/home">The town</a><a class="btn secondary" href="#/library">Puzzles</a></div></section>';
     $('route-not-found-hash').textContent = location.hash;
     document.title = 'Room not found · Alibi';
     main.focus();

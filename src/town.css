@@ -1,0 +1,697 @@
+/* The town (src/town.js): the front page, an address and the list of addresses. Injected by its own
+chunk. The drawing takes --t-* tokens, one set for each look and for day and night; the words around it
+take the room's --lk-* tokens from src/looks.css. */
+:root {
+  --t-sky0: #081520;
+  --t-sky1: #17323f;
+  --t-sky2: #6f6a57;
+  --t-star: #f3ead2;
+  --t-moon: #f6ebcb;
+  --t-far: #234453;
+  --t-hill: #2f5261;
+  --t-wall1: #2f505d;
+  --t-wall2: #294856;
+  --t-wall3: #223e4b;
+  --t-wall4: #1c3440;
+  --t-wall5: #162a35;
+  --t-dark: #0b1922;
+  --t-dim: 0.72;
+  --t-roof: #0b1922;
+  --t-roof-part: 46%;
+  --t-trim: #8fa9a6;
+  --t-lit: #ffd27a;
+  --t-hot: #ff6a4d;
+  --t-glass: #2f6562;
+  --t-red: #b4553c;
+  --t-car: #6d322b;
+  --t-tower: #d9cdb1;
+  --t-sea0: #1d3a46;
+  --t-sea1: #0b1820;
+  --t-wave: #e0cd8f;
+  --t-line: none;
+  --t-ink: #f5ecd9;
+  --t-ink-2: #c9d3cd;
+  --t-foot: #0b1820;
+  --t-card: #f6eedc;
+  --t-card-ink: #1f2a2c;
+  --t-card-ink-2: #4f5852;
+  --t-card-red: #a23824;
+  --t-go: linear-gradient(#ffdc93, #f1b957);
+  --t-go-ink: #241a08;
+}
+:root[data-theme='night'] {
+  --t-card: #111f27;
+  --t-card-ink: #f3ead6;
+  --t-card-ink-2: #bcc6c0;
+  --t-card-red: #ff9a80;
+}
+:root[data-look='lamp'].tb-daylight {
+  --t-sky0: #7fa9b3;
+  --t-sky1: #c9cfb9;
+  --t-sky2: #f3d6a2;
+  --t-star: transparent;
+  --t-moon: #fff3cf;
+  --t-far: #8ea9a6;
+  --t-hill: #93a98f;
+  --t-wall1: #d6c7a6;
+  --t-wall2: #cdb68f;
+  --t-wall3: #c0a27a;
+  --t-wall4: #ab8a66;
+  --t-wall5: #8d7055;
+  --t-dark: #2f3a3a;
+  --t-dim: 0.8;
+  --t-roof: #6a3a2b;
+  --t-roof-part: 34%;
+  --t-trim: #f5ead0;
+  --t-lit: #ffe08c;
+  --t-hot: #d3341c;
+  --t-glass: #7fa99a;
+  --t-tower: #f6eedc;
+  --t-sea0: #7ea6a8;
+  --t-sea1: #4b7780;
+  --t-wave: #fff6d8;
+  --t-ink: #16292c;
+  --t-ink-2: #22383a;
+  --t-foot: #4b7780;
+}
+:root[data-look='desk'] {
+  --t-sky0: #10191d;
+  --t-sky1: #14262b;
+  --t-sky2: #1c383c;
+  --t-star: #7fc0c0;
+  --t-moon: #dfeeea;
+  --t-far: #183036;
+  --t-hill: #17303440;
+  --t-wall1: #16292e;
+  --t-wall2: #15272c;
+  --t-wall3: #14242a;
+  --t-wall4: #122127;
+  --t-wall5: #101d22;
+  --t-dark: #2b4b50;
+  --t-dim: 1;
+  --t-roof: #10191d;
+  --t-roof-part: 30%;
+  --t-trim: #5f9a9a;
+  --t-lit: #c9fbf4;
+  --t-hot: #ff8166;
+  --t-glass: #1a4043;
+  --t-red: #c96b53;
+  --t-car: #3a3030;
+  --t-tower: #22383c;
+  --t-sea0: #12242a;
+  --t-sea1: #0e171a;
+  --t-wave: #7fc0c0;
+  --t-line: #6fb0b0;
+  --t-ink: #e6f1ee;
+  --t-ink-2: #b3cac6;
+  --t-foot: #0e171a;
+  --t-card: #f3f4ee;
+  --t-card-ink: #16282b;
+  --t-card-ink-2: #47595a;
+  --t-card-red: #a23a25;
+  --t-go: linear-gradient(#a5dcda, #7cc0bf);
+  --t-go-ink: #0c1d1e;
+}
+:root[data-look='desk'][data-theme='night'] {
+  --t-card: #14262a;
+  --t-card-ink: #e3efeb;
+  --t-card-ink-2: #a9c0bc;
+  --t-card-red: #ff9f8a;
+}
+:root[data-look='book'] {
+  --t-sky0: #efe3c8;
+  --t-sky1: #f6eedb;
+  --t-sky2: #f9f1df;
+  --t-star: transparent;
+  --t-moon: #e6b45c;
+  --t-far: #d9ccae;
+  --t-hill: #dccfb1;
+  --t-wall1: #cfc2a4;
+  --t-wall2: #b3ae98;
+  --t-wall3: #8d9790;
+  --t-wall4: #647a7b;
+  --t-wall5: #3c5a61;
+  --t-dark: #14262c;
+  --t-dim: 0.62;
+  --t-roof: #1b2f36;
+  --t-roof-part: 42%;
+  --t-trim: #f6eedd;
+  --t-lit: #ffcb57;
+  --t-hot: #c4301c;
+  --t-glass: #7d9f92;
+  --t-red: #9a3626;
+  --t-car: #82362a;
+  --t-tower: #fbf4e5;
+  --t-sea0: #c5cdbf;
+  --t-sea1: #e2d4b7;
+  --t-wave: #5f777a;
+  --t-ink: #1b2f36;
+  --t-ink-2: #4a4a3f;
+  --t-foot: #e2d4b7;
+  --t-card: #fbf4e5;
+  --t-card-ink: #2a2622;
+  --t-card-ink-2: #5a5044;
+  --t-card-red: #9a2f22;
+  --t-go: linear-gradient(#9a4335, #7f3428);
+  --t-go-ink: #fdf6e6;
+}
+:root[data-look='book'][data-theme='night'] {
+  --t-sky0: #1c150f;
+  --t-sky1: #2b2118;
+  --t-sky2: #4a3a28;
+  --t-moon: #e9c98a;
+  --t-far: #382c20;
+  --t-hill: #3a2e21;
+  --t-wall1: #4b3c2b;
+  --t-wall2: #433526;
+  --t-wall3: #3a2d20;
+  --t-wall4: #31261b;
+  --t-wall5: #281e15;
+  --t-dark: #120c08;
+  --t-dim: 0.75;
+  --t-roof: #120c08;
+  --t-roof-part: 45%;
+  --t-trim: #a08a66;
+  --t-glass: #44503f;
+  --t-hot: #ff7052;
+  --t-tower: #cdb891;
+  --t-sea0: #30271d;
+  --t-sea1: #1c150f;
+  --t-wave: #cfae74;
+  --t-ink: #f2e7d1;
+  --t-ink-2: #cbbb9f;
+  --t-foot: #1c150f;
+  --t-card: #2a2118;
+  --t-card-ink: #f0e5cf;
+  --t-card-ink-2: #c5b498;
+  --t-card-red: #f8a58f;
+}
+
+.t-map {
+  display: block;
+  overflow: hidden;
+}
+.t-s0 {
+  stop-color: var(--t-sky0);
+}
+.t-s1 {
+  stop-color: var(--t-sky1);
+}
+.t-s2 {
+  stop-color: var(--t-sky2);
+}
+.t-w0 {
+  stop-color: var(--t-sea0);
+}
+.t-w1 {
+  stop-color: var(--t-sea1);
+}
+.t-stars {
+  fill: var(--t-star);
+}
+.t-moon {
+  fill: var(--t-moon);
+}
+.t-moonlight {
+  fill: var(--t-moon);
+  opacity: 0.09;
+}
+.t-l0 .t-hill {
+  fill: var(--t-hill);
+}
+.t-l1 {
+  --w: var(--t-wall1);
+}
+.t-l2 {
+  --w: var(--t-wall2);
+}
+.t-l3 {
+  --w: var(--t-wall3);
+}
+.t-l4 {
+  --w: var(--t-wall4);
+}
+.t-l5 {
+  --w: var(--t-wall5);
+}
+.t-wall {
+  fill: var(--w, var(--t-wall5));
+  stroke: var(--t-line);
+  stroke-width: 0.6;
+}
+.t-hill {
+  fill: color-mix(in srgb, var(--w, var(--t-wall5)) 84%, var(--t-dark));
+}
+.t-tree {
+  fill: color-mix(in srgb, var(--w, var(--t-wall5)) 62%, var(--t-dark));
+}
+.t-roof {
+  fill: color-mix(in srgb, var(--w, var(--t-wall5)), var(--t-roof) var(--t-roof-part));
+  stroke: var(--t-line);
+  stroke-width: 0.6;
+}
+.t-trim {
+  fill: color-mix(in srgb, var(--w, var(--t-wall5)) 66%, var(--t-trim));
+}
+.t-rim {
+  fill: var(--t-moon);
+  opacity: 0.16;
+}
+.t-shade {
+  fill: #061018;
+  opacity: 0.26;
+}
+.t-win,
+.t-dim {
+  fill: var(--t-dark);
+  opacity: var(--t-dim);
+}
+.t-win.t-half {
+  fill: color-mix(in srgb, var(--t-lit) 46%, var(--t-dark));
+  opacity: 1;
+}
+.t-win.t-on {
+  fill: var(--t-lit);
+  opacity: 1;
+}
+.t-win.t-hot {
+  fill: var(--t-hot);
+  opacity: 1;
+}
+.t-halo {
+  fill: var(--t-hot);
+  opacity: 0.24;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.t-glow {
+  fill: var(--t-lit);
+  opacity: 0.16;
+}
+.t-far {
+  fill: var(--t-far);
+}
+.t-clock {
+  fill: var(--t-lit);
+}
+.t-hand {
+  fill: none;
+  stroke: #22343b;
+  stroke-linecap: round;
+}
+.t-sign {
+  fill: var(--t-lit);
+  font:
+    700 7px Georgia,
+    serif;
+  letter-spacing: 0.14em;
+  text-anchor: middle;
+}
+.t-flag,
+.t-band {
+  fill: var(--t-red);
+}
+.t-scope {
+  fill: none;
+  stroke: color-mix(in srgb, var(--w, var(--t-wall5)) 55%, var(--t-trim));
+  stroke-linecap: round;
+  stroke-width: 3.4;
+}
+.t-glass {
+  fill: color-mix(in srgb, var(--t-glass) 82%, var(--w, var(--t-wall5)));
+  stroke: var(--t-line);
+  stroke-width: 0.6;
+}
+.t-pane {
+  fill: color-mix(in srgb, var(--t-glass), var(--t-trim) 16%);
+}
+.t-rib {
+  fill: none;
+  stroke: var(--t-dark);
+  stroke-width: 0.8;
+  opacity: 0.6;
+}
+.t-car {
+  fill: var(--t-car);
+}
+.t-smoke {
+  fill: var(--t-trim);
+  opacity: 0.2;
+}
+.t-rock,
+.t-ground {
+  fill: color-mix(in srgb, var(--t-wall5) 70%, var(--t-dark));
+}
+.t-tower {
+  fill: var(--t-tower);
+  stroke: var(--t-line);
+  stroke-width: 0.6;
+}
+.t-beam {
+  fill: var(--t-lit);
+  opacity: 0.2;
+}
+.t-wave {
+  fill: var(--t-wave);
+}
+.t-deep {
+  fill: var(--t-sea0);
+}
+.t-hit {
+  fill: transparent;
+}
+.t-name {
+  fill: var(--t-ink);
+  stroke: var(--t-sky0);
+  stroke-linejoin: round;
+  stroke-width: 4;
+  font: 600 13px var(--lk-type, Georgia);
+  opacity: 0;
+  paint-order: stroke;
+  pointer-events: none;
+  text-anchor: middle;
+}
+.t-house {
+  outline: none;
+}
+.t-house:is(:hover, :focus-visible) .t-name {
+  opacity: 1;
+}
+.t-house:hover :is(.t-wall, .t-roof, .t-glass, .t-far) {
+  filter: brightness(1.16);
+}
+.t-house:focus-visible .t-hit {
+  stroke: var(--t-ink);
+  stroke-width: 2;
+}
+
+.tw-front {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  min-height: max(600px, calc(100svh - 122px));
+  background: var(--t-foot);
+  isolation: isolate;
+}
+.tw-front > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tw-say {
+  position: relative;
+  padding: 18px 20px 0;
+  color: var(--t-ink);
+  pointer-events: none;
+}
+.tw-say h1 {
+  max-width: 8em;
+  margin: 0;
+  font: 600 42px/1.03 var(--lk-type, Georgia);
+  letter-spacing: -0.025em;
+}
+.tw-say p {
+  max-width: 21em;
+  margin: 10px 0 0;
+  color: var(--t-ink-2);
+  font-size: 16.5px;
+  line-height: 1.42;
+}
+.tw-say strong {
+  color: var(--t-ink);
+}
+.tw-card {
+  position: relative;
+  align-self: end;
+  margin: 0 12px 14px;
+  padding: 16px 18px 14px;
+  border-radius: 6px;
+  background: var(--t-card);
+  box-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.3),
+    0 18px 40px -8px rgba(0, 0, 0, 0.6);
+  color: var(--t-card-ink);
+}
+.tw-card p {
+  margin: 6px 0 0;
+  color: var(--t-card-ink-2);
+  font-size: 16px;
+  line-height: 1.42;
+}
+.tw-card .tw-when {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--t-card-red);
+  font-size: 15px;
+  font-weight: 600;
+}
+.tw-when i {
+  width: 9px;
+  height: 13px;
+  background: var(--t-hot);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--t-hot) 26%, transparent);
+}
+.tw-card h2 {
+  margin: 5px 0 0;
+  font: 600 25px/1.1 var(--lk-type, Georgia);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.tw-card .tw-go {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--t-go);
+  color: var(--t-go-ink);
+  font-size: 17px;
+}
+.tw-card .tw-meta {
+  margin-top: 9px;
+  font-size: 14.5px;
+}
+.tw-back {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin: -16px -18px 14px;
+  padding: 12px 18px;
+  border-bottom: 1px solid color-mix(in srgb, var(--t-card-ink) 16%, transparent);
+  color: var(--t-card-ink);
+  font-size: 15.5px;
+  text-decoration: none;
+}
+.tw-back span:last-child {
+  flex: none;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tw-entering :is(.tw-say, .tw-card) {
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+
+.tw-below {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 20px 56px;
+  color: var(--lk-on, var(--ink));
+}
+.tw-below :is(h1, h2) {
+  margin: 34px 0 0;
+  color: inherit;
+  font: 600 30px/1.1 var(--lk-type, Georgia);
+  letter-spacing: -0.02em;
+}
+.tw-below h1 {
+  font-size: 40px;
+}
+.tw-below :is(header, section) > p {
+  margin: 8px 0 14px;
+  color: var(--lk-on-2, var(--muted));
+  font-size: 16.5px;
+}
+.tw-streets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 0 34px;
+}
+.tw-streets a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--lk-edge, var(--line));
+  color: inherit;
+  text-decoration: none;
+}
+.tw-streets svg {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: 4px;
+}
+.tw-streets b {
+  display: block;
+  font: 600 20px/1.15 var(--lk-type, Georgia);
+}
+.tw-streets small,
+.tw-windows small {
+  display: block;
+  margin-top: 4px;
+  color: var(--lk-on-2, var(--muted));
+  font-size: 15px;
+  line-height: 1.35;
+}
+.tw-streets a:hover b,
+.tw-windows button:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.tw-streets .tw-lit {
+  color: var(--lk-on, var(--ink));
+}
+.tw-view svg {
+  width: 100%;
+  height: clamp(220px, 34svh, 360px);
+}
+.tw-windows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tw-windows button {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  min-height: 68px;
+  padding: 11px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--lk-edge, var(--line));
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.tw-windows i {
+  flex: none;
+  width: 16px;
+  height: 23px;
+  background: var(--t-dark);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lk-on, var(--ink)) 34%, transparent);
+}
+.tw-windows .tw-half i {
+  background: linear-gradient(var(--t-dark) 50%, var(--t-lit) 0);
+}
+.tw-windows .tw-on i {
+  background: var(--t-lit);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--lk-on, var(--ink)) 34%, transparent),
+    0 0 18px 4px color-mix(in srgb, var(--t-lit) 55%, transparent);
+}
+.tw-windows .tw-hot i {
+  background: var(--t-hot);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--t-hot) 30%, transparent);
+}
+.tw-windows b {
+  font: 600 19px/1.2 var(--lk-type, Georgia);
+}
+.tw-on-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 26px;
+  margin: 18px 0 0;
+}
+.tw-on-foot a {
+  padding: 11px 0;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+@media (min-width: 640px) and (min-aspect-ratio: 102/100) {
+  .tw-front {
+    min-height: max(520px, calc(100svh - 122px));
+  }
+  .tw-say {
+    padding: 34px 44px 0;
+  }
+  .tw-say h1 {
+    font-size: clamp(44px, 5vw, 68px);
+  }
+  .tw-say p {
+    max-width: 23em;
+    font-size: 18.5px;
+  }
+  .tw-card {
+    width: 400px;
+    margin: 20px 44px 30px;
+    padding: 20px 24px 18px;
+  }
+  .tw-back {
+    margin: -20px -24px 16px;
+    padding-inline: 24px;
+  }
+  .tw-below {
+    padding-inline: 44px;
+  }
+}
+@media (min-width: 900px) {
+  .tw-windows {
+    columns: 2;
+    column-gap: 44px;
+  }
+  .tw-windows li {
+    break-inside: avoid;
+  }
+}
+/* A phone on its side: the words and the card stand side by side. */
+@media (max-height: 520px) and (min-width: 640px) {
+  .tw-front {
+    grid-template-columns: 1fr auto;
+    min-height: 380px;
+  }
+  .tw-say {
+    padding: 20px 0 0 24px;
+  }
+  .tw-say h1 {
+    font-size: 36px;
+  }
+  .tw-card {
+    width: 330px;
+    margin: 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced='true']) .t-halo {
+    animation: t-pulse 2.6s ease-in-out infinite;
+  }
+  :root:not([data-reduced='true']) .t-new {
+    animation: t-light 1.7s 0.5s ease-out backwards;
+  }
+}
+@keyframes t-pulse {
+  50% {
+    opacity: 0.42;
+    transform: scale(1.12);
+  }
+}
+@keyframes t-light {
+  0%,
+  22%,
+  34% {
+    fill: var(--t-dark);
+    opacity: 0;
+  }
+  28%,
+  60% {
+    fill: #fff6d8;
+    opacity: 1;
+  }
+}

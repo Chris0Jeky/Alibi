@@ -1,4 +1,4 @@
-/* The looks of the puzzle screens (src/looks.js): Lamplit, Case desk and Open book. Injected by their
+/* The looks of every page (src/looks.js): Lamplit, Case desk and Open book. Injected by their
 own chunk, so nothing here costs startup. A look only names colours, materials and type. The crime
 scene table takes them as --tb-* tokens, which src/table.css starts with; every other puzzle page takes
 the app's own tokens for its panels and the --lk-* tokens for the room around them. The app's
@@ -219,7 +219,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   }
 
   /* Panels: light, then dark, for each look. */
-  html[data-look]:has(.playing) {
+  html[data-look]:has(.shell) {
     --bg: #eadfc7;
     --paper: #f4ecdb;
     --cell: #fdf7ea;
@@ -239,7 +239,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --shadow: var(--lk-drop);
     --font-display: var(--lk-type);
   }
-  html[data-look][data-theme='night']:has(.playing) {
+  html[data-look][data-theme='night']:has(.shell) {
     --bg: #2a3638;
     --paper: #1d282b;
     --cell: #273336;
@@ -258,7 +258,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --wall: #0a0f10;
     --lk-lit: #7a6126;
   }
-  html[data-look='desk'][data-look]:has(.playing) {
+  html[data-look='desk'][data-look]:has(.shell) {
     --bg: #e3e9e4;
     --paper: #f3f4ee;
     --cell: #fcfdf9;
@@ -276,7 +276,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --water: #86bccf;
     --wall: #1d2e32;
   }
-  html[data-look='desk'][data-look][data-theme='night']:has(.playing) {
+  html[data-look='desk'][data-look][data-theme='night']:has(.shell) {
     --bg: #1f363b;
     --paper: #14262a;
     --cell: #1b3237;
@@ -295,7 +295,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --wall: #070f11;
     --lk-lit: #2f7672;
   }
-  html[data-look='book'][data-look]:has(.playing) {
+  html[data-look='book'][data-look]:has(.shell) {
     --bg: #efe4cb;
     --paper: #fbf4e5;
     --cell: #fffaf0;
@@ -313,7 +313,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --water: #93bfc6;
     --wall: #2a2c2c;
   }
-  html[data-look='book'][data-look][data-theme='night']:has(.playing) {
+  html[data-look='book'][data-look][data-theme='night']:has(.shell) {
     --lk-room:
       linear-gradient(
         90deg,
@@ -355,7 +355,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --water: #37676f;
     --wall: #110c08;
   }
-  html[data-look][data-look][data-contrast='true']:has(.playing) {
+  html[data-look][data-look][data-contrast='true']:has(.shell) {
     --muted: var(--ink);
     --board-border: var(--ink);
     --line: color-mix(in srgb, var(--ink) 55%, var(--paper));
@@ -364,13 +364,13 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   }
 
   /* The room around the panels. */
-  html[data-look] body:has(.playing):not(:has(.tb)) {
+  html[data-look] body:has(.shell):not(:has(.tb)) {
     background: none;
   }
-  html[data-look]:has(.playing):not(:has(.tb)) {
+  html[data-look]:has(.shell):not(:has(.tb)) {
     background: var(--lk-back);
   }
-  html[data-look] body:has(.playing):not(:has(.tb))::before {
+  html[data-look] body:has(.shell):not(:has(.tb))::before {
     position: fixed;
     z-index: -1;
     inset: 0;
