@@ -1402,7 +1402,7 @@
     const p = current.puzzle,
       was = [selectedCell, checking, zoomed, bridgeAnchor, dossierTab];
     [selectedCell, checking, zoomed, bridgeAnchor, dossierTab] = [-1, false, false, null, 0];
-    const html = board(p, E[p.type].initial(p)).replace(/ id="[^"]*"/g, '');
+    const html = board(p, E[p.type].initial(p)).replace(/ (id|data-scroll-key)="[^"]*"/g, '');
     [selectedCell, checking, zoomed, bridgeAnchor, dossierTab] = was;
     return html;
   }
@@ -4499,7 +4499,6 @@
     // This is not lesson completion: a route change must not mark a lesson seen.
     dialogOpener = null;
     closeDialog();
-    if ($('#app').inert) veil(false);
     const focusTarget = document.documentElement.dataset.ft;
     if (!focusTarget || focusTarget !== location.hash) {
       delete document.documentElement.dataset.f;
@@ -4543,6 +4542,8 @@
     if (rehearsed) rehearsal = null;
     if (route.page === 'library' && route.id && !M[route.id]) route.id = '';
     current = null;
+    // Only now: until here the board behind an unopened envelope could still be played.
+    if ($('#app').inert) veil(false);
     if (route.page !== 'quiet') await AlibiActivities.leave();
     if (serial !== routeSerial) return;
     let late;

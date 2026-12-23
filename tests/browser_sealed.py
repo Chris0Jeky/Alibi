@@ -181,6 +181,7 @@ def play_and_send(browser, width, height, kind):
     puzzle = arrive(page, kind, PRIMARY, label)
     page.wait_for_timeout(700)
     arrived = paper(page)
+    about = page.locator('.ev-words p').first.inner_text()
     break_seal(page, width, PRIMARY, kind, label, shot)
     solve(page)
     send = page.locator('.play-end #ev-send')
@@ -199,7 +200,7 @@ def play_and_send(browser, width, height, kind):
     sent = page.evaluate('shared')
     noun = 'case' if kind in ('dossier', 'witness') else 'puzzle'
     check(sent['url'] == PRIMARY + '/case' + link(kind) and sent['title'] == puzzle['title']
-          and sent['text'].startswith(f'I sealed a {noun} for you') and puzzle['title'] in sent['text']
+          and sent['text'] == f"I sealed a {noun} for you: “{puzzle['title']}”. {about}"
           and sorted(sent) == ['text', 'title', 'url'], f'{label}: sharing sends the title and the link {sent["text"]}')
     check('holds only the puzzle' in page.locator('#ev-said').inner_text(), f'{label}: and says what the link holds')
     page.keyboard.press('Escape')
@@ -246,6 +247,31 @@ def edges(browser):
     page.locator('dialog.ev').wait_for(state='detached')
     check(page.url.endswith('#/library') and page.evaluate("!document.querySelector('#app').inert && !document.querySelector('#app').style.opacity"),
           'leaving puts the envelope away and gives the page back')
+
+    # Leaving waits for the last save, and until then the board behind stays out of reach.
+    page.goto(URL + link('trail'))
+    page.locator('#ev-break').wait_for()
+    held = page.evaluate("""async () => {
+      const left = new Promise((r) => addEventListener('hashchange', () => r(document.querySelector('#app').inert), { once: true }));
+      location.hash = '#/library';
+      return left;
+    }""")
+    page.wait_for_function("() => !document.querySelector('#app').inert")
+    check(held, 'leaving does not uncover the board behind the envelope')
+
+    # Escape opens it, and so does a browser that closes the dialog without asking.
+    page.goto(URL + link('trail'))
+    page.locator('#ev-break').wait_for()
+    page.keyboard.press('Escape')
+    page.locator('dialog.ev').wait_for(state='detached')
+    check(page.evaluate("!document.querySelector('#app').inert"), 'Escape breaks the seal')
+    close_dialog(page)
+    page.goto(URL + link('futoshiki'))
+    page.locator('#ev-break').wait_for()
+    page.evaluate("document.querySelector('dialog.ev').close()")
+    page.locator('dialog.ev').wait_for(state='detached')
+    check(page.evaluate("!document.querySelector('#app').inert && !document.querySelector('#app').style.opacity"), 'an envelope the browser closed leaves the puzzle in view')
+    close_dialog(page)
 
     # A casebook address carries its own query and is left alone.
     page.goto(URL + link('sudoku').removesuffix('?sealed') + '?book=none')

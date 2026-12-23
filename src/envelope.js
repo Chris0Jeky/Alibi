@@ -128,6 +128,8 @@ leaves the device only when the player shares or copies it. */
       done();
     }
     G.addEventListener('hashchange', leave);
+    // A browser may close a dialog without asking.
+    el.addEventListener('close', leave);
     el.showModal();
     // The envelope itself takes the first focus, so Enter breaks the seal and no ring is drawn.
     if (opening) el.focus();
