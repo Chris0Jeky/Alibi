@@ -444,23 +444,37 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       assert.ok(picture < 48 * 1024, 'The preview picture stays under 48 KiB');
     },
   );
-  await t.test('the looks are optional, outside startup, the core shell and standalone', () => {
-    const matches = assetNames.filter((name) => /^looks\.[a-f0-9]{12}\.js$/.test(name));
-    assert.equal(matches.length, 1, 'One hashed looks chunk is emitted');
-    const read = (file) => fs.readFileSync(path.join(root, file)),
-      chunk = read('dist/assets/' + matches[0]),
-      app = read('dist/assets/' + assetNames.find((n) => /^alibi\.[a-f0-9]{12}\.js$/.test(n)));
-    assert.equal(zlib.gzipSync(chunk).length, info.looksChunkGzipBytes);
-    assert.ok(!chunk.includes('LOOKS_CSS'), 'The chunk carries its own styles');
-    assert.ok(!serviceWorker.includes(matches[0]), 'The looks are not precached');
-    assert.ok(app.includes(`"looks":"./assets/${matches[0]}"`), 'The app config names the chunk');
-    assert.ok(
-      read('alibi-deluxe-play.html').includes('"looks":null'),
-      'The standalone file keeps the ordinary colours',
-    );
-    // Measured 4,564 gzip: two palettes of the table, three of every other page, and the choice.
-    assert.ok(info.looksChunkGzipBytes < 5 * 1024, 'The looks stay under 5 KiB gzip');
-  });
+  await t.test(
+    'the looks and the town are precached, outside startup and inside the standalone file',
+    () => {
+      // Every page shows a look and the front page is the town, so neither may be missing offline.
+      // Looks: measured 4,962 gzip, two palettes of the table, three of every other page, the room.
+      // Town: measured 13,446 gzip, the drawing of 21 addresses, its three looks and their pages.
+      for (const [name, limit] of [
+        ['looks', 5 * 1024],
+        ['town', 14 * 1024],
+      ]) {
+        const matches = assetNames.filter((n) =>
+          new RegExp(`^${name}\\.[a-f0-9]{12}\\.js$`).test(n),
+        );
+        assert.equal(matches.length, 1, `One hashed ${name} chunk is emitted`);
+        const read = (file) => fs.readFileSync(path.join(root, file)),
+          chunk = read('dist/assets/' + matches[0]),
+          app = read('dist/assets/' + assetNames.find((n) => /^alibi\.[a-f0-9]{12}\.js$/.test(n))),
+          standalone = read('alibi-deluxe-play.html');
+        assert.equal(zlib.gzipSync(chunk).length, info[name + 'ChunkGzipBytes']);
+        assert.ok(!chunk.includes(name.toUpperCase() + '_CSS'), 'The chunk carries its own styles');
+        assert.ok(serviceWorker.includes(matches[0]), `${name} is precached`);
+        assert.ok(
+          app.includes(`"${name}":"./assets/${matches[0]}"`),
+          'The app config names the chunk',
+        );
+        assert.ok(standalone.includes(`"${name}":null`), 'The standalone file downloads nothing');
+        assert.ok(standalone.includes(chunk), `The standalone file carries ${name} itself`);
+        assert.ok(info[name + 'ChunkGzipBytes'] < limit, `${name} stays under ${limit} gzip bytes`);
+      }
+    },
+  );
   await t.test('the ending is optional, outside startup, the core shell and standalone', () => {
     const matches = assetNames.filter((name) => /^ending\.[a-f0-9]{12}\.js$/.test(name));
     assert.equal(matches.length, 1, 'One hashed ending chunk is emitted');
@@ -646,8 +660,12 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       // #884 Club controls refuse after a save conflict, merged with main after #889: 1,443,942
       // -> 1,444,194 (+252; 1.32 MiB + 60,073.68). Excess 233.68; 939 x 64 would leave 22.32, so
       // 1.32 MiB + 60,160 (940 x 64) leaves 86.32. No feature room.
-      contentBytes.shellBytes < 1.32 * 1024 * 1024 + 60160,
-      'Precached code and shell excluding official content stay under 1.32 MiB + 60,160 bytes',
+      // The town (owner decision of 2026-12-23): the looks (16,025) and the town (33,074) are
+      // precached, because every page needs them offline, and the old home and sidebar are gone:
+      // 1,444,194 -> 1,466,972. Ceiling 1.32 MiB + 96 KiB; the 15 KiB left are for the later
+      // pieces of the same work.
+      contentBytes.shellBytes < 1.32 * 1024 * 1024 + 96 * 1024,
+      'Precached code and shell excluding official content stay under 1.32 MiB + 96 KiB',
     );
   });
   await t.test('official definitions and editorial data stay within their byte budget', () => {

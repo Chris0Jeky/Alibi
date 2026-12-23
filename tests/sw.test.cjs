@@ -136,7 +136,6 @@ named('release install caches the emitted shell', async () => {
               !n.startsWith('discovery-storage.') &&
               !n.startsWith('covers.') &&
               !n.startsWith('table.') &&
-              !n.startsWith('looks.') &&
               !n.startsWith('ending.') &&
               !n.startsWith('envelope.') &&
               !n.startsWith('sealed-case.') &&

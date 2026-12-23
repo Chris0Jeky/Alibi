@@ -42,7 +42,6 @@ test('radius scale tokens hold their exact values', () => {
 
 test('no standalone scale or retired scalar radius returns outside named exceptions', () => {
   const exceptions = {
-    '.paperclip': 9,
     '.tic-grid.tictactoe-grid': 9,
     '.duel-grid': 7,
     '.borough-grid': 9,
@@ -143,7 +142,6 @@ test('named asymmetric radius exceptions retain their component shapes', () => {
   for (const [file, selector, radius] of [
     ['app.css', '.quick-sheet', '22px 22px 0 0'],
     ['expedition.css', '.book-card', 'var\\(--radius-case-file\\)'],
-    ['after-hours.css', '.club-letter', '8px 15px 11px 7px'],
   ]) {
     assert.match(
       byFile[file],

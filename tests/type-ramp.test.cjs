@@ -77,9 +77,6 @@ test('Desk theatre stage h3 rules use the shared token under the page title', ()
 });
 
 test('Desk and shared headings consume their role tokens', () => {
-  assert.match(css, /\.club-welcome h1 \{[^}]*font-size: var\(--text-h1\)/s);
-  // The winning hero rule lives in after-hours.css (later in the bundle than club.css).
-  assert.match(afterHours, /\.hero-copy h2 \{[^}]*font-size: var\(--text-h2\)/s);
   assert.match(css, /\.club-section-head h2 \{[^}]*font-size: var\(--text-h2\)/s);
   assert.match(css, /\.gamecard-copy h3 \{[^}]*font-size: var\(--text-h3\)/s);
   assert.match(appCss, /\.section-head h2 \{[^}]*font-size: var\(--text-h2\)/s);
@@ -94,28 +91,4 @@ test('Desk and shared headings consume their role tokens', () => {
     'cabinet CSS must not override core headings',
   );
   assert.match(appCss, /\.book-info h3 \{[^}]*font-size: var\(--text-h3\)/s);
-  assert.doesNotMatch(
-    css,
-    /\.hero-copy h2 \{[^}]*font-size:/s,
-    'club.css must not carry a dead hero font-size overridden by after-hours.css',
-  );
-});
-
-test('Desk news cards map titles, copy and actions to the shared ramp', () => {
-  assert.match(
-    curationCss,
-    /\.news-features strong\s*\{[^}]*var\(--text-h3\)/s,
-    'feature titles use the display h3 step',
-  );
-  assert.match(
-    curationCss,
-    /\.news-features span span\s*\{[^}]*font-size:\s*var\(--text-body\)/s,
-    'feature descriptions use the UI body step',
-  );
-  assert.match(
-    curationCss,
-    /\.news-features b\s*\{[^}]*font-size:\s*var\(--text-meta\)/s,
-    'feature actions use the metadata step',
-  );
-  assert.match(curationCss, /\.news-features strong\s*\{[^}]*Georgia/s);
 });

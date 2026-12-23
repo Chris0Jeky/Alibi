@@ -144,7 +144,7 @@ test('the quiet room bar stays off castle pages, where its link would leave the 
     realm,
     { timeout: 2000 },
   );
-  assert.match(realm.AlibiTheatre.bar(true), /id="quiet-room-choice" href="#\/home"/);
+  assert.match(realm.AlibiTheatre.bar(true), /id="quiet-room-choice" href="#\/salon"/);
   for (const hash of ['#/quiet/castle', '#/quiet/castle/map', '#/quiet/castle/room/library']) {
     realm.location.hash = hash;
     assert.equal(realm.AlibiTheatre.bar(true), '', hash);
@@ -301,10 +301,8 @@ test('choose() follows the pinned, hero, casebook, wing and family precedence', 
 
 test('desk attribution links keep a 24px target, their href and a visible focus ring', () => {
   const css = fs.readFileSync(path.join(root, 'src/theatre.css'), 'utf8');
-  const rule = css.match(
-    /\.theatre-stage \[data-adaptive-credit\],\s*\.club-hero \[data-adaptive-credit\] \{([^}]*)\}/,
-  );
-  assert.ok(rule, 'the shared credit rule still covers the desk hero and the stage');
+  const rule = css.match(/\.theatre-stage \[data-adaptive-credit\] \{([^}]*min-height[^}]*)\}/);
+  assert.ok(rule, 'the credit rule still covers the stage');
   const minHeight = rule[1].match(/min-height:\s*(\d+)px/);
   assert.ok(minHeight && Number(minHeight[1]) >= 24, 'credit target is at least 24px tall');
   assert.ok(/display:\s*flex/.test(rule[1]), 'min-height applies to the credit box');
@@ -343,10 +341,5 @@ test('desk attribution links keep a 24px target, their href and a visible focus 
     theatre.room(),
     /<a data-adaptive-credit hidden href="https:\/\/example\.invalid\/p" target="_blank" rel="noopener noreferrer">Photo source<\/a>/,
     'the stage credit stays a real link to its source',
-  );
-  assert.match(
-    fs.readFileSync(path.join(root, 'src/club.js'), 'utf8'),
-    /<a data-adaptive-credit hidden href="\$\{esc\(root\.ALIBI_DELIVERY\?.*\?\.source\)\}" target="_blank" rel="noopener noreferrer">/,
-    'the desk hero credit stays a real link to its source',
   );
 });

@@ -10,7 +10,7 @@ const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.js'), 'utf8')
 test('combined backup guidance names both labs with separate backups', () => {
   assert.match(
     app,
-    /Export these four saves together; the manifest lists included sections and read failures\. Restore each separately, with a recovery copy\. Export challenge replays from each challenge\. Eclipse Lab and Timeline Desk have their own backups and feedback exports\./,
+    /Each part is restored on its own, with a recovery copy\. Challenges, Eclipse Lab and Timeline Desk export from their own pages\./,
   );
   assert.doesNotMatch(
     app,

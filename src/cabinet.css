@@ -21,7 +21,6 @@ body {
 .shell {
   grid-template-columns: 240px minmax(0, 1fr);
 }
-/* The wordmark is a deliberate display exception, independent of room headings. */
 .nav-item {
   min-height: 44px;
   font-size: 14px;

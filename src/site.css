@@ -20,6 +20,7 @@ the --lk-* tokens of src/looks.css; without that file these fall back to the ord
   padding: 6px 0;
   color: inherit;
 }
+/* The wordmark is a deliberate display exception, independent of room headings. */
 .mobile-brand .wordmark {
   font-size: 40px;
 }

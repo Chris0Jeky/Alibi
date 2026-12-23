@@ -22,7 +22,7 @@ const groupNames = [
   'Web Lock fallback preserves stale bytes',
   'Block Cabinet source guards',
   'Local fallback save and initial visit',
-  'Visit rotation, pinning and unpinning',
+  'Later visits in other tabs',
   'Old-session revision conflict',
   'Future schema preservation',
   'Malformed JSON preservation',
@@ -409,23 +409,16 @@ group('Local fallback save and initial visit', async () => {
     !s.data.has('alibi-afterhours-v1:recovery'),
     'Games Room fallback does not invent an IndexedDB recovery key',
   );
-  check(a.AlibiClub.diagnostics().hero === 0, 'First visit starts with first edition');
 });
 
-group('Visit rotation, pinning and unpinning', async () => {
+group('Later visits in other tabs', async () => {
   b = await tab(s);
-  check(b.AlibiClub.diagnostics().hero === 1, 'A new tab load rotates to next edition');
   check(b.AlibiClub.diagnostics().state.visit === 2, 'Visit number persists');
-  await b.AlibiClub.onRoute({ page: 'home' });
-  check(b.AlibiClub.diagnostics().hero === 1, 'Navigation does not rotate edition');
-  await b.AlibiClub.action({ dataset: { action: 'club-pin' } });
   await b.AlibiClub.save();
   c = await tab(s);
-  check(c.AlibiClub.diagnostics().hero === 1, 'Pinned edition survives a new load');
-  await c.AlibiClub.action({ dataset: { action: 'club-pin' } });
   await c.AlibiClub.save();
   d = await tab(s);
-  check(d.AlibiClub.diagnostics().hero === 2, 'Unpinning resumes rotation on the next visit');
+  check(d.AlibiClub.diagnostics().state.visit === 4, 'Every new tab counts as a visit');
 });
 
 group('Old-session revision conflict', async () => {
@@ -876,7 +869,7 @@ after(() => {
         executedGroups,
         failedGroups,
         scope:
-          'Separate Node VM sessions sharing a localStorage fixture. Tests fallback, rotation, pinning, retryable lock gameplay, Club conflicts, shared Borough routes, room settings, unknown IndexedDB reads, reset-intent races, restore keeper invalidation and Tic-Tac-Toe commits. Not real IndexedDB transactions, Worker interleaving or browser durability.',
+          'Separate Node VM sessions sharing a localStorage fixture. Tests fallback, visits, retryable lock gameplay, Club conflicts, shared Borough routes, room settings, unknown IndexedDB reads, reset-intent races, restore keeper invalidation and Tic-Tac-Toe commits. Not real IndexedDB transactions, Worker interleaving or browser durability.',
         checks,
       },
       null,

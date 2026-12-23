@@ -220,23 +220,3 @@ test('Sunrise structures progress across 6×6 and 8×8 Binary and 7×7 Futoshiki
     }
   }
 });
-
-test('the catalogue news links both Sunrise tracks and reflects their live family totals', () => {
-  const vm = require('node:vm');
-  const source = fs.readFileSync('src/curation.js', 'utf8');
-  const { load } = require('../tools/official-catalogue.cjs');
-  const context = {
-    ALIBI_CURATION: { entries: [], collections: [] },
-    ALIBI_CURATION_MEDIA: {},
-    ALIBI_CATALOG: { puzzles: load(process.cwd(), false).puzzles },
-  };
-  vm.runInNewContext(source, context, { filename: 'src/curation.js' });
-  const html = context.AlibiCuration.news();
-  assert.match(html, /SUNRISE STUDIES · TWO BOARD SIZES/);
-  assert.match(html, /Fifteen 6 × 6 boards open the sequence, followed by fifteen 8 × 8 studies/);
-  assert.match(html, /data-page="library" data-id="binary"/);
-  assert.match(html, /TWELVE NEW 7 × 7 STUDIES/);
-  assert.match(html, /data-page="library" data-id="futoshiki"/);
-  assert.match(html, /Explore all 85 Sun & Moon puzzles/);
-  assert.match(html, /Explore all 63 Futoshiki puzzles/);
-});

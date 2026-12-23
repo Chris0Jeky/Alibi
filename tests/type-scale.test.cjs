@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'src', file), 'utf8');
 const sources = Object.fromEntries(
-  ['app.css', 'cabinet.css', 'curation.css'].map((file) => [
+  ['app.css', 'cabinet.css', 'curation.css', 'site.css'].map((file) => [
     file,
     read(file).replace(/\/\*[\s\S]*?\*\//g, ''),
   ]),
@@ -100,8 +100,8 @@ for (const [label, blocks, expected] of [
 }
 
 test('the shared wordmark retains its deliberate display exception', () => {
-  assert.match(read('cabinet.css'), /\/\*[^*]*wordmark[^*]*display exception[^*]*\*\//i);
-  assert.match(sources['cabinet.css'], /\.brand \.wordmark\s*\{[^}]*font-size:\s*58px;/);
+  assert.match(read('site.css'), /\/\*[^*]*wordmark[^*]*display exception[^*]*\*\//i);
+  assert.match(sources['site.css'], /\.mobile-brand \.wordmark\s*\{[^}]*font-size:\s*40px;/);
 });
 
 const headingContract = {
@@ -115,7 +115,6 @@ const headingContract = {
     h3: ['.family-card h3', '.card-body h3'],
   },
   'curation.css': {
-    h2: ['.news-heading h2'],
     h3: ['.collection-card-copy strong'],
   },
 };
