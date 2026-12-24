@@ -1948,16 +1948,21 @@
   }
   // The first time a case is solved its window lights up, and the ending says where.
   function newLight() {
-    const p = current.puzzle,
-      T = globalThis.AlibiTown,
-      name = T?.name(T.houseOf(p));
-    if (
-      current.rehearsal ||
-      current.firstCompletedAt !== current.completedAt ||
-      !starter.puzzles.some((q) => keyFor(q) === keyFor(p))
-    )
+    // Only a line in the ending: it never stands in the way of saving a solved case.
+    try {
+      const p = current.puzzle,
+        T = globalThis.AlibiTown,
+        name = T?.name(T.houseOf(p));
+      if (
+        current.rehearsal ||
+        current.firstCompletedAt !== current.completedAt ||
+        !starter.puzzles.some((q) => keyFor(q) === keyFor(p))
+      )
+        return '';
+      return `<a class="new-light" href="${route.book ? `#/casebooks/${esc(route.book)}` : '#/home'}"><i></i><span>A light came on${name ? ` at ${esc(name.replace(/^The /, 'the '))}` : ''}. <u>${route.book ? 'See the case' : 'See the town'}</u></span></a>`;
+    } catch {
       return '';
-    return `<a class="new-light" href="${route.book ? `#/casebooks/${esc(route.book)}` : '#/home'}"><i></i><span>A light came on${name ? ` at ${esc(name.replace(/^The /, 'the '))}` : ''}. <u>${route.book ? 'See the case' : 'See the town'}</u></span></a>`;
+    }
   }
   function completion() {
     if (!current) return;
