@@ -180,12 +180,10 @@ def dismiss_dialog(page: Page) -> None:
 
 
 def choose_zen(page: Page) -> None:
-    """Zen lives in the menu. Close the menu if it is still up (browser_club reports that)."""
+    """Zen lives in the menu, which closes on the choice."""
     page.locator('.top-actions [data-action="menu"]').click()
     page.locator('dialog[open] [data-action="club-zen"]').click()
-    page.wait_for_timeout(200)
-    if page.locator("dialog[open]").count():
-        page.locator('dialog[open] [data-action="close-dialog"]').click()
+    page.locator("dialog[open]").wait_for(state="detached")
 
 
 def route(page: Page, path: str) -> None:

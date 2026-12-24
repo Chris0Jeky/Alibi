@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,time
 from playwright.sync_api import sync_playwright
-r=Path(__file__).resolve().parents[1];checks=[];errors=[];faults=[];shots=r/'test-results'/'afterhours-club';shots.mkdir(parents=True,exist_ok=True)
+r=Path(__file__).resolve().parents[1];checks=[];errors=[];shots=r/'test-results'/'afterhours-club';shots.mkdir(parents=True,exist_ok=True)
 def check(v,label):
  assert v,label
  checks.append(label);print('PASS',label,flush=True)
@@ -66,9 +66,7 @@ with sync_playwright() as p:
    if width==390:
     name={'/home':'home-mobile','/salon':'games-mobile','/salon/duel':'duel-mobile','/salon/borough':'borough-mobile','/salon/archive':'archive-mobile','/lab':'atlas-mobile','/club':'journal-mobile','/play/scene-02':'scene-mobile','/play/sudoku-01':'assisted-sudoku-mobile','/play/dossier-02':'dossier-mobile','/play/bridges-01':'bridges-mobile'}[path];shot(name)
   if width==390:
-   route('/play/scene-02');page.locator('.top-actions [data-action="menu"]').click();action('club-zen')
-   if page.locator('dialog[open]').count():faults.append('390px /play/scene-02: the menu stays open over the board after Zen is chosen in it');page.locator('dialog[open] [data-action="close-dialog"]').click()
-   check(page.locator('.main-tools [data-action="undo"]').is_visible(),'Zen retains puzzle undo on mobile');check(page.locator('.evidence-column').is_visible(),'Zen retains puzzle evidence on mobile');shot('zen-mobile');action('club-zen')
+   route('/play/scene-02');page.locator('.top-actions [data-action="menu"]').click();action('club-zen');check(not page.locator('dialog[open]').count(),'Zen from the phone menu closes it and leaves the puzzle');check(page.locator('.main-tools [data-action="undo"]').is_visible(),'Zen retains puzzle undo on mobile');check(page.locator('.evidence-column').is_visible(),'Zen retains puzzle evidence on mobile');shot('zen-mobile');action('club-zen')
  route('/club')
  with page.expect_download() as d:action('club-export')
  exported=json.loads(Path(d.value.path()).read_text());check(exported['schema']==1 and len(exported['records'])>=8,'Club backup contains played games and records');check('token' not in json.dumps(exported),'Private-room credentials are excluded from backup')
@@ -76,5 +74,4 @@ with sync_playwright() as p:
  page.locator('#club-import').set_input_files({'name':'good.json','mimeType':'application/json','buffer':json.dumps(exported).encode()});page.wait_for_timeout(150);check(page.locator('dialog[open]').count()==1,'Valid restore requires confirmation');action('close-dialog')
  action('club-online-settings');check('optional room server' in page.locator('dialog').inner_text(),'Online UI explains separate backend requirement');action('club-room-create');check('Deploy the optional room server' in page.locator('body').inner_text(),'Unconfigured online action gives an actionable error');dismiss()
  check(not errors,'No unhandled browser page errors')
- (r/'tests/browser-club-results.json').write_text(json.dumps({'passed':not faults,'faults':faults,'assertions':len(checks),'scope':'Real Chromium DOM, Blob workers and controls in an isolated document. No browser-origin storage, Android installation or Cloudflare runtime claims.','checks':checks,'errors':errors},indent=2));browser.close()
- assert not faults,'; '.join(faults)
+ (r/'tests/browser-club-results.json').write_text(json.dumps({'passed':True,'assertions':len(checks),'scope':'Real Chromium DOM, Blob workers and controls in an isolated document. No browser-origin storage, Android installation or Cloudflare runtime claims.','checks':checks,'errors':errors},indent=2));browser.close()
