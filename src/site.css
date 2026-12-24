@@ -243,37 +243,47 @@ body.outdoors .mobile-nav {
   display: none !important;
 }
 /* Reading sizes. The older sheets set much of this at 7 to 12 px. Boards keep their own. */
-.shell:not(.playing) .main :is(p, li, label, .data-list, .btn, .chip, select, input, textarea) {
+.shell:not(.playing) .main p,
+.shell:not(.playing) .main li,
+.shell:not(.playing) .main label,
+.shell:not(.playing) .main .data-list,
+.shell:not(.playing) .main .btn,
+.shell:not(.playing) .main .chip,
+.shell:not(.playing) .main select,
+.shell:not(.playing) .main input,
+.shell:not(.playing) .main textarea {
   font-size: 16px;
   line-height: 1.5;
 }
-.shell:not(.playing) .main :is(.btn.small, .fine, .collection-caption, figcaption, .toast) {
+.shell:not(.playing) .main .btn.small,
+.shell:not(.playing) .main .fine,
+.shell:not(.playing) .main .collection-caption,
+.shell:not(.playing) .main figcaption,
+.shell:not(.playing) .main .toast {
   font-size: 14.5px;
 }
-.shell:not(.playing)
-  .main
-  :is(
-    small,
-    time,
-    .tag,
-    .eyebrow,
-    .card-family,
-    .card-meta span,
-    .collection-stamp,
-    .collection-stamp span,
-    .difficulty,
-    .empty-records,
-    .club-stats span,
-    .local-label,
-    .verification,
-    .lab-instruments span,
-    figcaption *
-  ) {
+.shell:not(.playing) .main small,
+.shell:not(.playing) .main time,
+.shell:not(.playing) .main .tag,
+.shell:not(.playing) .main .eyebrow,
+.shell:not(.playing) .main .card-family,
+.shell:not(.playing) .main .card-meta span,
+.shell:not(.playing) .main .collection-stamp,
+.shell:not(.playing) .main .collection-stamp span,
+.shell:not(.playing) .main .difficulty,
+.shell:not(.playing) .main .empty-records,
+.shell:not(.playing) .main .club-stats span,
+.shell:not(.playing) .main .local-label,
+.shell:not(.playing) .main .verification,
+.shell:not(.playing) .main .lab-instruments span,
+.shell:not(.playing) .main figcaption * {
   font-size: 14px;
   letter-spacing: 0;
   line-height: 1.4;
 }
-.shell:not(.playing) .main :is(.eyebrow, .tag, .gamecard-copy small) {
+.shell:not(.playing) .main .eyebrow,
+.shell:not(.playing) .main .tag,
+.shell:not(.playing) .main .gamecard-copy small {
   letter-spacing: 0.02em;
   text-transform: none;
 }
@@ -372,7 +382,9 @@ html:is([data-look='book']:not([data-theme='night']), [data-look='lamp'].tb-dayl
   color: #1f4448;
 }
 .shell .main .club-atlas :is(span, .btn),
-.shell:not(.playing) .main :is(.club-stamp span, .club-note h3, .stamp-grid span) {
+.shell:not(.playing) .main .club-stamp span,
+.shell:not(.playing) .main .club-note h3,
+.shell:not(.playing) .main .stamp-grid span {
   font-size: 14px;
 }
 html .lab-instruments .btn:not(.secondary, .ghost) {
@@ -555,6 +567,6 @@ html[data-look] .shell .main .club-boardpanel.club-boardpanel {
 .playing :is(.accusation p, .person-btn) {
   font-size: 14px;
 }
-.main-wrap > .club-warning {
+.on-town .main > .club-warning {
   margin: 10px 20px;
 }

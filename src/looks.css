@@ -389,60 +389,50 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --red: var(--lk-link);
     color: var(--lk-on);
   }
-  html[data-look]
-    .shell:not(.playing)
-    .main
-    :is(
-      .btn:not(.ghost),
-      .panel,
-      .puzzle-card,
-      .collection-card,
-      .club-gamecard,
-      .collection-atmosphere,
-      .chip,
-      .verification,
-      .lab-instruments,
-      .club-atlas,
-      .club-stats,
-      .club-boardpanel,
-      .seed-control,
-      .desk-note,
-      .plan,
-      .domino-chain-wrap,
-      .domino-hand-tile,
-      .club-stamp,
-      .theatre-room,
-      input,
-      select,
-      textarea
-    ) {
+  html[data-look] .shell:not(.playing) .main .btn:not(.ghost),
+  html[data-look] .shell:not(.playing) .main .panel,
+  html[data-look] .shell:not(.playing) .main .puzzle-card,
+  html[data-look] .shell:not(.playing) .main .collection-card,
+  html[data-look] .shell:not(.playing) .main .club-gamecard,
+  html[data-look] .shell:not(.playing) .main .collection-atmosphere,
+  html[data-look] .shell:not(.playing) .main .chip,
+  html[data-look] .shell:not(.playing) .main .verification,
+  html[data-look] .shell:not(.playing) .main .lab-instruments,
+  html[data-look] .shell:not(.playing) .main .club-atlas,
+  html[data-look] .shell:not(.playing) .main .club-stats,
+  html[data-look] .shell:not(.playing) .main .club-boardpanel,
+  html[data-look] .shell:not(.playing) .main .seed-control,
+  html[data-look] .shell:not(.playing) .main .desk-note,
+  html[data-look] .shell:not(.playing) .main .plan,
+  html[data-look] .shell:not(.playing) .main .domino-chain-wrap,
+  html[data-look] .shell:not(.playing) .main .domino-hand-tile,
+  html[data-look] .shell:not(.playing) .main .club-stamp,
+  html[data-look] .shell:not(.playing) .main .theatre-room,
+  html[data-look] .shell:not(.playing) .main input,
+  html[data-look] .shell:not(.playing) .main select,
+  html[data-look] .shell:not(.playing) .main textarea {
     --ink: var(--pk-ink);
     --muted: var(--pk-muted);
     --line: var(--pk-line);
     --green: var(--pk-green);
     --red: var(--pk-red);
   }
-  html[data-look]
-    .shell:not(.playing)
-    .main
-    :is(
-      .panel,
-      .puzzle-card,
-      .collection-card,
-      .club-gamecard,
-      .collection-atmosphere,
-      .verification,
-      .lab-instruments,
-      .club-stats,
-      .club-boardpanel,
-      .seed-control,
-      .desk-note,
-      .plan,
-      .domino-chain-wrap,
-      .domino-hand-tile,
-      .club-stamp,
-      .theatre-room
-    ) {
+  html[data-look] .shell:not(.playing) .main .panel,
+  html[data-look] .shell:not(.playing) .main .puzzle-card,
+  html[data-look] .shell:not(.playing) .main .collection-card,
+  html[data-look] .shell:not(.playing) .main .club-gamecard,
+  html[data-look] .shell:not(.playing) .main .collection-atmosphere,
+  html[data-look] .shell:not(.playing) .main .verification,
+  html[data-look] .shell:not(.playing) .main .lab-instruments,
+  html[data-look] .shell:not(.playing) .main .club-stats,
+  html[data-look] .shell:not(.playing) .main .club-boardpanel,
+  html[data-look] .shell:not(.playing) .main .seed-control,
+  html[data-look] .shell:not(.playing) .main .desk-note,
+  html[data-look] .shell:not(.playing) .main .plan,
+  html[data-look] .shell:not(.playing) .main .domino-chain-wrap,
+  html[data-look] .shell:not(.playing) .main .domino-hand-tile,
+  html[data-look] .shell:not(.playing) .main .club-stamp,
+  html[data-look] .shell:not(.playing) .main .theatre-room {
     color: var(--ink);
   }
 
