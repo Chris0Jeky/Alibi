@@ -1,0 +1,1309 @@
+/* The town (src/town.js): the front page, an address and the list of addresses. Injected by its own
+chunk. The drawing takes --t-* tokens, one set for each look and for day and night; the words around it
+take the room's --lk-* tokens from src/looks.css. */
+:root {
+  --t-sky0: #081520;
+  --t-sky1: #17323f;
+  --t-sky2: #6f6a57;
+  --t-star: #f3ead2;
+  --t-moon: #f6ebcb;
+  --t-far: #234453;
+  --t-hill: #2f5261;
+  --t-wall1: #2f505d;
+  --t-wall2: #294856;
+  --t-wall3: #223e4b;
+  --t-wall4: #1c3440;
+  --t-wall5: #162a35;
+  --t-dark: #0b1922;
+  --t-dim: 0.72;
+  --t-roof: #0b1922;
+  --t-roof-part: 46%;
+  --t-trim: #8fa9a6;
+  --t-lit: #ffd27a;
+  --t-hot: #ff6a4d;
+  --t-glass: #2f6562;
+  --t-red: #b4553c;
+  --t-car: #6d322b;
+  --t-tower: #d9cdb1;
+  --t-sea0: #1d3a46;
+  --t-sea1: #0b1820;
+  --t-wave: #e0cd8f;
+  --t-line: none;
+  --t-ink: #f5ecd9;
+  --t-ink-2: #c9d3cd;
+  --t-foot: #0b1820;
+  --t-card: #f6eedc;
+  --t-card-ink: #1f2a2c;
+  --t-card-ink-2: #4f5852;
+  --t-card-red: #a23824;
+  --t-go: linear-gradient(#ffdc93, #f1b957);
+  --t-go-ink: #241a08;
+}
+:root[data-theme='night'] {
+  --t-card: #111f27;
+  --t-card-ink: #f3ead6;
+  --t-card-ink-2: #bcc6c0;
+  --t-card-red: #ff9a80;
+}
+:root[data-look='lamp'].tb-daylight {
+  --t-sky0: #7fa9b3;
+  --t-sky1: #c9cfb9;
+  --t-sky2: #f3d6a2;
+  --t-star: transparent;
+  --t-moon: #fff3cf;
+  --t-far: #8ea9a6;
+  --t-hill: #93a98f;
+  --t-wall1: #d6c7a6;
+  --t-wall2: #cdb68f;
+  --t-wall3: #c0a27a;
+  --t-wall4: #ab8a66;
+  --t-wall5: #8d7055;
+  --t-dark: #2f3a3a;
+  --t-dim: 0.8;
+  --t-roof: #6a3a2b;
+  --t-roof-part: 34%;
+  --t-trim: #f5ead0;
+  --t-lit: #ffe08c;
+  --t-hot: #d3341c;
+  --t-glass: #7fa99a;
+  --t-tower: #f6eedc;
+  --t-sea0: #8fb3b2;
+  --t-sea1: #d3dfce;
+  --t-wave: #fff6d8;
+  --t-ink: #16292c;
+  --t-ink-2: #22383a;
+  --t-foot: #d3dfce;
+}
+:root[data-look='desk'] {
+  --t-sky0: #10191d;
+  --t-sky1: #14262b;
+  --t-sky2: #1c383c;
+  --t-star: #7fc0c0;
+  --t-moon: #dfeeea;
+  --t-far: #183036;
+  --t-hill: #17303440;
+  --t-wall1: #16292e;
+  --t-wall2: #15272c;
+  --t-wall3: #14242a;
+  --t-wall4: #122127;
+  --t-wall5: #101d22;
+  --t-dark: #2b4b50;
+  --t-dim: 1;
+  --t-roof: #10191d;
+  --t-roof-part: 30%;
+  --t-trim: #5f9a9a;
+  --t-lit: #c9fbf4;
+  --t-hot: #ff8166;
+  --t-glass: #1a4043;
+  --t-red: #c96b53;
+  --t-car: #3a3030;
+  --t-tower: #22383c;
+  --t-sea0: #12242a;
+  --t-sea1: #0e171a;
+  --t-wave: #7fc0c0;
+  --t-line: #6fb0b0;
+  --t-ink: #e6f1ee;
+  --t-ink-2: #b3cac6;
+  --t-foot: #0e171a;
+  --t-card: #f3f4ee;
+  --t-card-ink: #16282b;
+  --t-card-ink-2: #47595a;
+  --t-card-red: #a23a25;
+  --t-go: linear-gradient(#a5dcda, #7cc0bf);
+  --t-go-ink: #0c1d1e;
+}
+:root[data-look='desk'][data-theme='night'] {
+  --t-card: #14262a;
+  --t-card-ink: #e3efeb;
+  --t-card-ink-2: #a9c0bc;
+  --t-card-red: #ff9f8a;
+}
+:root[data-look='book'] {
+  --t-sky0: #efe3c8;
+  --t-sky1: #f6eedb;
+  --t-sky2: #f9f1df;
+  --t-star: transparent;
+  --t-moon: #e6b45c;
+  --t-far: #d9ccae;
+  --t-hill: #dccfb1;
+  --t-wall1: #cfc2a4;
+  --t-wall2: #b3ae98;
+  --t-wall3: #8d9790;
+  --t-wall4: #647a7b;
+  --t-wall5: #3c5a61;
+  --t-dark: #14262c;
+  --t-dim: 0.62;
+  --t-roof: #1b2f36;
+  --t-roof-part: 42%;
+  --t-trim: #f6eedd;
+  --t-lit: #ffcb57;
+  --t-hot: #c4301c;
+  --t-glass: #7d9f92;
+  --t-red: #9a3626;
+  --t-car: #82362a;
+  --t-tower: #fbf4e5;
+  --t-sea0: #c5cdbf;
+  --t-sea1: #e2d4b7;
+  --t-wave: #5f777a;
+  --t-ink: #1b2f36;
+  --t-ink-2: #4a4a3f;
+  --t-foot: #e2d4b7;
+  --t-card: #fbf4e5;
+  --t-card-ink: #2a2622;
+  --t-card-ink-2: #5a5044;
+  --t-card-red: #9a2f22;
+  --t-go: linear-gradient(#9a4335, #7f3428);
+  --t-go-ink: #fdf6e6;
+}
+:root[data-look='book'][data-theme='night'] {
+  --t-sky0: #1c150f;
+  --t-sky1: #2b2118;
+  --t-sky2: #4a3a28;
+  --t-moon: #e9c98a;
+  --t-far: #382c20;
+  --t-hill: #3a2e21;
+  --t-wall1: #4b3c2b;
+  --t-wall2: #433526;
+  --t-wall3: #3a2d20;
+  --t-wall4: #31261b;
+  --t-wall5: #281e15;
+  --t-dark: #120c08;
+  --t-dim: 0.75;
+  --t-roof: #120c08;
+  --t-roof-part: 45%;
+  --t-trim: #a08a66;
+  --t-glass: #44503f;
+  --t-hot: #ff7052;
+  --t-tower: #cdb891;
+  --t-sea0: #30271d;
+  --t-sea1: #1c150f;
+  --t-wave: #cfae74;
+  --t-ink: #f2e7d1;
+  --t-ink-2: #cbbb9f;
+  --t-foot: #1c150f;
+  --t-card: #2a2118;
+  --t-card-ink: #f0e5cf;
+  --t-card-ink-2: #c5b498;
+  --t-card-red: #f8a58f;
+}
+
+.t-map {
+  display: block;
+  overflow: hidden;
+}
+.t-s0 {
+  stop-color: var(--t-sky0);
+}
+.t-s1 {
+  stop-color: var(--t-sky1);
+}
+.t-s2 {
+  stop-color: var(--t-sky2);
+}
+.t-w0 {
+  stop-color: var(--t-sea0);
+}
+.t-w1 {
+  stop-color: var(--t-sea1);
+}
+.t-stars {
+  fill: var(--t-star);
+}
+.t-moon {
+  fill: var(--t-moon);
+}
+.t-moonlight {
+  fill: url(#t-moonlight);
+  opacity: 0.42;
+}
+.t-f-moonlight {
+  stop-color: var(--t-moon);
+}
+.t-f-halo {
+  stop-color: var(--t-hot);
+}
+.t-f-glow {
+  stop-color: var(--t-lit);
+}
+.t-l0 .t-hill {
+  fill: var(--t-hill);
+}
+.t-l1 {
+  --w: var(--t-wall1);
+}
+.t-l2 {
+  --w: var(--t-wall2);
+}
+.t-l3 {
+  --w: var(--t-wall3);
+}
+.t-l4 {
+  --w: var(--t-wall4);
+}
+.t-l5 {
+  --w: var(--t-wall5);
+}
+.t-wall {
+  fill: var(--w, var(--t-wall5));
+  stroke: var(--t-line);
+  stroke-width: 0.6;
+}
+.t-hill {
+  fill: color-mix(in srgb, var(--w, var(--t-wall5)) 84%, var(--t-dark));
+}
+.t-tree {
+  fill: color-mix(in srgb, var(--w, var(--t-wall5)) 62%, var(--t-dark));
+}
+.t-roof {
+  fill: color-mix(in srgb, var(--w, var(--t-wall5)), var(--t-roof) var(--t-roof-part));
+  stroke: var(--t-line);
+  stroke-width: 0.6;
+}
+.t-trim {
+  fill: color-mix(in srgb, var(--w, var(--t-wall5)) 66%, var(--t-trim));
+}
+.t-rim {
+  fill: var(--t-moon);
+  opacity: 0.16;
+}
+.t-shade {
+  fill: #061018;
+  opacity: 0.26;
+}
+.t-win,
+.t-dim {
+  fill: var(--t-dark);
+  opacity: var(--t-dim);
+}
+.t-win.t-half {
+  fill: color-mix(in srgb, var(--t-lit) 46%, var(--t-dark));
+  opacity: 1;
+}
+.t-win.t-on {
+  fill: var(--t-lit);
+  opacity: 1;
+}
+.t-win.t-hot {
+  fill: var(--t-hot);
+  opacity: 1;
+}
+.t-halo {
+  fill: url(#t-halo);
+  opacity: 0.72;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.t-glow {
+  fill: url(#t-glow);
+  opacity: 0.6;
+}
+.t-far {
+  fill: var(--t-far);
+}
+.t-clock {
+  fill: var(--t-lit);
+}
+.t-hand {
+  fill: none;
+  stroke: #22343b;
+  stroke-linecap: round;
+}
+.t-sign {
+  fill: var(--t-lit);
+  font:
+    700 7px Georgia,
+    serif;
+  letter-spacing: 0.14em;
+  text-anchor: middle;
+}
+:root[data-look='book']:not([data-theme='night']) .t-sign {
+  fill: var(--t-red);
+}
+.t-flag,
+.t-band {
+  fill: var(--t-red);
+}
+.t-scope {
+  fill: none;
+  stroke: color-mix(in srgb, var(--w, var(--t-wall5)) 55%, var(--t-trim));
+  stroke-linecap: round;
+  stroke-width: 3.4;
+}
+.t-glass {
+  fill: color-mix(in srgb, var(--t-glass) 82%, var(--w, var(--t-wall5)));
+  stroke: var(--t-line);
+  stroke-width: 0.6;
+}
+.t-pane {
+  fill: color-mix(in srgb, var(--t-glass), var(--t-trim) 16%);
+}
+.t-rib {
+  fill: none;
+  stroke: var(--t-dark);
+  stroke-width: 0.8;
+  opacity: 0.6;
+}
+.t-car {
+  fill: var(--t-car);
+}
+.t-smoke {
+  fill: var(--t-trim);
+  opacity: 0.2;
+}
+.t-rock,
+.t-ground {
+  fill: color-mix(in srgb, var(--t-wall5) 70%, var(--t-dark));
+}
+.t-tower {
+  fill: var(--t-tower);
+  stroke: var(--t-line);
+  stroke-width: 0.6;
+}
+.t-beam {
+  fill: var(--t-lit);
+  opacity: 0.2;
+}
+.t-rain {
+  fill: none;
+  stroke: var(--t-trim);
+  stroke-width: 0.5;
+  opacity: 0.55;
+}
+.t-snow {
+  fill: var(--t-trim);
+}
+.t-wave {
+  fill: var(--t-wave);
+}
+.t-deep {
+  fill: var(--t-sea0);
+}
+.t-hit {
+  fill: transparent;
+}
+.t-name {
+  fill: var(--t-ink);
+  stroke: var(--t-sky0);
+  stroke-linejoin: round;
+  stroke-width: 4;
+  font: 600 13px var(--lk-type, Georgia);
+  opacity: 0;
+  paint-order: stroke;
+  pointer-events: none;
+  text-anchor: middle;
+}
+.t-house {
+  outline: none;
+}
+.t-house:is(:hover, :focus-visible) .t-name {
+  opacity: 1;
+}
+.t-house:hover :is(.t-wall, .t-roof, .t-glass, .t-far) {
+  filter: brightness(1.16);
+}
+.t-house:focus-visible .t-hit {
+  stroke: var(--t-ink);
+  stroke-width: 2;
+}
+
+.tw-front {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  grid-template-rows: auto 1fr;
+  /* --above: the height of a notice over the site (town.js). */
+  min-height: calc(max(520px, 100svh - 122px) - var(--above, 0px));
+  background: var(--t-foot);
+  isolation: isolate;
+}
+.tw-front > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tw-say {
+  position: relative;
+  padding: 10px 20px 26px;
+  background: linear-gradient(var(--t-sky0) 55%, transparent);
+  color: var(--t-ink);
+  pointer-events: none;
+}
+.tw-say h1 {
+  margin: 0;
+  font: 600 clamp(27px, 8.2vw, 46px) / 1.05 var(--lk-type, Georgia);
+  letter-spacing: -0.025em;
+}
+.tw-say p {
+  max-width: 25em;
+  text-wrap: pretty;
+  margin: 7px 0 0;
+  color: var(--t-ink-2);
+  font-size: 16px;
+  line-height: 1.42;
+}
+.tw-say strong {
+  color: var(--t-ink);
+}
+.tw-card {
+  position: relative;
+  align-self: end;
+  margin: 0 12px 14px;
+  padding: 16px 18px 14px;
+  border-radius: 6px;
+  background: var(--t-card);
+  box-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.3),
+    0 18px 40px -8px rgba(0, 0, 0, 0.6);
+  color: var(--t-card-ink);
+}
+.tw-card p {
+  margin: 6px 0 0;
+  color: var(--t-card-ink-2);
+  font-size: 16px;
+  line-height: 1.42;
+}
+.tw-card .tw-when {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--t-card-red);
+  font-size: 15px;
+  font-weight: 600;
+}
+.tw-when i {
+  width: 9px;
+  height: 13px;
+  background: var(--t-hot);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--t-hot) 26%, transparent);
+}
+.tw-card h2 {
+  margin: 5px 0 0;
+  font: 600 25px/1.1 var(--lk-type, Georgia);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.tw-card .btn.tw-go[class] {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--t-go);
+  color: var(--t-go-ink);
+  font-size: 17px;
+}
+.tw-card .tw-meta {
+  margin-top: 9px;
+  font-size: 14.5px;
+}
+.tw-back {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin: -16px -18px 14px;
+  padding: 12px 18px;
+  border-bottom: 1px solid color-mix(in srgb, var(--t-card-ink) 16%, transparent);
+  color: var(--t-card-ink);
+  font-size: 15.5px;
+  text-decoration: none;
+}
+.tw-back span:last-child {
+  flex: none;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tw-entering :is(.tw-say, .tw-card) {
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+
+.tw-below {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 20px 56px;
+  color: var(--lk-on, var(--ink));
+}
+.tw-below :is(h1, h2) {
+  margin: 34px 0 0;
+  color: inherit;
+  font: 600 30px/1.1 var(--lk-type, Georgia);
+  letter-spacing: -0.02em;
+}
+.tw-below h1 {
+  font-size: 40px;
+}
+.tw-below :is(header, section) > p {
+  margin: 8px 0 14px;
+  color: var(--lk-on-2, var(--muted));
+  font-size: 16.5px;
+}
+.tw-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 18px 8px;
+  margin-top: 20px;
+}
+.tw-kinds :is(a, button) {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 9px;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+.tw-kinds button {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* A window with its cross bar. It lights when you come near. */
+.tw-kinds i {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 88px;
+  border: 4px solid color-mix(in srgb, var(--t-wall1) 70%, var(--t-trim));
+  background:
+    linear-gradient(
+        color-mix(in srgb, var(--t-wall1) 70%, var(--t-trim)),
+        color-mix(in srgb, var(--t-wall1) 70%, var(--t-trim))
+      )
+      0 34% / 100% 2px no-repeat,
+    color-mix(in srgb, var(--t-wall3) 60%, var(--t-dark));
+  color: var(--t-pane, var(--t-lit));
+  transition: background-color 0.18s;
+}
+.tw-kinds .tw-door {
+  border-bottom-width: 1px;
+  border-radius: 35px 35px 0 0;
+  background: radial-gradient(circle at 76% 58%, var(--t-lit) 3px, transparent 3.6px) var(--t-red);
+}
+.tw-kinds svg {
+  width: 32px;
+  height: 32px;
+  margin-top: 18px;
+}
+.tw-kinds small {
+  margin-top: -5px;
+  color: var(--lk-on-2, var(--muted));
+}
+/* One kind of puzzle: its name stands above the list, so the cards leave it out. */
+.tw-kind .puzzle-card :is(.card-family, .card-family-symbol) {
+  display: none;
+}
+.tw-all > header .row {
+  gap: 12px;
+  margin: 16px 0 26px;
+}
+.tw-all .btn.tw-go[class] {
+  border: 0;
+  background: var(--t-go);
+  color: var(--t-go-ink);
+}
+.tw-all .curation-collections {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+.tw-all .puzzle-grid {
+  margin-top: 20px;
+}
+.tw-all .curation-collections > summary {
+  padding-inline: 0;
+  color: inherit;
+}
+.tw-all .curation-collections :is(p, .disclosure-hint) {
+  color: var(--lk-on-2, var(--muted));
+}
+.card-open {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.puzzle-card .card-meta {
+  flex-wrap: wrap;
+}
+.puzzle-card .card-meta span {
+  white-space: nowrap;
+}
+/* Three ways to sit down: the longer the evening, the more windows. */
+.tw-time {
+  display: grid;
+  gap: 12px;
+}
+.tw-time button {
+  padding: 17px 20px 18px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--t-card);
+  color: var(--t-card-ink);
+  text-align: left;
+}
+.tw-time strong {
+  display: block;
+  font: 600 22px/1.15 var(--lk-type, Georgia);
+}
+.tw-time span {
+  display: block;
+  margin-top: 5px;
+  color: var(--t-card-ink-2);
+  font-size: 16px;
+}
+.tw-time button:hover {
+  background: var(--t-lit);
+  color: #241a08;
+}
+.tw-time button:hover span {
+  color: inherit;
+}
+.tw-kinds :is(a, button):is(:hover, :focus-visible) i {
+  background-color: var(--t-lit);
+  box-shadow: 0 0 34px 2px color-mix(in srgb, var(--t-lit) 45%, transparent);
+  color: #241a08;
+}
+.tw-books {
+  display: grid;
+  grid-auto-columns: min(78vw, 300px);
+  grid-auto-flow: column;
+  gap: 16px;
+  margin: 18px -20px 0;
+  overflow-x: auto;
+  padding: 0 20px 14px;
+  scroll-padding: 20px;
+  scroll-snap-type: x mandatory;
+}
+.tw-books a {
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  scroll-snap-align: start;
+  text-decoration: none;
+}
+.tw-books svg {
+  width: 100%;
+  height: 190px;
+  border-radius: 6px;
+}
+.tw-books b {
+  display: block;
+  margin-top: 13px;
+  font: 600 21px/1.15 var(--lk-type, Georgia);
+}
+.tw-books small {
+  display: block;
+  margin-top: 5px;
+  color: var(--lk-on-2, var(--muted));
+  font-size: 15px;
+  line-height: 1.38;
+}
+.tw-books a:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.tw-try {
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+  margin-top: 26px;
+}
+.tw-try h2 {
+  margin: 0;
+}
+.tw-try p {
+  max-width: 31em;
+  margin: 10px 0 0;
+  color: var(--lk-on-2, var(--muted));
+  font-size: 17px;
+  line-height: 1.5;
+}
+.tw-try .tw-told {
+  min-height: 1.5em;
+  color: var(--lk-on, var(--ink));
+}
+.tw-told .btn[class] {
+  margin-top: 14px;
+  background: var(--t-go);
+  color: var(--t-go-ink);
+}
+.tw-plan {
+  display: grid;
+  order: 1;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  width: min(100%, 330px);
+  aspect-ratio: 1;
+  border: 8px solid #f7f1e2;
+  outline: 3px solid #22333a;
+  outline-offset: -8px;
+  background: #22333a;
+  box-shadow: 0 22px 44px -10px rgba(0, 0, 0, 0.65);
+  transition: box-shadow 0.6s;
+}
+.tw-solved .tw-plan {
+  box-shadow: 0 0 90px 6px color-mix(in srgb, var(--t-lit) 50%, transparent);
+}
+.tw-plan button {
+  position: relative;
+  border: 0 solid #22333a;
+  border-radius: 0;
+  background: #ecdcb8;
+  color: #3a3a2f;
+  box-shadow: inset 0 0 0 0.5px rgba(60, 50, 30, 0.28);
+}
+.tw-plan .tw-k {
+  background: #cfdcdc;
+}
+.tw-plan .tw-h {
+  background: #d9dfc0;
+}
+.tw-plan .tw-wall-n {
+  border-top-width: 4px;
+}
+.tw-plan .tw-wall-w {
+  border-left-width: 4px;
+}
+.tw-plan button small {
+  color: #4a4a3c;
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  font-size: 13px;
+}
+.tw-who {
+  position: absolute;
+  display: grid;
+  inset: 22%;
+  place-items: center;
+  border-radius: 50%;
+  background: #2f7560;
+  box-shadow:
+    0 0 0 2px #c9a35d,
+    0 5px 9px rgba(0, 0, 0, 0.4);
+  color: #fff;
+  font: 700 24px var(--lk-type, Georgia);
+}
+i.tw-who-F {
+  background: #4a4038;
+}
+i.tw-who-N {
+  background: #a33d2c;
+  animation: tw-drop 0.4s ease-out;
+}
+.tw-try b {
+  color: var(--lk-on, var(--ink));
+}
+.tw-streets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 0 34px;
+}
+.tw-streets a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--lk-edge, var(--line));
+  color: inherit;
+  text-decoration: none;
+}
+.tw-streets svg {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: 4px;
+}
+.tw-streets b {
+  display: block;
+  font: 600 20px/1.15 var(--lk-type, Georgia);
+}
+.tw-streets small,
+.tw-windows small {
+  display: block;
+  margin-top: 4px;
+  color: var(--lk-on-2, var(--muted));
+  font-size: 15px;
+  line-height: 1.35;
+}
+.tw-streets a:hover b,
+.tw-windows button:hover b {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.tw-streets .tw-lit {
+  color: var(--lk-on, var(--ink));
+}
+.tw-view svg {
+  width: 100%;
+  height: clamp(220px, 34svh, 360px);
+}
+.tw-windows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tw-windows button {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  min-height: 68px;
+  padding: 11px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--lk-edge, var(--line));
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.tw-windows i {
+  flex: none;
+  width: 16px;
+  height: 23px;
+  background: var(--t-dark);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lk-on, var(--ink)) 34%, transparent);
+}
+.tw-windows .tw-half i {
+  background: linear-gradient(var(--t-dark) 50%, var(--t-lit) 0);
+}
+.tw-windows .tw-on i {
+  background: var(--t-lit);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--lk-on, var(--ink)) 34%, transparent),
+    0 0 18px 4px color-mix(in srgb, var(--t-lit) 55%, transparent);
+}
+.tw-windows .tw-hot i {
+  background: var(--t-hot);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--t-hot) 30%, transparent);
+}
+.tw-windows b {
+  font: 600 19px/1.2 var(--lk-type, Georgia);
+}
+.tw-on-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 26px;
+  margin: 18px 0 0;
+}
+.tw-on-foot a {
+  padding: 11px 0;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+/* Long cases: the building, its story, and a window for every chapter. */
+.tw-case {
+  padding: 26px 0;
+  border-bottom: 1px solid var(--lk-edge, var(--line));
+}
+.tw-case .book-card {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.tw-case svg {
+  width: 100%;
+  height: 200px;
+  border-radius: 6px;
+}
+.tw-case strong {
+  display: block;
+  font: 600 25px/1.15 var(--lk-type, Georgia);
+  letter-spacing: -0.015em;
+}
+.tw-case button:hover strong {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.tw-case .book-card span span,
+.tw-case p {
+  display: block;
+  margin: 6px 0 0;
+  color: var(--lk-on-2, var(--muted));
+  font-size: 16.5px;
+  line-height: 1.45;
+}
+.tw-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tw-row button,
+.chapter i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 56px;
+  padding: 0;
+  border: 3px solid color-mix(in srgb, var(--t-wall1) 70%, var(--t-trim));
+  border-radius: 0;
+  background: color-mix(in srgb, var(--t-wall3) 60%, var(--t-dark));
+  color: color-mix(in srgb, var(--t-pane, var(--t-lit)) 50%, #fff);
+  font: 600 18px/1 var(--lk-type, Georgia);
+}
+.tw-row .tw-on,
+.finished .chapter i,
+.tw-row button:hover,
+.chapter:hover i {
+  background: var(--t-lit);
+  box-shadow: 0 0 22px 1px color-mix(in srgb, var(--t-lit) 45%, transparent);
+  color: #241a08;
+}
+.tw-opening p {
+  max-width: 36em;
+}
+.tw-opening .tw-intro {
+  margin: 16px 0 20px;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1.55;
+}
+.tw-opening figure {
+  margin: 26px 0 0;
+}
+.tw-opening img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 7px solid var(--t-card);
+  box-shadow: 0 16px 34px rgb(0 0 0 / 0.36);
+}
+.chapter-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chapter-entry {
+  border-bottom: 1px solid var(--lk-edge, var(--line));
+}
+.chapter {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  padding: 16px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.chapter-copy :is(strong, span, small) {
+  display: block;
+}
+.chapter-copy strong {
+  font: 600 20px/1.2 var(--lk-type, Georgia);
+}
+.chapter:hover strong {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.chapter-copy span {
+  margin: 4px 0;
+  font-size: 16.5px;
+  line-height: 1.45;
+}
+.chapter-copy small {
+  color: var(--lk-on-2, var(--muted));
+}
+/* What a solved chapter established: a slip of paper in the file. */
+.main .tw-below .chapter-revelation {
+  max-width: 40em;
+  margin: 2px 0 20px 68px;
+  padding: 13px 18px;
+  border-left: 4px solid var(--t-red);
+  background: var(--t-card);
+  color: var(--t-card-ink);
+  font-size: 16.5px;
+  line-height: 1.5;
+}
+.case-ending {
+  margin-top: 34px;
+  padding: 4px 24px 24px;
+  background: var(--t-card);
+  color: var(--t-card-ink);
+}
+.case-ending h2 {
+  margin-top: 20px;
+}
+.cast-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px 22px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cast-list li {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.cast-list li > span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--t-card);
+  color: var(--t-card-ink);
+  font: 600 19px/1 var(--lk-type, Georgia);
+}
+.cast-list :is(strong, small) {
+  display: block;
+}
+.cast-list small {
+  color: var(--lk-on-2, var(--muted));
+}
+.story-page .tw-below {
+  max-width: 720px;
+}
+.story-page .tw-below > p {
+  margin: 14px 0 0;
+  font-size: 18px;
+  line-height: 1.55;
+}
+.story-page .tw-below > .story-where {
+  margin-top: 30px;
+  color: var(--lk-on-2, var(--muted));
+  font-size: 15.5px;
+}
+.story-where a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.story-page .tw-below h1 {
+  margin-top: 8px;
+}
+.main .story-page .chapter-revelation {
+  margin: 18px 0 0;
+  padding: 18px 22px;
+  font-size: 18px;
+}
+.story-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+:is(.story-actions .tw-go, .case-ending .btn, .tw-opening .btn)[class] {
+  min-height: 50px;
+  padding-inline: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--t-go);
+  color: var(--t-go-ink);
+  font-size: 17px;
+}
+
+@media (min-width: 640px) and (min-aspect-ratio: 102/100) {
+  .tw-front {
+    min-height: calc(max(520px, 100svh - 122px) - var(--above, 0px));
+  }
+  .tw-say {
+    padding: 34px 44px 0;
+    background: none;
+  }
+  .tw-say h1 {
+    max-width: 9em;
+    text-wrap: balance;
+    font-size: clamp(44px, 5vw, 68px);
+  }
+  .tw-say p {
+    max-width: 23em;
+    margin-top: 12px;
+    font-size: 18.5px;
+  }
+  .tw-card {
+    width: 400px;
+    margin: 20px 44px 30px;
+    padding: 20px 24px 18px;
+  }
+  .tw-back {
+    margin: -20px -24px 16px;
+    padding-inline: 24px;
+  }
+  .tw-below {
+    padding-inline: 44px;
+  }
+  .tw-try .tw-plan {
+    order: 0;
+  }
+  .tw-try {
+    grid-template-columns: 330px 1fr;
+    gap: 52px;
+    align-items: center;
+    justify-items: start;
+    margin-block: 44px 64px;
+  }
+  .tw-time {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .tw-kinds {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 26px 12px;
+  }
+}
+@media (min-width: 900px) {
+  .tw-books {
+    grid-template-columns: repeat(6, 1fr);
+    grid-auto-flow: row;
+    gap: 30px 24px;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .tw-books a {
+    grid-column: span 2;
+  }
+  .tw-books a:nth-child(-n + 2) {
+    grid-column: span 3;
+  }
+  .tw-books a:nth-child(-n + 2) svg {
+    height: 250px;
+  }
+  .tw-windows {
+    columns: 2;
+    column-gap: 44px;
+  }
+  .tw-windows li {
+    break-inside: avoid;
+  }
+}
+/* A short phone keeps the town between the words and the card. */
+@media (max-width: 639px) and (max-height: 760px) {
+  .tw-card {
+    padding: 13px 16px 12px;
+  }
+  .tw-back {
+    margin: -13px -16px 11px;
+    padding: 10px 16px;
+  }
+  .tw-card h2 {
+    font-size: 23px;
+  }
+  .tw-card .tw-go {
+    margin-top: 10px;
+  }
+  .tw-card .tw-line {
+    display: none;
+  }
+}
+/* A phone on its side: the words and the card stand side by side. */
+@media (max-height: 520px) and (min-width: 640px) {
+  .tw-front {
+    grid-template-columns: 1fr auto;
+    min-height: 380px;
+  }
+  .tw-say {
+    padding: 20px 0 0 24px;
+  }
+  .tw-say h1 {
+    font-size: 36px;
+  }
+  .tw-card {
+    width: 330px;
+    margin: 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced='true']) .t-halo {
+    animation: t-pulse 2.6s ease-in-out infinite;
+  }
+  :root:not([data-reduced='true']) .t-new {
+    animation: t-light 1.7s 0.5s ease-out backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-who {
+    animation: none !important;
+  }
+}
+@keyframes tw-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-50px) scale(1.4);
+  }
+}
+@keyframes t-pulse {
+  50% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+}
+/* The light around a window only fades in; the flicker is the window's own. */
+.t-glow.t-new {
+  animation-name: t-shine !important;
+}
+@keyframes t-shine {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes t-light {
+  0%,
+  22%,
+  34% {
+    fill: var(--t-dark);
+    opacity: 0;
+  }
+  28%,
+  60% {
+    fill: #fff6d8;
+    opacity: 1;
+  }
+}
+@media (min-width: 860px) {
+  .tw-case {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 400px);
+    gap: 0 34px;
+  }
+  .tw-case .book-card {
+    display: contents;
+  }
+  .tw-case svg {
+    grid-row: span 2;
+    height: 270px;
+  }
+  .tw-case .book-card > span {
+    align-self: end;
+  }
+  .tw-opening {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 420px);
+    gap: 48px;
+    align-items: center;
+  }
+}
+@media (max-height: 520px) {
+  .tw-below :is(h1, h2) {
+    margin-top: 16px;
+  }
+  .tw-below h1 {
+    font-size: 32px;
+  }
+  .tw-view svg {
+    height: 190px;
+  }
+}

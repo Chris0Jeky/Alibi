@@ -43,7 +43,6 @@
     stamps: [],
   };
   let route = { page: 'home' },
-    hero = 0,
     selectedPlan = 0,
     selectedPlot = null,
     selectedBlockSlot = null,
@@ -61,56 +60,8 @@
     roomBusy = false,
     roomError = '',
     uiError = '';
-  const stories = [
-    {
-      id: 'bellweather',
-      title: 'The light went out.\nThe story didn’t.',
-      tag: 'A NIGHT AT BELLWEATHER',
-      copy: 'Six records. One missing logbook. Follow the tide back to the truth.',
-      cta: 'Open the investigation',
-      page: 'casebooks',
-      target: 'last-light-at-bellweather',
-      note: 'The harbour master left a light on for you.',
-      weather: 'Rain over the causeway',
-      palette: 'midnight',
-    },
-    {
-      id: 'glasshouse',
-      title: 'Some secrets\nneed room to grow.',
-      tag: 'AN EVENING UNDER GLASS',
-      copy: 'A quiet garden. Unquiet witnesses. Take a seat among the evidence.',
-      cta: 'Enter the glasshouse',
-      page: 'casebooks',
-      target: 'glasshouse',
-      note: 'Please do not water the evidence.',
-      weather: 'Warm glass, cool evening',
-      palette: 'garden',
-    },
-    {
-      id: 'night-train',
-      title: 'One more stop.\nOne less alibi.',
-      tag: 'THE MIDNIGHT DEPARTURE',
-      copy: 'The clock has stopped. The train hasn’t. There is still time to think.',
-      cta: 'Board the sleeper',
-      page: 'casebooks',
-      target: 'night-train',
-      note: 'Your ticket is tucked into the case file.',
-      weather: 'Clear skies on the northbound line',
-      palette: 'sleeper',
-    },
-    {
-      id: 'cartographer',
-      title: 'The world is small.\nThe possibilities aren’t.',
-      tag: 'A TABLE BY THE WINDOW',
-      copy: 'Connect islands, plan a little town, or outthink the person across the table.',
-      cta: 'Visit the games room',
-      page: 'salon',
-      target: '',
-      note: 'A fresh chart. A sharp pencil. No appointment needed.',
-      weather: 'Low tide, long afternoon',
-      palette: 'harbour',
-    },
-  ];
+  // The number of editions the old front page had. Saves still carry the last one shown.
+  const EDITIONS = 4;
   function E() {
     return root.AlibiClubEngines;
   }
@@ -167,7 +118,7 @@
     bridge?.render();
   }
   function validateSave(value) {
-    return root.AlibiBackupValidation(root.AlibiCore, null, E, stories.length).validateSave(value);
+    return root.AlibiBackupValidation(root.AlibiCore, null, E, EDITIONS).validateSave(value);
   }
   // Load-only compatibility recovery: imports continue through strict validateSave unchanged.
   function storedSaveHasEmptyRunList(value) {
@@ -302,8 +253,6 @@
     }
     state.boroughBests = boroughBestTable(state.records, state.boroughBests);
     state.visit = Math.min(Number.MAX_SAFE_INTEGER, state.visit + 1);
-    hero = state.settings.pinned ?? (state.lastHero + 1) % stories.length;
-    state.lastHero = hero;
     await persist();
     const input = document.createElement('input');
     input.id = 'club-import';
@@ -555,65 +504,38 @@
   function portrait(type, variant = 0) {
     return `<div class="club-portrait portrait-${type}" data-variant="${variant % 3}">${emblem(type, variant, true)}<span class="engraving-no">${String(variant + 1).padStart(2, '0')} / ALIBI</span></div>`;
   }
-  function home() {
-    const puzzles = bridge.all(),
-      runs = bridge.records(),
-      active = [
-        ...runs.filter(bridge.activeRun),
-        ...Object.entries(state.runs)
-          .filter(
-            ([id, r]) =>
-              E() && r.log.length && !['dominoes', 'mahjong'].includes(id) && !currentGame(id).done,
-          )
-          .map(([id, r]) => ({
-            clubId: id,
-            updatedAt: r.updatedAt || '',
-            puzzle: {
-              type: id,
-              title:
-                id === 'duel'
-                  ? 'Your unfinished Lantern Duel'
-                  : id === 'borough'
-                    ? 'Pocket Borough · ' + r.seed
-                    : id === 'tictactoe'
-                      ? 'Tic-Tac-Toe'
-                      : id === 'blockcabinet'
-                        ? 'Block Cabinet · ' + r.seed
-                        : id === 'regiongardens'
-                          ? 'Lantern Gardens · ' + E().regionGardens.layouts[r.level].title
-                          : id === 'dominoes'
-                            ? 'Draw Dominoes · ' + r.seed
-                            : id === 'mahjong'
-                              ? 'Mahjong Solitaire · ' + r.seed
-                              : 'Archive Heist · ' + E().warehouse.maps[r.level].name,
-            },
-          })),
-      ].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0],
-      solved = runs.filter((r) => r.firstCompletedAt || r.completedAt).length,
-      // A newcomer starts on a small picture with a lesson and full reasoning hints (#824).
-      starter = 'nonogram-01',
-      // The first screen of a phone offers one short case; everything else is further down.
-      firstCase = root.ALIBI_CASEBOOKS[0],
-      t = stories[hero],
-      media = root.ALIBI_MEDIA || {};
-    let target = t.target;
-    if (t.id === 'glasshouse' || t.id === 'night-train')
-      target = root.ALIBI_CASEBOOKS.find((b) => b.artwork === t.id)?.id || target;
-    return `${status()}<section class="club-welcome"><div><span class="eyebrow">THE ALIBI PUZZLE CLUB <span class="club-new">AFTER HOURS / PREVIEW</span></span><h1>Make yourself at home.</h1>${
-      active || solved || !puzzles.some((p) => p.id === firstCase.chapters[0].id)
-        ? ''
-        : `<p class="club-start">Small cases and puzzles to solve by thinking. Free, no account.<button class="btn" data-action="story-play" data-id="${firstCase.chapters[0].id}" data-book="${firstCase.id}">Solve your first case →</button></p>`
-    }</div><div class="club-weather"><span class="weather-dot"></span>${esc(t.weather)}<small>A fictional forecast. A real place to think.</small></div></section><div class="club-opening"><article class="club-hero palette-${t.palette}" data-theatre-story="${t.id}"><img data-adaptive-image="hero-${t.id}-photo" src="${esc(media[t.id])}" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"><a data-adaptive-credit hidden href="${esc(root.ALIBI_DELIVERY?.['hero-' + t.id + '-photo']?.source)}" target="_blank" rel="noopener noreferrer">${esc(root.ALIBI_DELIVERY?.['hero-' + t.id + '-photo']?.credit)}</a><div class="hero-vignette"></div><div class="hero-topline"><span>TONIGHT’S EDITION <b>${String(hero + 1).padStart(2, '0')}</b></span><span class="hero-seal">A<br>CLUB</span></div><div class="hero-copy"><div class="eyebrow">${t.tag}</div><h2>${t.title.replace('\n', '<br>')}</h2><p>${t.copy}</p>${go(t.cta + ' <span>↗</span>', t.page, target, 'hero-cta')}</div><div class="hero-foot"><span>${esc(t.note)}</span><div>${B(state.settings.pinned === hero ? 'Unpin' : 'Pin this desk', 'pin', '', 'small quiet')}${B('Next edition →', 'rotate', '', 'small quiet')}</div></div></article><aside class="club-letter ${active ? 'has-run' : ''}"><div class="paperclip"></div><span class="eyebrow">LEFT ON YOUR DESK</span><div class="club-letter-art">${active ? emblem(active.puzzle.type) : emblem('desk', 0, true)}</div><h2>${active ? 'Right where you left it.' : 'A note from the club.'}</h2><p>${active ? esc(active.puzzle.title) : 'You don’t have to solve everything. Just find something worth wondering about.'}</p><span class="letter-handwriting">${active ? 'The evidence can wait.' : 'The kettle is on.'}</span>${
-      active
-        ? active.clubId
-          ? go('Continue your game →', 'salon', active.clubId)
-          : `<button class="btn" data-action="open" data-id="${esc(active.key)}">Continue your puzzle →</button>`
-        : solved
-          ? go('Find another puzzle →', 'library')
-          : puzzles.some((p) => p.id === starter)
-            ? `<button class="btn" data-action="open" data-id="${starter}">Find my first puzzle →</button>`
-            : go('Find my first puzzle →', 'library')
-    }<div class="letter-bottom"><span>${solved} solved</span><span>${puzzles.length} to explore</span></div></aside></div>${root.AlibiCuration.news()}${root.AlibiTheatre.room(t.id)}${root.AlibiAtmosphere.invitation()}<div class="club-underhero"><span>◈ A new edition each visit. Your progress stays put.</span><span>NO ACCOUNT · NO LIVES · NO RUSH</span></div><section class="club-section"><div class="club-section-head"><div class="row"><span class="section-number">01</span><div><span class="eyebrow">A DIFFERENT WAY TO THINK</span><h2>Step into the games room.</h2></div></div>${go('All experiments ↗', 'salon', '', 'ghost small')}</div><div class="club-gamecards">${gameCard('duel', 'Lantern Duel', 'Outthink the other side. Keep the corners.', 'STRATEGY · SOLO OR TWO')}${gameCard('tictactoe', 'Tic-Tac-Toe', 'Make three in a row. Block the next idea.', 'CLASSIC · BOT OR TWO')}${gameCard('regiongardens', 'Lantern Gardens', 'One lantern in each row, column and garden.', 'REGIONS · NINE ORIGINAL BOARDS')}${gameCard('blockcabinet', 'Block Cabinet', 'Fit the pieces. Clear the lines. Keep the tray moving.', 'PUZZLE · 8×8 · SOLO')}${gameCard('borough', 'Pocket Borough', 'Eighteen plans. A town that is yours.', 'CITY BUILDER · SEEDED')}${gameCard('archive', 'Archive Heist', 'A little pushing. A lot of planning.', 'SPATIAL · 9 ROOMS + 24 VAULTS')}${gameCard('lab', 'The living atlas', 'A pocket harbour, drawn by mathematics.', 'PLAYGROUND · CANVAS')}</div></section><section class="club-section"><div class="club-section-head"><div class="row"><span class="section-number">02</span><div><span class="eyebrow">TODAY’S CALLING CARD · ${day()}</span><h2>The same town. Your own approach.</h2></div></div></div><div class="club-daily"><div class="daily-illustration">${emblem('borough')}</div><div><span class="chip">DAILY SEED · UTC</span><h3>A small place by the water.</h3><p>Everyone gets the same plots and plans daily. Build at your pace, then share the seed. No timer or streaks.</p></div>${B('Build today’s borough ↗', 'daily', '', '')}</div></section><section class="club-section"><div class="club-section-head"><div class="row"><span class="section-number">03</span><div><span class="eyebrow">THE ORIGINAL CABINET</span><h2>Still plenty of mystery.</h2></div></div>${go('All ' + puzzles.length + ' puzzles ↗', 'library', '', 'ghost small')}</div><div class="club-categorycards">${['scene', 'bridges', 'dossier', 'nonogram', 'lightup', 'sudoku'].map((type, i) => `<button class="club-category" data-action="navigate" data-page="library" data-id="${type}">${portrait(type, i)}<strong>${root.AlibiUI.data[type].title}</strong><small>${puzzles.filter((p) => p.type === type).length} puzzles · ${type === 'scene' ? 'Follow the evidence' : 'Take your time'}</small></button>`).join('')}</div></section><section class="club-zen-card"><div><span class="eyebrow">OR LEAVE THE WORLD OUTSIDE</span><h2>Just you and the next good thought.</h2><p>Zen hides navigation, records, badges and decorative motion; clues and undo remain.</p></div>${B('Enter Zen →', 'zen', '', 'secondary')}</section>`;
+  // The game in this room that was left open last, for the front page.
+  function unfinished() {
+    return [
+      ...Object.entries(state.runs)
+        .filter(
+          ([id, r]) =>
+            E() && r.log.length && !['dominoes', 'mahjong'].includes(id) && !currentGame(id).done,
+        )
+        .map(([id, r]) => ({
+          clubId: id,
+          updatedAt: r.updatedAt || '',
+          puzzle: {
+            type: id,
+            title:
+              id === 'duel'
+                ? 'Your unfinished Lantern Duel'
+                : id === 'borough'
+                  ? 'Pocket Borough · ' + r.seed
+                  : id === 'tictactoe'
+                    ? 'Tic-Tac-Toe'
+                    : id === 'blockcabinet'
+                      ? 'Block Cabinet · ' + r.seed
+                      : id === 'regiongardens'
+                        ? 'Lantern Gardens · ' + E().regionGardens.layouts[r.level].title
+                        : id === 'dominoes'
+                          ? 'Draw Dominoes · ' + r.seed
+                          : id === 'mahjong'
+                            ? 'Mahjong Solitaire · ' + r.seed
+                            : 'Archive Heist · ' + E().warehouse.maps[r.level].name,
+          },
+        })),
+    ].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
   }
   function gameCard(id, title, description, tag) {
     return `<button class="club-gamecard" data-action="navigate" data-page="${id === 'lab' ? 'lab' : 'salon'}" data-id="${id === 'lab' ? '' : id}">${portrait(id, ROOM.indexOf(id))}<div class="gamecard-copy"><small>${tag}</small><h3>${title} <span>↗</span></h3><p>${description}</p></div></button>`;
@@ -700,7 +622,7 @@
   function heading(title, kicker, description) {
     // Games Room pages take their section number from ROOM, whatever number a page passes.
     const n = ROOM.indexOf(route.page === 'lab' ? 'lab' : route.id) + 1;
-    return `<div class="club-gameheading"><div><span class="eyebrow">${n ? kicker.replace(/^THE GAMES ROOM( \/ \d+)?/, 'THE GAMES ROOM / 0' + n) : kicker}</span><h1>${title}</h1><p>${description}</p></div><div class="row">${B('Zen', 'zen', '', 'secondary small')}${route.page === 'salon' && !route.id ? '' : go('Games room', 'salon', '', 'ghost small')}</div></div>`;
+    return `<div class="club-gameheading"><div>${kicker && `<span class="eyebrow">${n ? kicker.replace(/^THE GAMES ROOM( \/ \d+)?/, 'THE GAMES ROOM / 0' + n) : kicker}</span>`}<h1>${title}</h1><p>${description}</p></div><div class="row">${B('Zen', 'zen', '', 'secondary small')}${route.page === 'salon' && !route.id ? '' : go('Games room', 'salon', '', 'ghost small')}</div></div>`;
   }
   function roomPage(id) {
     if (uiError)
@@ -713,7 +635,9 @@
     if (id === 'regiongardens') return regionGardensPage();
     if (id === 'borough') return boroughPage();
     if (id === 'archive') return archivePage();
-    return `${heading('The games room.', 'AFTER HOURS · EXPERIMENTS', 'Different rules. The same room to think.')}${status()}<div class="club-gamecards room-cards">${gameCard('duel', 'Lantern Duel', 'A familiar territory game, with a patient opponent.', 'STRATEGY · BOT / TWO PLAYERS')}${gameCard('tictactoe', 'Tic-Tac-Toe', 'Make three in a row. Block the next idea.', 'CLASSIC · BOT / TWO PLAYERS')}${gameCard('regiongardens', 'Lantern Gardens', 'One lantern in each row, column and garden.', 'REGIONS · NINE ORIGINAL BOARDS')}${gameCard('blockcabinet', 'Block Cabinet', 'Fit the pieces. Clear the lines. Keep the tray moving.', 'PUZZLE · 8×8 · SOLO')}${gameCard('borough', 'Pocket Borough', 'Draft plans. Build neighbours. 12 planning contracts in the challenges.', 'CITY BUILDER · SEEDED')}${gameCard('archive', 'Archive Heist', 'Nine rooms, then 24 Expert and Master vaults. No pulling.', 'SPATIAL · 9 ROOMS + 24 VAULTS')}${gameCard('lab', 'The living atlas', 'A live procedural harbour and its performance instruments.', 'GRAPHICS PLAYGROUND · NO SCORE')}</div><section class="panel club-challenge-entry"><p><strong>Curated challenges.</strong> Fixed starts in the Quiet Wing, including 12 Pocket Borough planning contracts.</p>${go('Curated challenges →', 'quiet', 'challenges', 'secondary')}${contracts('Borough contracts →', 'secondary')}</section><div class="club-two-panels"><section class="panel"><span class="eyebrow">A TABLE FOR TWO</span><h2>Actual play, not pretend players.</h2><p>Two players can pass a game on one device. Lantern Duel also supports private rooms.</p>${go('Take a seat →', 'salon', 'duel')}${B('Online room settings', 'online-settings', '', 'secondary')}</section><section class="panel"><span class="eyebrow">YOUR OWN MEASURE</span><h2>Records without the noise.</h2><p>Personal bests, stamps and a daily seed. No fake rivals or streaks, and no global ranking.</p>${go('Open the club journal →', 'club')}${B('Export Club save', 'export', '', 'secondary')}</section></div>`;
+    const link = (label, page, to, note) =>
+      `<a href="#/${page}${to ? '/' + to : ''}"><b>${label}</b><small>${note}</small></a>`;
+    return `${heading('The games room.', '', 'Other rules, the same company. Nobody died in here.')}${status()}<div class="club-gamecards room-cards">${gameCard('duel', 'Lantern Duel', 'Turn the other side’s lanterns. The keeper plays, or a friend.', 'BOT OR TWO PLAYERS')}${gameCard('tictactoe', 'Tic-Tac-Toe', 'Three in a row, before the next idea arrives.', 'BOT OR TWO PLAYERS')}${gameCard('regiongardens', 'Lantern Gardens', 'One lantern in each row, column and garden.', 'NINE BOARDS')}${gameCard('blockcabinet', 'Block Cabinet', 'Fit the pieces. Clear the lines.', 'SOLO')}${gameCard('borough', 'Pocket Borough', 'Draft plans, build neighbours, meet 12 contracts.', 'CITY BUILDER')}${gameCard('archive', 'Archive Heist', 'Push the crates, never pull. Nine rooms, 24 vaults.', '33 ROOMS')}${gameCard('lab', 'The living atlas', 'A harbour that draws itself. No score.', 'TOY')}</div><nav class="room-links" aria-label="More in the games room">${link('Curated challenges', 'quiet', 'challenges', 'Fixed starts for everyone, with twelve Borough contracts')}${link('Club journal', 'club', '', 'Personal bests, stamps and the seed of the day')}${link('Draw Dominoes', 'salon', 'dominoes', 'An older table, still open')}${link('Mahjong Solitaire', 'salon', 'mahjong', 'An older table, still open')}</nav><p class="room-online">Lantern Duel can also be played in a private room online. ${B('Online room settings', 'online-settings', '', 'secondary small')}${B('Export Club save', 'export', '', 'ghost small')}</p>${root.AlibiTheatre?.room() || ''}`;
   }
   function ruleDetails(content, open = false) {
     return `<details class="club-rules" ${open ? 'open' : ''}><summary>How this works <span>+</span></summary>${content}</details>`;
@@ -1252,19 +1176,8 @@
     try {
       // Leaving Zen stays possible: the visible Exit Zen button is a phone's only way back to the nav.
       const leavingZen = a === 'zen' && state.settings.zen;
-      if (['rotate', 'pin', 'zen', 'assist', 'undo', 'redo'].includes(a) && !leavingZen)
-        requireSavable();
-      if (a === 'rotate') {
-        hero = (hero + 1) % stories.length;
-        state.lastHero = hero;
-        state.settings.pinned = null;
-        save();
-        render();
-      } else if (a === 'pin') {
-        state.settings.pinned = state.settings.pinned === hero ? null : hero;
-        save();
-        render();
-      } else if (a === 'zen') {
+      if (['zen', 'assist', 'undo', 'redo'].includes(a) && !leavingZen) requireSavable();
+      if (a === 'zen') {
         state.settings.zen = !state.settings.zen;
         if (state.settings.zen && !state.stamps.includes('zen')) state.stamps.push('zen');
         save();
@@ -2176,6 +2089,15 @@
     const playing = ['play', 'salon', 'lab'].includes(r.page) && !(r.page === 'salon' && !r.id);
     document.body.classList.toggle('club-zen', state.settings.zen && playing);
     document.body.classList.toggle('club-home', r.page === 'home');
+    // Every page but a game and the rooms of the games room stands under the town's sky.
+    document.body.classList.toggle(
+      'outdoors',
+      !['play', 'salon', 'lab', 'club', 'quiet'].includes(r.page),
+    );
+    document.body.classList.toggle(
+      'on-town',
+      /^(town|library|casebooks|story|journal)$/.test(r.page),
+    );
     document.body.classList.toggle(
       'club-experiment',
       r.page === 'salon' || r.page === 'lab' || r.page === 'club',
@@ -2258,8 +2180,10 @@
       await engine();
       return validateSave(value);
     },
-    home,
+    home: () => '',
+    unfinished,
     roomPage,
+    status,
     profile,
     labPage,
     onRoute,
@@ -2281,7 +2205,6 @@
       saveError,
       revision: rev,
       mode: state.settings.assist,
-      hero,
       pinned: state.settings.pinned,
       engineLoaded: !!E(),
       labActive: !!lab,

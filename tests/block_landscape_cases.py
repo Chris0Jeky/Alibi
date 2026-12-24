@@ -49,14 +49,15 @@ def check_landscape(page, isolated=False, screenshot=None):
         };
         const board = el.querySelector('.bc-board');
         const pieces = [...el.querySelectorAll('.bc-piece')];
-        const sidebar = document.querySelector('.sidebar');
+        const topnav = document.querySelector('.topnav');
         return {width:innerWidth,height:innerHeight,board:rect(board),pieces:pieces.map(rect),
             exit:rect(el.querySelector('.bc-return')),
             cell:rect(el.querySelector('.bc-cell')),
-            sidebar:sidebar && getComputedStyle(sidebar).display,
+            topnav:topnav && getComputedStyle(topnav).display,
             overflow:document.documentElement.scrollWidth > innerWidth + 1};
     }''')
-    assert geometry['sidebar'] == 'none', geometry
+    # From 761 px the navigation is at the top; the board, tray and exit must still fit under it.
+    assert (geometry['topnav'] == 'none') == (geometry['width'] <= 760), geometry
     assert not geometry['overflow'], geometry
     assert geometry['exit']['width'] >= 44 and geometry['exit']['height'] >= 44, geometry
     assert geometry['cell']['width'] >= 24 and geometry['cell']['height'] >= 24, geometry

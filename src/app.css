@@ -205,13 +205,6 @@ small,
 .btn.ghost:hover:not(:disabled) {
   background: var(--green-soft);
 }
-.btn.cream {
-  background: #ede7d5;
-  color: #294333;
-}
-.btn.cream:hover:not(:disabled) {
-  background: #fff7e8;
-}
 .btn.danger {
   background: var(--red);
   color: #fff;
@@ -300,11 +293,6 @@ small,
 .muted {
   color: var(--muted);
 }
-.divider {
-  border: 0;
-  border-top: 1px solid var(--line);
-  margin: 22px 0;
-}
 .empty {
   border: 1px dashed var(--line);
   border-radius: var(--radius-lg);
@@ -326,25 +314,6 @@ small,
   display: grid;
   grid-template-columns: 226px minmax(0, 1fr);
 }
-.sidebar {
-  height: 100dvh;
-  position: sticky;
-  top: 0;
-  background: var(--sidebar);
-  color: #e1e9dc;
-  padding: 33px 18px 19px;
-  display: flex;
-  flex-direction: column;
-  overflow: auto;
-  scrollbar-width: thin;
-}
-.brand {
-  border: 0;
-  background: none;
-  text-align: left;
-  color: inherit;
-  padding: 0 14px 25px;
-}
 .wordmark {
   font:
     48px/0.95 Georgia,
@@ -355,22 +324,6 @@ small,
 .wordmark i {
   font-style: normal;
   color: #d5af70;
-}
-.brand small {
-  display: block;
-  color: #a9b9aa;
-  font-size: 9px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  margin-top: 10px;
-  margin-left: 2px;
-}
-.nav-section {
-  font-size: 9px;
-  color: #9eaf9f;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  margin: 20px 13px 9px;
 }
 .nav-item {
   display: flex;
@@ -414,30 +367,6 @@ small,
   height: 5px;
   background: #dcc18d;
 }
-.nav-types {
-  display: grid;
-  gap: 0;
-}
-.nav-types .nav-item {
-  min-height: 33px;
-  font-size: 11px;
-  padding: 6px 13px;
-}
-.sidebar-bottom {
-  margin-top: auto;
-  padding-top: 20px;
-}
-.sidebar-foot {
-  border-top: 1px solid #ffffff12;
-  padding: 16px 13px 0;
-  margin-top: 13px;
-  color: #adbea9;
-  font-size: 10px;
-}
-.sidebar-foot .row {
-  gap: 7px;
-  margin-bottom: 6px;
-}
 .main-wrap {
   min-width: 0;
 }
@@ -450,20 +379,6 @@ small,
   justify-content: space-between;
   gap: 16px;
   background: var(--bg);
-}
-.breadcrumb {
-  font-size: 11px;
-  color: var(--muted);
-  display: flex;
-  gap: 9px;
-  align-items: center;
-}
-.breadcrumb span {
-  color: #a3aaa0;
-}
-.breadcrumb strong {
-  font-weight: 500;
-  color: var(--ink);
 }
 .top-actions {
   display: flex;
@@ -562,171 +477,6 @@ small,
   display: flex;
   gap: 15px;
 } /* Desk and catalogue */
-
-.book-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 17px;
-}
-.book-card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  background: var(--paper);
-  text-align: left;
-  padding: 0;
-  display: block;
-  transition:
-    transform 0.15s,
-    box-shadow 0.15s;
-}
-.book-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow);
-}
-.book-cover {
-  height: 140px;
-  position: relative;
-  background: #e4eade;
-  overflow: hidden;
-}
-.book-cover .puzzle-art {
-  height: 140px;
-  width: 100%;
-  object-fit: cover;
-  opacity: 0.94;
-}
-.book-number {
-  position: absolute;
-  left: 17px;
-  top: 14px;
-  border: 1px solid #31493738;
-  background: #f8f5e9b8;
-  padding: 3px 7px;
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  color: #344536;
-  border-radius: 3px;
-}
-.book-info {
-  padding: 17px;
-}
-.book-info h3 {
-  font-family: Georgia, serif;
-  font-size: var(--text-h3);
-  font-weight: 400;
-  letter-spacing: -0.04em;
-}
-.book-info p {
-  font-size: 11px;
-  line-height: 1.6;
-  margin-top: 6px;
-  min-height: 36px;
-}
-.book-progress {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 17px;
-}
-.book-progress i {
-  height: 3px;
-  flex: 1;
-  background: var(--line);
-  border-radius: 4px;
-}
-.book-progress i.done {
-  background: var(--green);
-}
-.book-progress span {
-  font-size: 9px;
-  margin-left: 7px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.family-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 13px;
-}
-.family-card {
-  text-align: left;
-  padding: 17px;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  border-radius: var(--radius-md);
-  position: relative;
-  display: block;
-}
-.family-card:hover {
-  background: var(--green-soft);
-  border-color: #b7c4ad;
-}
-.family-card .family-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-sm);
-  background: var(--green-soft);
-  color: var(--green);
-  margin-bottom: 15px;
-}
-.family-card.blue .family-icon {
-  background: #e4edf0;
-  color: #3c697f;
-}
-.family-card.rose .family-icon {
-  background: #f0e3df;
-  color: #8c6558;
-}
-.family-card.amber .family-icon {
-  background: #f3ead5;
-  color: #957333;
-}
-.family-card h3 {
-  overflow-wrap: anywhere;
-  font-size: var(--text-h3);
-}
-.family-card p {
-  font-size: 10px;
-  margin-top: 5px;
-  line-height: 1.5;
-}
-.family-card .family-count {
-  position: absolute;
-  right: 15px;
-  top: 21px;
-  font-size: var(--text-meta);
-  color: var(--muted);
-}
-.club-note {
-  background: var(--green-soft);
-  padding: 23px;
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  gap: 19px;
-  margin-top: 27px;
-}
-.club-note .icon {
-  width: 25px;
-  height: 25px;
-  color: var(--green);
-}
-.club-note h3 {
-  font-size: 12px;
-}
-.club-note p {
-  font-size: 11px;
-  margin-top: 4px;
-}
-.club-note .btn {
-  margin-left: auto;
-  white-space: nowrap;
-  font-size: 11px;
-}
 .filters {
   margin: 23px 0 22px;
 }
@@ -942,140 +692,10 @@ input[type='checkbox'] {
   text-align: center;
   margin-top: 27px;
 }
-.family-intro {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  padding: 20px 25px;
-  background: var(--green-soft);
-  border-radius: var(--radius-md);
-  margin-bottom: 24px;
-}
-.family-intro .icon {
-  width: 31px;
-  height: 31px;
-}
-.family-intro p {
-  font-size: var(--text-body);
-  max-width: 650px;
-  color: var(--ink);
-}
-.family-intro .btn {
-  margin-left: auto;
-  flex-shrink: 0;
-  font-size: var(--text-meta);
-}
 /* Casebook detail and journal */
-.case-header {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 35px;
-  margin: 20px 0 31px;
-  align-items: center;
-}
-.case-header h1 {
-  font-size: 47px;
-}
-.case-header p {
-  font-size: 13px;
-  margin-top: 18px;
-  max-width: 600px;
-  line-height: 1.8;
-}
-.case-header .case-illustration {
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  transform: rotate(2deg);
-  box-shadow: 0 10px 35px #31473715;
-}
-.case-header .btn {
-  margin-top: 22px;
-}
-.chapter-list {
-  max-width: 850px;
-  display: grid;
-  gap: 12px;
-}
-.chapter {
-  padding: 20px;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--paper);
-}
-
-.chapter h3 {
-  font-size: 14px;
-}
-.chapter p {
-  font-size: 11px;
-  margin-top: 5px;
-}
-.chapter .btn {
-  margin-left: auto;
-  flex-shrink: 0;
-}
-.chapter .tag {
-  font-size: 9px;
-}
-.case-ending {
-  max-width: 850px;
-  background: var(--green-soft);
-  padding: 27px;
-  border-radius: var(--radius-md);
-  margin-top: 22px;
-}
-.case-ending p {
-  font-size: 13px;
-  margin-top: 10px;
-}
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 15px;
-  margin: 25px 0 30px;
-}
-.stat-card {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  padding: 21px;
-}
-.stat-card strong {
-  font:
-    36px Georgia,
-    serif;
-  display: block;
-  margin-bottom: 4px;
-}
-.stat-card span {
-  font-size: 11px;
-  color: var(--muted);
-}
-.journal-meter {
-  height: 5px;
-  background: var(--line);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  margin: 9px 0;
-}
-.journal-meter div {
-  height: 100%;
-  background: var(--green);
-  border-radius: var(--radius-md);
-}
 /* Player: the board has priority */
 .shell.playing {
   grid-template-columns: 196px minmax(0, 1fr);
-}
-.playing .sidebar {
-  padding-left: 12px;
-  padding-right: 12px;
-}
-.playing .nav-types .nav-item {
-  font-size: 10px;
 }
 .playing .main {
   max-width: 1330px;
@@ -2861,26 +2481,6 @@ dialog .dialog-actions {
 .success-facts small {
   font-size: 10px;
 }
-.lesson-art {
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  margin: 15px 0 20px;
-  height: 142px;
-  background: var(--green-soft);
-}
-.lesson-art .puzzle-art {
-  height: 142px;
-  width: 100%;
-}
-.lesson-art ~ .hint-box {
-  margin-top: 18px;
-}
-@media (max-width: 700px) {
-  .lesson-art,
-  .lesson-art .puzzle-art {
-    height: 78px;
-  }
-}
 .lesson-demo {
   margin: 20px 0;
   padding: 20px;
@@ -3194,13 +2794,6 @@ html[data-reduced='true'] *:after {
   .main {
     padding-top: 40px;
   }
-  .family-card {
-    padding: 21px;
-  }
-  .book-cover,
-  .book-cover .puzzle-art {
-    height: 165px;
-  }
 }
 @media (max-width: 1250px) {
   .shell {
@@ -3215,9 +2808,6 @@ html[data-reduced='true'] *:after {
   .puzzle-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .family-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .player-grid {
     grid-template-columns: minmax(0, 1fr) 286px;
     gap: 18px;
@@ -3230,9 +2820,6 @@ html[data-reduced='true'] *:after {
   }
   .playing .main {
     padding: 24px 22px 40px;
-  }
-  .playing .sidebar {
-    width: 100%;
   }
   .shell.playing {
     grid-template-columns: 185px minmax(0, 1fr);
@@ -3264,25 +2851,12 @@ html[data-reduced='true'] *:after {
   }
 }
 @media (max-width: 1050px) {
-  .book-info h3 {
-    font-size: 20px;
-  }
-  .book-info {
-    padding: 15px;
-  }
-  .book-cover,
-  .book-cover .puzzle-art {
-    height: 120px;
-  }
   .player-grid {
     grid-template-columns: minmax(0, 1fr) 270px;
     gap: 15px;
   }
   .shell.playing {
     grid-template-columns: 1fr;
-  }
-  .playing .sidebar {
-    display: none;
   }
   .playing .main {
     max-width: 970px;
@@ -3302,13 +2876,6 @@ html[data-reduced='true'] *:after {
   }
   .panel {
     padding: 22px;
-  }
-  .case-header {
-    grid-template-columns: 1.2fr 1fr;
-    gap: 20px;
-  }
-  .case-header h1 {
-    font-size: 37px;
   }
   .workshop-grid {
     grid-template-columns: 1fr;
@@ -3331,15 +2898,9 @@ html[data-reduced='true'] *:after {
   .shell {
     grid-template-columns: 1fr;
   }
-  .sidebar {
-    display: none;
-  }
   .topbar {
     height: 63px;
     padding: 0 24px;
-  }
-  .breadcrumb {
-    font-size: 10px;
   }
   .mobile-brand {
     display: block;
@@ -3348,9 +2909,6 @@ html[data-reduced='true'] *:after {
   }
   .mobile-brand .wordmark {
     font-size: 32px;
-  }
-  .topbar .breadcrumb {
-    display: none;
   }
   .top-actions {
     gap: 9px;
@@ -3408,26 +2966,6 @@ html[data-reduced='true'] *:after {
   .mobile-nav .icon {
     width: 18px;
     height: 18px;
-  }
-  .book-grid {
-    gap: 13px;
-  }
-  .book-cover,
-  .book-cover .puzzle-art {
-    height: 140px;
-  }
-  .family-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .family-card {
-    padding: 15px;
-  }
-  .family-card p {
-    font-size: 10px;
-  }
-  .family-card .family-count {
-    font-size: var(--text-meta);
-    right: 12px;
   }
   .puzzle-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3513,27 +3051,6 @@ html[data-reduced='true'] *:after {
   .banner {
     padding: 10px 24px;
     font-size: 11px;
-  }
-  .stat-grid {
-    gap: 12px;
-  }
-  .stat-card {
-    padding: 17px;
-  }
-  .stat-card strong {
-    font-size: 30px;
-  }
-  .stat-card span {
-    font-size: 10px;
-  }
-  .case-header {
-    grid-template-columns: 1fr 1fr;
-  }
-  .case-header h1 {
-    font-size: 37px;
-  }
-  .case-header p {
-    font-size: 12px;
   }
   .settings-grid {
     grid-template-columns: 1fr 1fr;
@@ -3765,69 +3282,12 @@ html[data-reduced='true'] *:after {
   .statement .speaker {
     font-size: 10px;
   }
-  .family-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .book-info h3 {
-    font-size: 19px;
-  }
-  .book-info p {
-    font-size: 10px;
-  }
-  .book-cover,
-  .book-cover .puzzle-art {
-    height: 118px;
-  }
-  .book-info {
-    padding: 13px;
-  }
-  .book-number {
-    left: 11px;
-    top: 10px;
-    font-size: 8px;
-  }
-  .book-progress span {
-    font-size: 8px;
-  }
-  .book-grid {
-    gap: 11px;
-  }
-  .club-note {
-    padding: 19px;
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .club-note .btn {
-    margin: 0 0 0 38px;
-    font-size: 11px;
-  }
-  .club-note > div {
-    flex: 1;
-    min-width: 200px;
-  }
   .puzzle-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 13px;
   }
   .card-body {
     padding: 13px;
-  }
-  .family-intro {
-    padding: 17px;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-  .family-intro .icon {
-    width: 24px;
-    height: 24px;
-  }
-  .family-intro p {
-    flex: 1 1 14em;
-    font-size: var(--text-body);
-  }
-  .family-intro .btn {
-    margin-left: 38px;
-    font-size: var(--text-meta);
   }
   .page-head {
     align-items: flex-start;
@@ -3840,40 +3300,6 @@ html[data-reduced='true'] *:after {
     font-size: 10px;
     flex-shrink: 0;
     padding: 9px;
-  }
-  .case-header {
-    grid-template-columns: 1fr;
-  }
-  .case-header .case-illustration {
-    max-width: 370px;
-    width: 100%;
-    margin: 0 auto;
-    order: -1;
-  }
-  .case-header h1 {
-    font-size: 39px;
-  }
-  .case-header p {
-    font-size: 13px;
-  }
-  .chapter {
-    padding: 17px;
-    gap: 13px;
-  }
-
-  .chapter .btn {
-    font-size: 10px;
-    padding: 8px 10px;
-  }
-  .chapter h3 {
-    font-size: 12px;
-  }
-  .chapter p {
-    font-size: 10px;
-  }
-  .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
   }
   .settings-grid {
     grid-template-columns: 1fr;
@@ -3943,79 +3369,6 @@ html[data-reduced='true'] *:after {
     width: 13px;
   }
   .section-head p {
-    font-size: 10px;
-  }
-  .book-grid {
-    grid-template-columns: 1fr;
-    gap: 11px;
-  }
-  .book-card {
-    display: grid;
-    grid-template-columns: 118px 1fr;
-    min-height: 130px;
-  }
-  .book-cover,
-  .book-cover .puzzle-art {
-    height: 100%;
-    min-height: 130px;
-  }
-  .book-cover .puzzle-art {
-    width: 232px;
-    max-width: none;
-    margin-left: -57px;
-  }
-  .book-number {
-    font-size: 7px;
-    left: 9px;
-    top: 9px;
-  }
-  .book-info {
-    padding: 17px 15px;
-  }
-  .book-info h3 {
-    font-size: var(--text-h3);
-  }
-  .book-info p {
-    font-size: 10px;
-    min-height: 0;
-    line-height: 1.6;
-  }
-  .book-progress {
-    margin-top: 13px;
-  }
-  .book-progress span {
-    font-size: 8px;
-  }
-  .family-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .family-card {
-    padding: 16px;
-  }
-  .family-card p {
-    font-size: 10px;
-  }
-  .family-card .family-icon {
-    width: 34px;
-    height: 34px;
-    margin-bottom: 13px;
-  }
-  .family-card .family-icon .icon {
-    width: 18px;
-    height: 18px;
-  }
-  .family-card .family-count {
-    right: 15px;
-    top: 20px;
-  }
-  .club-note {
-    padding: 17px;
-  }
-  .club-note h3 {
-    font-size: 12px;
-  }
-  .club-note p {
     font-size: 10px;
   }
   .footer {
@@ -4339,34 +3692,6 @@ html[data-reduced='true'] *:after {
     width: 40px;
     min-height: 40px;
   }
-  .case-header h1 {
-    font-size: 36px;
-  }
-  .chapter {
-    padding: 15px;
-    gap: 10px;
-  }
-
-  .chapter p {
-    font-size: 10px;
-  }
-  .chapter .btn {
-    min-height: 37px;
-    padding: 8px;
-    font-size: 9px;
-  }
-  .chapter .btn .icon {
-    display: none;
-  }
-  .chapter h3 {
-    font-size: 11px;
-  }
-  .chapter .tag {
-    font-size: 8px;
-  }
-  .case-header .case-illustration {
-    max-width: 300px;
-  }
   .panel {
     padding: 21px;
   }
@@ -4440,25 +3765,6 @@ html[data-reduced='true'] *:after {
     padding: 11px 17px;
     font-size: 10px;
   }
-  .book-grid.full-books .book-card {
-    display: block;
-  }
-  .book-grid.full-books .book-cover,
-  .book-grid.full-books .book-cover .puzzle-art {
-    height: 155px;
-    min-height: 155px;
-    width: 100%;
-    margin: 0;
-  }
-  .book-grid.full-books .book-info {
-    padding: 20px;
-  }
-  .book-grid.full-books .book-info h3 {
-    font-size: 26px;
-  }
-  .book-grid.full-books .book-info p {
-    font-size: 12px;
-  }
 }
 @media (max-width: 360px) {
   .device-status {
@@ -4492,9 +3798,6 @@ html[data-reduced='true'] *:after {
   }
   .person-token {
     font-size: 18px;
-  }
-  .family-card {
-    padding: 14px;
   }
 }
 

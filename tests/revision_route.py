@@ -1,7 +1,7 @@
 """Deterministic browser assertions for unavailable saved puzzle revisions."""
 from time import monotonic
 
-UNAVAILABLE_HEADING = 'The puzzle collection.'
+UNAVAILABLE_HEADING = 'Puzzles.'
 UNAVAILABLE_NOTICE = 'That puzzle revision is not in this collection.'
 
 

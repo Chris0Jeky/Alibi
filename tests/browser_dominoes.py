@@ -44,7 +44,7 @@ with sync_playwright() as playwright:
             page.set_content((ROOT / "alibi-deluxe-play.html").read_text(encoding="utf-8"), wait_until="load")
         page.wait_for_function("() => globalThis.AlibiDiagnostics")
 
-        markers = {"/salon/dominoes": ".domino-hand-tile", "/home": ".club-welcome"}
+        markers = {"/salon/dominoes": ".domino-hand-tile", "/home": ".tw-front", "/salon": ".room-cards"}
 
         def route(path):
             page.evaluate("(value) => (location.hash = value)", path)
@@ -92,7 +92,7 @@ with sync_playwright() as playwright:
               f'Tab from the round status reaches the remaining hand at {width}px')
         route("/home")
         check(
-            "Draw Dominoes · DOMINO-01" not in page.locator(".club-letter").inner_text(),
+            "Draw Dominoes" not in page.locator(".tw-front").inner_text(),
             f"Retired Draw Dominoes is not offered as an active home run at {width}px",
         )
         check(
@@ -209,12 +209,12 @@ with sync_playwright() as playwright:
                       f'{seed} describes an emptied hand accurately at {width}px')
         if width == 390:
             check(saw_pan, 'Phone play exercises an overflowing domino chain')
-        route("/home")
+        route("/salon")
         check(
             page.locator('.club-gamecard[data-id="dominoes"]').count() == 0,
-            f"Home no longer advertises Draw Dominoes at {width}px",
+            f"The games room gives Draw Dominoes no card at {width}px",
         )
-        page.screenshot(path=str(ROOT / "test-results" / f"dominoes-home-{width}.png"), full_page=True)
+        page.screenshot(path=str(ROOT / "test-results" / f"dominoes-room-{width}.png"), full_page=True)
         check(not errors, f"Draw Dominoes controls produce no browser errors at {width}px")
         context.close()
     print("PASS", len(checks), "Draw Dominoes browser assertions.")

@@ -57,7 +57,7 @@ with sync_playwright() as playwright:
 
         # Salon always renders both boards and hides the inactive one; accept
         # whichever board is visible as the render marker.
-        markers = {"/salon/blockcabinet": ".bc-host .bc-cell:visible, .block-cell:visible", "/home": ".club-welcome"}
+        markers = {"/salon/blockcabinet": ".bc-host .bc-cell:visible, .block-cell:visible", "/home": ".tw-front", "/salon": ".room-cards"}
 
         def route(path):
             page.evaluate("(value) => (location.hash = value)", path)
@@ -321,8 +321,8 @@ with sync_playwright() as playwright:
         )
         route("/home")
         check(
-            ("Block Cabinet · " + page.evaluate("AlibiClub.diagnostics().state.runs.blockcabinet.seed")) in page.locator(".club-letter").inner_text(),
-            f"The active run card names Block Cabinet at {width}px",
+            ("Block Cabinet · " + page.evaluate("AlibiClub.diagnostics().state.runs.blockcabinet.seed")) in page.locator(".tw-back").inner_text(),
+            f"The front page's open-game line names Block Cabinet at {width}px",
         )
         route("/salon/blockcabinet")
         page.locator('[data-action="club-undo"][data-id="blockcabinet"]').click()
@@ -382,12 +382,12 @@ with sync_playwright() as playwright:
             f"The occupied legal origin remains an actual playable control at {width}px",
         )
         page.screenshot(path=str(ROOT / "test-results" / f"block-cabinet-play-{width}.png"), full_page=True)
-        route("/home")
+        route("/salon")
         check(
             page.locator('.club-gamecard[data-id="blockcabinet"]').count() == 1,
-            f"Home advertises a distinct Block Cabinet card at {width}px",
+            f"The games room advertises a distinct Block Cabinet card at {width}px",
         )
-        page.screenshot(path=str(ROOT / "test-results" / f"block-cabinet-home-{width}.png"), full_page=True)
+        page.screenshot(path=str(ROOT / "test-results" / f"block-cabinet-room-{width}.png"), full_page=True)
         check(not errors, f"Block Cabinet controls produce no browser errors at {width}px")
         context.close()
     for motion in ("no-preference", "reduce"):

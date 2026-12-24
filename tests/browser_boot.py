@@ -12,8 +12,8 @@ def check_named_pages(page, load):
     cases = [
         ('#/about', 'About Alibi.', 'Privacy & credits', 'Privacy & credits.'),
         ('#/ABOUT?from=Shared?Detail', 'About Alibi.', 'Privacy & credits', 'Privacy & credits.'),
-        ('#/login', 'No accounts here.', 'Settings & saves', 'Your space.'),
-        ('#/LoGiN/', 'No accounts here.', 'Settings & saves', 'Your space.'),
+        ('#/login', 'No accounts here.', 'Settings & saves', 'Settings and saves.'),
+        ('#/LoGiN/', 'No accounts here.', 'Settings & saves', 'Settings and saves.'),
     ]
     for route, title, action, destination in cases:
         load(route)

@@ -203,14 +203,8 @@ with sync_playwright() as pw:
         dismiss(page)
 
         page.evaluate("location.hash='/journal'")
-        page.get_by_role('heading', name='Your journal.').wait_for()
-        solved_total = (
-            page.locator('.stat-card')
-            .filter(has_text='Puzzles solved')
-            .locator('strong')
-            .inner_text()
-            .strip()
-        )
+        page.get_by_role('heading', name='Your notebook.').wait_for()
+        solved_total = page.locator('.tw-all > header p').inner_text().split(' solved')[0]
         check(
             solved_total == '2',
             f'{width}: journal counts two unique puzzle IDs across three completed revision records',

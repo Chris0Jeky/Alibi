@@ -24,15 +24,12 @@ test('public page descriptions use expansion-safe current copy', () => {
   const description = metaContent(html, 'name', 'description');
   assert.equal(
     description,
-    'A thoughtful collection of 300+ mystery, logic and visual puzzles. Thirteen ways to think, original casebooks, offline play and your own puzzle workshop.',
+    'More than 600 small mysteries and logic puzzles in a town gone dark. Solve one and its light comes on. Free, no account, plays offline.',
   );
   assert.equal(metaContent(html, 'property', 'og:description'), description);
   assert.equal(metaContent(html, 'name', 'twitter:description'), description);
-  assert.equal(metaContent(html, 'property', 'og:title'), 'Alibi · After hours at the puzzle club');
-  assert.equal(
-    metaContent(html, 'name', 'twitter:title'),
-    'Alibi · After hours at the puzzle club',
-  );
+  assert.equal(metaContent(html, 'property', 'og:title'), 'Alibi · Every window is a case');
+  assert.equal(metaContent(html, 'name', 'twitter:title'), 'Alibi · Every window is a case');
 });
 
 test('install metadata retains the exact build-time catalogue count', () => {

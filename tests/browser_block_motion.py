@@ -154,11 +154,14 @@ with sync_playwright() as p:
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         boot(page)
-        zen = page.locator('[data-action="club-zen"]').first
-        if zen.is_visible():
-            zen.click()
+        # Zen lives in the menu, which closes on the choice. The game's own screen has no
+        # menu button at every width, so there the same action is sent directly.
+        opener = page.locator('[data-action="menu"]:visible')
+        if opener.count():
+            opener.first.click()
+            page.locator('dialog[open] [data-action="club-zen"]').click()
         else:
-            page.evaluate('AlibiClub.action({dataset: {action: "club-zen"}})')
+            page.evaluate("AlibiClub.action({dataset: {action: 'club-zen'}})")
         page.wait_for_function("() => document.body.classList.contains('club-zen')")
         check(page.locator('.bc-host .bc-aside').is_visible() is False, f'{width}: Zen hides the enhanced aside')
         check(page.evaluate('AlibiBlockMotion.diagnostics().reducedMotion'), f'{width}: Zen enables reduced motion on the retained surface')

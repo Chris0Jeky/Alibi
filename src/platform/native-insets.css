@@ -9,10 +9,18 @@ html[data-alibi-target='android'] .settings-grid > .panel:has([data-action='inst
 @media (max-width: 800px) {
   /* Add only the dock's native growth outside the existing padding cascade.
      House has its own dock; ID-specific Block and important Zen rules keep zero
-     outer margin while the ordinary mobile dock is hidden. */
+     outer margin while the ordinary mobile dock is hidden. From 761 px only a
+     puzzle has a dock, its tools; the navigation is at the top. */
+  html[data-alibi-target='android'] body:has(.main-tools.mobile-nav) .main {
+    margin-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 760px) {
   html[data-alibi-target='android'] body:not([data-house='true']) .main {
     margin-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   }
+}
+@media (max-width: 800px) {
   html[data-alibi-target='android']:has(.playing) {
     scroll-padding-bottom: calc(
       85px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))

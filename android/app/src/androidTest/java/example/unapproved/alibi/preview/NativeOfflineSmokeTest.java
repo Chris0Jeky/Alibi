@@ -170,7 +170,8 @@ public class NativeOfflineSmokeTest {
             await(scenario, "offline.ready", "AlibiDiagnostics.getStatus().offlineReady === true"
                     + " && document.querySelector('.device-status')?.innerText.includes('Offline ready')");
             assertEquals("true", evaluate(scenario, "settings.click",
-                    "document.querySelector('[data-action=\"navigate\"][data-page=\"settings\"]').click(); true"));
+                    "document.querySelector('.top-actions [data-action=\"menu\"]').click();"
+                    + " document.querySelector('#dialog [data-page=\"settings\"]').click(); true"));
             await(scenario, "settings.ready", "location.hash === '#/settings' && document.querySelector('.settings-grid')");
             assertEquals("true", evaluate(scenario, "settings.web-controls",
                     "!document.querySelector('link[rel=\"manifest\"]')"

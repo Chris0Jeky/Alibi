@@ -55,12 +55,15 @@ with sync_playwright() as pw:
         for label,host,c,page,old,run,events in sessions:
             result={'origin':host,'before':old,'expectedBuild':expected,'passed':False}
             try:
-                page.locator('.top-actions [data-page="settings"]').click()
+                # The release being replaced may still have the old shell, so both are accepted here.
+                page.locator('.top-actions [data-action="menu"], .top-actions [data-page="settings"]').click()
+                if page.locator('#dialog[open] [data-page="settings"]').count():
+                    page.locator('#dialog [data-page="settings"]').click()
                 page.locator('[data-action="check-update"]').click()
                 page.wait_for_function('()=>AlibiDiagnostics.getStatus().waitingUpdate',timeout=90000)
                 assert page.evaluate('ALIBI_CONFIG.build')==old['build'],'Old release stays active while update waits'
-                page.locator('[aria-label="Alibi home"]:visible').click()
-                page.locator('.club-letter [data-action="open"]').click();wait_for_app(page)
+                page.locator('.mobile-brand').click()
+                page.locator('.tw-back, .club-letter [data-action="open"]').click();wait_for_app(page)
                 second=make_sudoku_move(page,2)
                 page.locator('[data-action="apply-update"]').click(no_wait_after=True)
                 page.wait_for_function('(build)=>window.ALIBI_CONFIG?.build===build && AlibiDiagnostics.getCurrent()?.moves===2',arg=expected,timeout=60000)

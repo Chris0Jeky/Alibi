@@ -1,5 +1,5 @@
-/* The look of the puzzle screens: Lamplit, Case desk or Open book. An optional chunk, loaded when a
-puzzle opens; without it the pages keep their ordinary colours. It holds styles and one choice. It
+/* The look of every page: Lamplit, Case desk or Open book. A precached chunk, loaded before the first
+page is drawn; without it the pages keep their ordinary colours. It holds styles and one choice. It
 never sees a puzzle or a save. The choice stays in this browser, under a key of its own. */
 (function (G) {
   'use strict';
@@ -15,6 +15,9 @@ never sees a puzzle or a save. The choice stays in this browser, under a key of 
     },
     show = (name) => {
       root.dataset.look = Object.hasOwn(NAMES, name) ? name : 'lamp';
+      doc
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', { desk: '#10191d', book: '#efe3c8' }[name] || '#081520');
       doc
         .querySelectorAll('[data-look-name]')
         .forEach((el) =>
@@ -43,17 +46,9 @@ never sees a puzzle or a save. The choice stays in this browser, under a key of 
   const style = doc.createElement('style');
   style.textContent = 'LOOKS_CSS';
   doc.head.append(style);
-  // Daylight is a setting of the table; the other pages follow it from the first one opened.
+  // Daylight is a setting of the table; the other pages follow it.
   root.classList.toggle('tb-daylight', /"day":true/.test(read('alibi:table:v1')));
   show(read(KEY));
   // A slow file can arrive after its page: add the choice there.
   doc.querySelector('.play-secondary')?.insertAdjacentHTML('afterbegin', G.AlibiLooks());
-  // Once seen, the looks also open offline: they join this release's shell cache.
-  const cfg = G.ALIBI_CONFIG,
-    shell = 'alibi-shell-' + cfg.build;
-  G.navigator.serviceWorker?.ready
-    .then(() => G.caches.has(shell))
-    .then((has) => has && G.caches.open(shell))
-    .then((cache) => cache && cache.add(cfg.looks))
-    .catch(() => {});
 })(globalThis);

@@ -81,7 +81,7 @@ def in_view(page, selector):
     )
 
 
-def library_checks(page, width, sidebar):
+def library_checks(page, width, wide):
     go(page, "library/sudoku")
     page.locator("#difficulty-filter").select_option("Expert")
     page.locator("#status-filter").select_option("solved")
@@ -95,11 +95,12 @@ def library_checks(page, width, sidebar):
         "difficulty" in page.locator(".empty p").inner_text(),
         f"{width}: family empty state names filters that exist on the page (m5)",
     )
-    if sidebar:
-        page.locator('.sidebar .nav-types [data-id="lightup"]').click()
+    if wide:
+        page.locator('.topnav [data-page="library"]').click()
+        page.locator('.family-card[data-id="lightup"]').click()
     else:
         go(page, "library/lightup")
-    expect(page.locator(".page-head h1")).to_have_text("Lanterns.")
+    expect(page.locator(".tw-all > header h1")).to_have_text("Lanterns.")
     check(
         page.locator("#difficulty-filter").input_value() == "all"
         and page.locator("#status-filter").input_value() == "all",
@@ -281,8 +282,8 @@ def play_order_checks(page, width):
     go(page, "home")
     play(page, "binary-02@1")
     check(
-        page.locator("#play-back").get_attribute("aria-label") == "Back to your desk",
-        f"{width}: a puzzle opened from the desk leads back to it",
+        page.locator("#play-back").get_attribute("aria-label") == "Back to the town",
+        f"{width}: a puzzle opened from the town leads back to it",
     )
     page.locator("#play-back").click()
     page.wait_for_function("() => location.hash === '#/home'")
@@ -380,9 +381,10 @@ def play_order_checks(page, width):
 
 def journal_checks(page, width):
     go(page, "journal")
-    check(page.locator(".stat-card strong").first.inner_text() != "0", f"{width}: journal counts solved puzzles")
+    line = page.locator(".tw-all > header p").inner_text()
+    check(re.match(r"[1-9]\d* solved", line) is not None, f"{width}: journal counts solved puzzles")
     check(
-        "A fresh page" not in page.locator("#main").inner_text(),
+        "Nothing written yet" not in page.locator("#main").inner_text(),
         f"{width}: no fresh-page copy once puzzles are solved (m12)",
     )
     check(page.locator('#main a[href="#/club"]').count() >= 1, f"{width}: Your journal links to the Club journal (M1)")
@@ -392,10 +394,11 @@ def journal_checks(page, width):
 
 
 def home_checks(page, width):
+    go(page, "library")
+    for family, count, name in (("binary", SUN_AND_MOON, "Sun & Moon"), ("futoshiki", FUTOSHIKI, "Futoshiki")):
+        card = page.locator(f'.family-card[data-id="{family}"]').inner_text()
+        check(card.strip().endswith(f"of {count}"), f"{width}: the {name} family card counts from the catalogue (m1)")
     go(page, "home")
-    news = page.locator(".news-features").inner_text()
-    check(f"Explore all {SUN_AND_MOON} Sun & Moon puzzles" in news, f"{width}: desk news counts Sun & Moon from the catalogue (m1)")
-    check(f"Explore all {FUTOSHIKI} Futoshiki puzzles" in news, f"{width}: desk news counts Futoshiki from the catalogue")
     page.locator('[data-action="feedback-report"]').first.click()
     text = page.locator("dialog[open]").inner_text()
     check(
@@ -453,7 +456,7 @@ def run():
                 page.goto(URL + "/#/home")
                 page.wait_for_function("() => Boolean(window.AlibiDiagnostics)")
                 for section in (
-                    lambda: library_checks(page, width, sidebar=not touch),
+                    lambda: library_checks(page, width, wide=not touch),
                     lambda: scene_checks(page, width),
                     lambda: witness_plural(page, width),
                     lambda: casebook_checks(page, width, phone=touch),

@@ -179,6 +179,13 @@ def dismiss_dialog(page: Page) -> None:
     page.wait_for_timeout(80)
 
 
+def choose_zen(page: Page) -> None:
+    """Zen lives in the menu, which closes on the choice."""
+    page.locator('.top-actions [data-action="menu"]').click()
+    page.locator('dialog[open] [data-action="club-zen"]').click()
+    page.locator("dialog[open]").wait_for(state="detached")
+
+
 def route(page: Page, path: str) -> None:
     dismiss_dialog(page)
     page.evaluate("(path) => { location.hash = '#/' + path; }", path)
@@ -1926,13 +1933,13 @@ def scenario_unknown_paths(pw: Any, root: Path) -> None:
             page.goto(urljoin(BASE, path), wait_until="domcontentloaded", timeout=TIMEOUT_MS)
             page.wait_for_url(urljoin(BASE, "#/" + target), wait_until="domcontentloaded", timeout=TIMEOUT_MS)
             wait_diag(page)
-            check(page.evaluate("Boolean(document.querySelector('.sidebar, .mobile-nav'))"),
+            check(page.evaluate("Boolean(document.querySelector('.topnav, .mobile-nav'))"),
                   f"offline /{path} redirects to the working {target} app route")
         for path in ("", "index.html", "?from=share#/library"):
             page.goto(urljoin(BASE, path), wait_until="domcontentloaded", timeout=15000)
             wait_diag(page)
             check(
-                page.evaluate("Boolean(document.querySelector('.sidebar, .mobile-nav'))"),
+                page.evaluate("Boolean(document.querySelector('.topnav, .mobile-nav'))"),
                 f"offline /{path} still opens the cached shell",
             )
         context.set_offline(False)
@@ -2742,7 +2749,7 @@ def scenario_club_conflict(pw: Any, root: Path) -> None:
             stale.evaluate("AlibiClub.diagnostics().state.runs.tictactoe.redo") == [],
             "Undo after a conflict leaves no redo entry",
         )
-        stale.locator('[data-action="club-zen"]').first.click()
+        choose_zen(stale)
         check(
             stale.evaluate("AlibiClub.diagnostics().state.settings.zen") is False
             and "club-zen" not in (stale.locator("body").get_attribute("class") or ""),
@@ -2754,13 +2761,6 @@ def scenario_club_conflict(pw: Any, root: Path) -> None:
             stale.evaluate("AlibiClub.diagnostics().state.runs.regiongardens.level") == 0,
             "Garden level change after a conflict is refused",
         )
-        route(stale, "home")
-        stale.locator('[data-action="club-rotate"]').first.click()
-        check(
-            stale.evaluate("AlibiClub.diagnostics().hero") == attempted["lastHero"],
-            "Edition switch after a conflict is refused",
-        )
-
         route(stale, "salon")
         api = urljoin(BASE, "club-conflict-room-api")
         room_attempts = []
@@ -2902,7 +2902,7 @@ def scenario_club_conflict_zen_exit(pw: Any, root: Path) -> None:
         route(stale, "salon/tictactoe")
         stale.locator('[data-action="club-tictactoe-mode"][data-value="local"]').click()
         wait_page(stale, "AlibiClub.diagnostics().state.runs.tictactoe.mode === 'local'", what="club local table")
-        stale.locator('[data-action="club-zen"]').first.click()
+        choose_zen(stale)
         wait_page(stale, "AlibiClub.diagnostics().state.settings.zen === true", what="stale tab enters Zen")
         stale.evaluate("AlibiClub.flush()")
         writer = new_page(context, "club-zen-writer")

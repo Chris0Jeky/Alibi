@@ -70,11 +70,6 @@ test('section numbers follow the card order; legacy tables and the room page say
   assert.equal(await kicker('mahjong'), 'LEGACY TABLE · KEPT FOR SAVED GAMES');
   await tab.club.onRoute({ page: 'salon', id: '' });
   assert.doesNotMatch(tab.club.roomPage(''), />Games room<\/button>/, 'no self-link');
-  const engravings = tab.club.roomPage('').match(/\d\d \/ ALIBI/g);
-  assert.deepEqual(
-    engravings,
-    ['01', '02', '03', '04', '05', '06', '07'].map((n) => n + ' / ALIBI'),
-  );
 });
 
 test('Duel strength copy counts moves, and the online room needs a configured API', async () => {

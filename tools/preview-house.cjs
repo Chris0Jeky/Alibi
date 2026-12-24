@@ -94,6 +94,7 @@ function preview(out = path.join(ROOT, 'house-preview.html')) {
     'curation',
     'after-hours',
     'theatre',
+    'site',
   ]
     .map((f) => read('src/' + f + '.css'))
     .join('\n');

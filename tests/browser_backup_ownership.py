@@ -94,7 +94,8 @@ with sync_playwright() as pw:
         page.wait_for_function("() => location.hash === '#/home' && !document.querySelector('#all-backup-input')")
         if outcome == "error":
             # Old failures must not close a modal belonging to the new route either.
-            page.locator('[data-action="navigate"][data-page="settings"]:visible').first.click()
+            page.locator('.top-actions [data-action="menu"]').click()
+            page.locator('#dialog [data-page="settings"]').click()
             page.locator('[data-action="choose-lesson"]').click()
             page.locator('#dialog-title').filter(has_text="Choose a little lesson.").wait_for()
         page.evaluate("delivery.release()")

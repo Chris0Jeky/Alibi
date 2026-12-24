@@ -1,0 +1,572 @@
+/* The site around the puzzles: one navigation, one room behind every page, and words large enough to
+read. Last in the stylesheet, so it has the final say over the older sheets. The room's own colours are
+the --lk-* tokens of src/looks.css; without that file these fall back to the ordinary ones. */
+.shell,
+.shell.playing {
+  display: block;
+  min-height: 100svh;
+}
+.topbar {
+  position: relative;
+  z-index: 5;
+  height: 68px;
+  padding: 0 44px;
+  border: 0;
+  background: none;
+  color: var(--lk-on, var(--ink));
+}
+.mobile-brand {
+  display: block;
+  padding: 6px 0;
+  color: inherit;
+}
+/* The wordmark is a deliberate display exception, independent of room headings. */
+.mobile-brand .wordmark {
+  font-size: 40px;
+}
+.topnav {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  margin-left: 26px;
+}
+.topnav button {
+  position: relative;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--lk-on-2, var(--muted));
+  font-size: 16px;
+}
+.topnav .icon {
+  display: none;
+}
+.topnav button:hover,
+.topnav .active {
+  color: var(--lk-on, var(--ink));
+}
+.topnav .active::after {
+  position: absolute;
+  right: 12px;
+  bottom: 6px;
+  left: 12px;
+  height: 2px;
+  background: currentcolor;
+  content: '';
+}
+.top-actions .round {
+  border-color: var(--lk-edge, var(--line));
+  background: none;
+  color: inherit;
+}
+.lights {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  color: inherit;
+  font-size: 16px;
+  text-decoration: none;
+}
+.lights i {
+  width: 11px;
+  height: 16px;
+  background: #ffd27a;
+  box-shadow: 0 0 12px 2px rgba(255, 200, 100, 0.55);
+}
+.main {
+  max-width: 1208px;
+  padding: 14px 44px 40px;
+}
+:is(.club-home, .on-town) .main {
+  max-width: none;
+  padding: 0;
+}
+.outdoors .shell {
+  background: var(--t-foot, var(--lk-back));
+  color: var(--t-ink, var(--lk-on));
+  --lk-on: var(--t-ink);
+  --lk-on-2: var(--t-ink-2);
+}
+.outdoors .topbar {
+  background: var(--t-sky0, none);
+}
+.outdoors .main :is(h1, h2) {
+  font-family: var(--lk-type, Georgia);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.outdoors .page-head {
+  padding-top: 30px;
+}
+.outdoors :is(.page-head, .privacy-copy, .release-history) h1 {
+  font-size: 40px;
+  line-height: 1.1;
+}
+body.outdoors .mobile-nav {
+  background: var(--t-sky0, var(--lk-back));
+}
+.footer {
+  max-width: 1120px;
+  margin: 34px auto 0;
+  padding: 18px 0 26px;
+  color: var(--lk-on-2, var(--muted));
+}
+:is(.club-home, .on-town) .footer {
+  padding-inline: 20px;
+}
+.footer,
+.footer button,
+.device-status {
+  color: var(--lk-on-2, var(--muted));
+  font-size: 14px;
+}
+.footer button {
+  min-height: 44px;
+}
+.menu-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0 26px;
+}
+.menu-list button {
+  min-height: 62px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.menu-list b {
+  display: block;
+  font: 600 19px/1.2 var(--font-display);
+}
+.menu-list small {
+  color: var(--muted);
+  font-size: 14.5px;
+}
+.menu h3 {
+  margin: 20px 0 0;
+}
+.menu-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+}
+.menu-line a {
+  padding: 11px 0;
+  color: var(--ink);
+}
+@media (max-width: 960px) {
+  .topbar {
+    height: 58px;
+    padding: 0 20px;
+  }
+  .topnav {
+    gap: 0;
+    margin-left: 14px;
+  }
+  .topnav button {
+    padding: 0 9px;
+  }
+  .topnav .active::after {
+    right: 9px;
+    left: 9px;
+  }
+  .main {
+    padding: 8px 20px 30px;
+  }
+}
+@media (min-width: 761px) {
+  .mobile-nav:not(.main-tools) {
+    display: none;
+  }
+}
+/* A phone held upright has its bar at the bottom, under the thumb. */
+@media (max-width: 760px) {
+  .topnav {
+    display: none;
+  }
+  .main {
+    padding: 8px 20px calc(92px + env(safe-area-inset-bottom));
+  }
+  :is(.club-home, .on-town) .main {
+    padding: 0 0 calc(84px + env(safe-area-inset-bottom));
+  }
+  .mobile-nav:not(.main-tools) {
+    position: fixed;
+    z-index: 30;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    height: calc(65px + env(safe-area-inset-bottom));
+    padding: 5px 6px calc(9px + env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid var(--lk-edge, var(--line));
+    background: var(--lk-back, var(--paper));
+    color: var(--lk-on-2, var(--muted));
+  }
+  .mobile-nav:not(.main-tools) button {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 50px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .shell .mobile-nav button span {
+    font-size: 12.5px;
+  }
+  .mobile-nav:not(.main-tools) .active {
+    color: var(--lk-on, var(--ink));
+    box-shadow: inset 0 3px 0 -1px currentcolor;
+  }
+}
+.club-two-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 23px;
+  margin-top: 28px;
+}
+.club-zen .club-two-panels {
+  display: none !important;
+}
+/* Reading sizes. The older sheets set much of this at 7 to 12 px. Boards keep their own. */
+.shell:not(.playing) .main p,
+.shell:not(.playing) .main li,
+.shell:not(.playing) .main label,
+.shell:not(.playing) .main .data-list,
+.shell:not(.playing) .main .btn,
+.shell:not(.playing) .main .chip,
+.shell:not(.playing) .main select,
+.shell:not(.playing) .main input,
+.shell:not(.playing) .main textarea {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.shell:not(.playing) .main .btn.small,
+.shell:not(.playing) .main .fine,
+.shell:not(.playing) .main .collection-caption,
+.shell:not(.playing) .main figcaption,
+.shell:not(.playing) .main .toast {
+  font-size: 14.5px;
+}
+.shell:not(.playing) .main small,
+.shell:not(.playing) .main time,
+.shell:not(.playing) .main .tag,
+.shell:not(.playing) .main .eyebrow,
+.shell:not(.playing) .main .card-family,
+.shell:not(.playing) .main .card-meta span,
+.shell:not(.playing) .main .collection-stamp,
+.shell:not(.playing) .main .collection-stamp span,
+.shell:not(.playing) .main .difficulty,
+.shell:not(.playing) .main .empty-records,
+.shell:not(.playing) .main .club-stats span,
+.shell:not(.playing) .main .local-label,
+.shell:not(.playing) .main .verification,
+.shell:not(.playing) .main .lab-instruments span,
+.shell:not(.playing) .main figcaption * {
+  font-size: 14px;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+.shell:not(.playing) .main .eyebrow,
+.shell:not(.playing) .main .tag,
+.shell:not(.playing) .main .gamecard-copy small {
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.engraving-no,
+.gamecard-copy h3 span {
+  display: none;
+}
+.club-gameheading h1 {
+  color: inherit;
+  font-family: var(--font-display);
+  text-shadow: none;
+}
+.club-gamecard {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+.club-portrait {
+  width: 100%;
+}
+.room-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 0 34px;
+  margin: 26px 0 18px;
+}
+.room-links a {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+.room-links b {
+  display: block;
+  font: 600 19px/1.2 var(--font-display);
+}
+.room-links small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.room-online {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.theatre-room {
+  border-color: var(--line);
+  background: var(--paper);
+}
+.theatre-heading h2 {
+  margin: 0;
+  color: inherit;
+  font-family: var(--font-display);
+}
+.theatre-scene-list button {
+  font-size: 14px;
+}
+.theatre-room .theatre-rail,
+.panel .theatre-rail {
+  margin: 14px 0;
+}
+.collection-cards {
+  margin-top: 16px;
+}
+.settings-grid {
+  display: block;
+  columns: 2 420px;
+  column-gap: 20px;
+}
+.settings-grid > .panel {
+  margin-bottom: 20px;
+  break-inside: avoid;
+}
+.shell:not(.playing) .main .data-list > div {
+  font-size: 15px;
+}
+.panel h3 {
+  margin-top: 20px;
+}
+html:is([data-look='book']:not([data-theme='night']), [data-look='lamp'].tb-daylight)
+  .topbar
+  .wordmark
+  i {
+  color: #82362a;
+}
+.footer-links {
+  align-items: center;
+}
+.museum-atmosphere figcaption {
+  background: none;
+  color: var(--muted);
+}
+.shell .main .atlas-bottom .btn {
+  color: #1f4448;
+}
+.shell .main .club-atlas :is(span, .btn),
+.shell:not(.playing) .main .club-stamp span,
+.shell:not(.playing) .main .club-note h3,
+.shell:not(.playing) .main .stamp-grid span {
+  font-size: 14px;
+}
+html .lab-instruments .btn:not(.secondary, .ghost) {
+  color: var(--paper);
+}
+.shell .main .lab-instruments .btn.active {
+  color: var(--paper);
+}
+.theatre-stage-copy button,
+.theatre-settings summary {
+  font-size: 14px;
+}
+@media (min-width: 961px) {
+  .top-actions #vo-open {
+    width: auto;
+    padding: 0 16px;
+    border-radius: 22px;
+    font-size: 15px;
+  }
+  .top-actions #vo-open svg {
+    display: none;
+  }
+  .top-actions #vo-open::after {
+    content: 'Feedback';
+  }
+}
+html:not([data-look='book']) body:has(.boot) {
+  background: #081520;
+  color: #f5ecd9;
+  --muted: #c9d3cd;
+}
+.boot p,
+.boot .busy {
+  font-size: 16px;
+}
+.shell .workshop-step :is(span, strong, i) {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.toast-container .toast {
+  font-size: 15px;
+}
+.new-light {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 12px 0;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.new-light i {
+  flex: none;
+  width: 15px;
+  height: 21px;
+  background: #ffd27a;
+  box-shadow: 0 0 16px 4px rgba(255, 200, 100, 0.6);
+  animation: new-light 1.4s 0.5s both;
+}
+.new-light u {
+  text-underline-offset: 3px;
+}
+@keyframes new-light {
+  0%,
+  30%,
+  45% {
+    background: #2a3a40;
+    box-shadow: none;
+  }
+  38% {
+    background: #ffd27a;
+  }
+}
+[data-reduced='true'] .new-light i {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-light i {
+    animation: none;
+  }
+}
+
+#dialog :is(p, .guide-rule, .hint-box, .lesson-text) {
+  font-size: 16px;
+  line-height: 1.5;
+}
+#dialog .dialog-actions .btn {
+  font-size: 16px;
+}
+#dialog .tw-kinds {
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+}
+/* Over the Quiet Wing, which has a header of its own. */
+.quiet-bar.topbar {
+  display: flex;
+  align-items: center;
+  height: 54px;
+  background: #081520;
+  color: #f5ecd9;
+  --lk-on: #f5ecd9;
+  --lk-on-2: #c9d3cd;
+}
+.quiet-bar .topnav {
+  margin-left: -12px;
+}
+.quiet-bar a {
+  padding: 12px 0;
+  color: inherit;
+  font-size: 15px;
+  text-underline-offset: 3px;
+}
+/* In the games room the notes beside a board are read too. */
+.club-playlayout
+  :is(
+    .seed-label,
+    .borough-meta *,
+    .domino-meta *,
+    .mahjong-meta *,
+    .archive-header span,
+    .versus,
+    .club-turn-status,
+    .club-local-note,
+    .archive-status,
+    .domino-status,
+    .mahjong-status,
+    .domino-empty-chain,
+    .duel-player *,
+    summary
+  ) {
+  font-size: 14px;
+}
+#dialog-title:focus {
+  outline: none;
+}
+/* Beside a board: the guide, the notes and the labels are read, so they get reading sizes. */
+.playing .evidence-column :is(p, li, .guide-rule, .guide-tip, .hint-box, textarea, .clue-text) {
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+.playing
+  :is(
+    .play-title .row,
+    .play-title .row span,
+    .save-state,
+    .info-note,
+    .play-context summary,
+    .evidence-tabs button
+  ) {
+  font-size: 14px;
+}
+.playing :is(.eyebrow, .board-key span, .board-instruction) {
+  font-size: 13px;
+}
+.playing .main-tools .tool {
+  font-size: 13px;
+}
+.playing
+  :is(
+    .board-legend,
+    .board-legend .row,
+    .witness-rule span,
+    .logic-summary div,
+    .logic-summary span
+  ) {
+  font-size: 13px;
+}
+.playing .logic-table :is(.logic-col, .logic-row) {
+  font-size: 13px;
+}
+.playing .evidence-column :is(.row.between, .row.between span, .clue-num) {
+  font-size: 13px;
+}
+.playing .evidence-column .case-intro {
+  font-size: 15.5px;
+}
+html[data-look] .shell .main .club-boardpanel.club-boardpanel {
+  --muted: color-mix(in srgb, var(--pk-muted) 78%, var(--pk-ink));
+}
+.playing :is(.accusation p, .person-btn) {
+  font-size: 14px;
+}
+.on-town .main > .club-warning {
+  margin: 10px 20px;
+}

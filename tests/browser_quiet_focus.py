@@ -166,7 +166,7 @@ def run_width(browser, width):
         home_link = page.locator('#quiet-host').locator('a.logo[href="#/home"]')
         home_link.focus()
         home_link.press('Enter')
-        expect(page.locator('.club-welcome')).to_be_visible()
+        expect(page.locator('.tw-front')).to_be_visible()
         assert page.evaluate('document.activeElement.id') == 'main', (
             'Keyboard native exit focuses the root main landmark'
         )
