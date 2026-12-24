@@ -177,6 +177,7 @@ def main():
             page.locator(".hx-exit").click()
             wait_js(page, "() => !document.querySelector('.hx-experience') && document.body.dataset.house === 'false'")
             check(page.locator(".hx-experience").count() == 0, f"{width}: classic exit")
+            page.locator(".topnav:visible, .mobile-nav:visible").first.wait_for()
             check(page.locator(".topnav:visible, .mobile-nav:visible").count() == 1, f"{width}: original navigation retained, one bar at {page.viewport_size['width']} px")
             check(page.evaluate("document.body.dataset.house") == "false", f"{width}: house CSS deactivated")
             # Inspect canonical settings, not a duplicate house preference store.

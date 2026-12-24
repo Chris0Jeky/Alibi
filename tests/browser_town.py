@@ -227,8 +227,13 @@ def one_tap(browser):
     check(page.locator('.tw-try.tw-solved').count() == 0, 'a wrong square does not solve the one-tap case')
     page.locator('[data-try="1"]').click()
     check(page.locator('.tw-try.tw-solved h2').inner_text().strip() == 'The nephew did it.', 'one tap solves it')
-    page.wait_for_function(f"async () => (await ({SEEN})()).includes('scene')")
-    check(True, 'the one-tap case marks the floor-plan lesson as seen')
+    # wait_for_function takes a promise for a yes, so the store is read here until it has the answer.
+    for _ in range(40):
+        kept = 'scene' in page.evaluate(SEEN)
+        if kept:
+            break
+        page.wait_for_timeout(100)
+    check(kept, 'the one-tap case marks the floor-plan lesson as seen')
     page.evaluate("location.hash = '#/play/scene-01'")
     page.wait_for_selector('.tb [id^="who-"]')
     page.wait_for_timeout(500)

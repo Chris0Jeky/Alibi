@@ -337,10 +337,11 @@ with sync_playwright() as playwright:
         page.set_viewport_size({'width': width, 'height': 900})
         check(page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Tic-Tac-Toe fits {width}px')
         page.locator('.tic-panel').screenshot(path=str(OUT/f'board-{width}.png'))
-    route("/home")
+    route("/salon")
+    page.locator('.room-cards').wait_for()
     check(
         page.locator('.club-gamecard[data-id="tictactoe"]').count() == 1,
-        "Home advertises a distinct Tic-Tac-Toe game card",
+        "The games room advertises a distinct Tic-Tac-Toe game card",
     )
     check(not errors, "Tic-Tac-Toe controls produce no unhandled browser errors")
     print("PASS", len(checks), "Tic-Tac-Toe browser assertions.")
