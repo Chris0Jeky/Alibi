@@ -25,7 +25,12 @@ with sync_playwright() as pw:
             page.reload()
             page.wait_for_function('()=>navigator.serviceWorker.controller && window.AlibiDiagnostics?.getStatus().offlineReady')
             if route=='quiet/garden': page.wait_for_selector('.garden-inspiration')
+            elif route=='casebooks':page.wait_for_selector('.full-books .tw-case')
             else:page.wait_for_selector('.collection-atmosphere')
+            if route=='casebooks':
+                # Long cases are buildings in the town now; the page carries no museum picture.
+                check(page.evaluate('document.documentElement.scrollWidth<=innerWidth'),str(width)+' '+route+' fits the viewport')
+                continue
             # Wait until the current location's images can really decode, including lazy images.
             target=page.locator('.garden-inspiration' if route=='quiet/garden' else '.collection-atmosphere')
             # A tall figure may scroll its caption into view while its lazy image remains offscreen.
@@ -46,7 +51,7 @@ with sync_playwright() as pw:
     page.evaluate('location.hash="/home"');page.wait_for_selector('.tw-front')
     page.locator('.top-actions [data-action="menu"]').click()
     page.locator('dialog[open] [data-action="navigate"][data-page="quiet"][data-id=""]').click()
-    page.locator('a[href="#/quiet/classics"]:visible').first.click();page.wait_for_selector('[data-play="tideglass-morning"]')
+    page.locator('[data-route="classics"]:visible').first.click();page.wait_for_selector('[data-play="tideglass-morning"]')
     check(page.locator('[data-play="pairs-meadow"]').is_visible(),'The menu leads to the Quiet Wing game shelf')
     check(not any('metmuseum.org' in url or 'artic.edu' in url for url in requests),'Playing never fetches museum servers')
     check(not errors,'No uncaught errors across original and new navigation')

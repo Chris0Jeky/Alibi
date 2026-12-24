@@ -51,7 +51,7 @@ with sync_playwright() as pw:
         expect(page.locator('.play-title')).to_be_visible()
         expect(page.locator('[data-theatre-sound]')).not_to_be_visible()
         page.goto(URL + '/#/salon')
-        expect(page.locator('.theatre-screenings > summary')).to_contain_text('Optional short films')
+        expect(page.locator('.theatre-screenings > summary')).to_contain_text('Four short films')
         assert page.locator('.theatre-screenings').evaluate('(e)=>e.getBoundingClientRect().top') > 900
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'overflow'
         page.screenshot(path=str(OUT/f'games-room-{width}.png'), full_page=True)
