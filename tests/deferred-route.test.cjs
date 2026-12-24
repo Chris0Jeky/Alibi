@@ -51,6 +51,7 @@ function fixture(saved = false) {
       },
     },
     window: { scrollTo() {} },
+    scrollY: 0,
     clearTimeout() {},
     $: () => element,
     closeDialog() {},
@@ -65,6 +66,7 @@ function fixture(saved = false) {
     enabledCell: () => true,
     keyFor: (p) => p.id + '@' + p.revision,
     esc: String,
+    B: (label, action) => `<button data-action="${action}">${label}</button>`,
     AlibiActivities: {
       leave: async () => {
         left++;
@@ -94,6 +96,11 @@ function fixture(saved = false) {
     toast: (text) => messages.push(text),
     dialog: (title, body, actions) => dialogs.push({ title, body, actions }),
     revealPlayBoard() {},
+    // The optional files of a puzzle page are already there.
+    cfg: {},
+    chunk() {},
+    setTimeout,
+    clearTimeout,
     startLesson() {},
     old,
   });
@@ -103,7 +110,7 @@ function fixture(saved = false) {
     selectedCell=0, selectedPerson=null, sceneMarkMode='', pencil=false, brush=1, paused=false,
     checking=false, reviewing=false, feedback='', evidenceTab='', dossierTab=0, zoomed=false,
     accuseChoice=null, trailValue=0, settings={}, practice={}, storageFatal=false, saveError=false,
-    routeFocusSerial=0, practising=false;
+    routeFocusSerial=0, practising=false, returning=null, origin=null;
     ${routeSource}\n${pageSource}
     this.open=loadRoute; this.pendingPage=()=>{const prior=current;current=null;try{return playPageInner();}finally{current=prior;}};`,
     context,
@@ -139,7 +146,7 @@ test('a pending deferred route clears the old board and renders after leaving it
   assert.ok(f.renders.at(-1)?.left > 0);
   assert.equal(f.created.length, 0);
   assert.match(f.context.pendingPage(), /role="status"/);
-  assert.match(f.context.pendingPage(), /href="#\/library"/);
+  assert.match(f.context.pendingPage(), /data-action="back-to-collection">Back</);
   f.success();
   await pending;
   assert.equal(f.context.current, f.run);

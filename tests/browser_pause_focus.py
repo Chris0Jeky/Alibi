@@ -92,9 +92,6 @@ with sync_playwright() as pw:
             f"{name}: N does not enable pencil while paused",
         )
         page.evaluate("() => document.querySelector('.board-card [data-action=\"hint\"]').click()")
-        outside = page.locator('.play-nav [data-action="hint"]')
-        if outside.count():
-            outside.evaluate("el => el.click()")
         check(page.locator("dialog[open]").count() == 0, f"{name}: hint does not open while paused")
         after = page.evaluate("() => JSON.stringify(AlibiDiagnostics.getCurrent().state)")
         check(before == after, f"{name}: paused keyboard leaves the board unchanged")

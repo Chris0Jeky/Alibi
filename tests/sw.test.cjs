@@ -56,6 +56,7 @@ function setup(failInstall = false) {
   };
   const context = {
     URL,
+    Response: { redirect: (url) => ({ redirect: url }) },
     Request: class Request {
       constructor(url, options) {
         this.url = new URL(url, 'https://test.invalid/').href;
@@ -133,6 +134,12 @@ named('release install caches the emitted shell', async () => {
               !n.startsWith('enhanced-') &&
               !n.startsWith('pulseboard.') &&
               !n.startsWith('discovery-storage.') &&
+              !n.startsWith('covers.') &&
+              !n.startsWith('table.') &&
+              !n.startsWith('looks.') &&
+              !n.startsWith('ending.') &&
+              !n.startsWith('envelope.') &&
+              !n.startsWith('sealed-case.') &&
               !n.startsWith('eclipse-lab.') &&
               !n.startsWith('timeline-lab.') &&
               !n.startsWith('house.') &&
@@ -190,6 +197,12 @@ named('offline release includes core assets', () => {
         !n.startsWith('enhanced-') &&
         !n.startsWith('pulseboard.') &&
         !n.startsWith('discovery-storage.') &&
+        !n.startsWith('covers.') &&
+        !n.startsWith('table.') &&
+        !n.startsWith('looks.') &&
+        !n.startsWith('ending.') &&
+        !n.startsWith('envelope.') &&
+        !n.startsWith('sealed-case.') &&
         !n.startsWith('eclipse-lab.') &&
         !n.startsWith('timeline-lab.') &&
         !n.startsWith('house.') &&
@@ -211,6 +224,13 @@ named('activation claims clients without forcing install', async () => {
   check(x.calls.skip === 0, 'Installation never forces activation');
   await x.lifecycle('activate');
   check(x.calls.claim === 1, 'Activation claims clients');
+});
+
+named('a sent case is answered by a redirect home, with or without a connection', async () => {
+  const before = x.calls.network,
+    answer = await x.request('/case/', { mode: 'navigate' });
+  check(answer.redirect === 'https://test.invalid/', 'The browser keeps the fragment on the way');
+  check(x.calls.network === before, 'The link page needs no network once the app is installed');
 });
 
 named('navigation and alias routing use the cached shell', async () => {

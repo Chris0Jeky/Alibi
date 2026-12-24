@@ -95,103 +95,14 @@ body {
   display: block;
   margin-top: 4px;
 }
-.hero-row {
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 20px;
-}
-.hero.case-feature {
-  display: block;
-  padding: 34px;
-  min-height: 344px;
-  background: #142e35;
-}
-.feature-image {
-  position: absolute;
-  inset: 0;
-}
+
 .case-art {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.feature-image .case-art {
-  object-position: center 56%;
-}
-.feature-image::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, #102b32f2 0%, #102b32d9 35%, #102b3255 68%, #102b3210 100%);
-}
-.feature-copy {
-  position: relative;
-  max-width: 480px;
-}
-.case-feature .eyebrow {
-  color: #e2c18d;
-  font-size: 11px;
-}
-.case-feature h2 {
-  font-size: clamp(38px, 3.6vw, 58px);
-  color: #fff8e9;
-  line-height: 1.04;
-}
-.case-feature p {
-  color: #d1ded9;
-  font-size: 15px;
-  max-width: 370px;
-  line-height: 1.55;
-  margin: 18px 0 24px;
-}
-.feature-actions {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-.feature-actions > span {
-  font-size: 12px;
-  color: #c1cfc8;
-}
-.resume-card {
-  background: var(--paper);
-  border-color: var(--line);
-  padding: 26px;
-}
-.resume-card .eyebrow {
-  color: var(--muted);
-  font-size: 11px;
-}
-.resume-card .resume-icon {
-  background: var(--green-soft);
-  color: var(--green);
-  margin: 14px 0;
-}
-.resume-card h3 {
-  color: var(--ink);
-  font-size: 26px;
-}
-.resume-card p {
-  font-size: 14px;
-  color: var(--muted);
-}
-.resume-meta {
-  font-size: 12px;
-  color: var(--muted);
-  margin-block: 16px;
-}
-.resume-card .btn {
-  margin-top: auto;
-  background: var(--green);
-  color: white;
-  border-color: transparent;
-}
-.home-facts {
-  font-size: 12px;
-  gap: 22px;
-  padding-block: 14px;
-}
+
 .section-head {
   margin-top: 34px;
 }
@@ -202,26 +113,11 @@ body {
 .section-head .eyebrow {
   margin-bottom: 6px;
 }
-.daily-card {
-  min-height: 122px;
-  padding: 15px;
-  border-radius: var(--radius-md);
-}
-.daily-card h3 {
-  font-size: 16px;
-}
-.daily-card small,
+
 .tag {
   font-size: 12px;
 }
-.daily-art {
-  width: 76px;
-  min-width: 60px;
-}
-.daily-art .puzzle-art {
-  width: 88px;
-  height: 88px;
-}
+
 .book-card {
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -321,15 +217,11 @@ body {
 }
 .board-instruction,
 .case-intro,
-.evidence-list,
-.clue-item,
-.play-subtitle,
-.tool-help {
+.evidence-list {
   font-size: 14px;
 }
 .main-tools .tool,
-.tool,
-.tab-btn {
+.tool {
   min-height: 44px;
   font-size: 13px;
 }
@@ -346,9 +238,6 @@ body {
   font-size: 14px;
   min-height: 44px;
 }
-.evidence-panel p,
-.evidence-content p,
-.witness-statement,
 .clue-text {
   font-size: 15px;
 }
@@ -359,8 +248,7 @@ body {
 }
 .panel p,
 .setting-row label,
-.privacy-copy p,
-.lesson-copy p {
+.privacy-copy p {
   font-size: 16px;
 }
 .setting-row small,
@@ -419,16 +307,7 @@ html[data-large='true'] .case-intro,
 html[data-large='true'] .evidence-list {
   font-size: 18px;
 }
-html[data-theme='night'] .resume-card {
-  background: var(--paper);
-}
-html[data-theme='night'] .resume-card h3 {
-  color: var(--ink);
-}
-html[data-theme='night'] .resume-card .btn {
-  background: var(--green);
-  color: #152922;
-}
+
 html[data-theme='night'] .book-number {
   color: #fff4d9;
 }
@@ -439,25 +318,18 @@ html[data-theme='night'] .book-number {
   .main {
     padding-inline: 28px;
   }
-  .hero-row {
-    grid-template-columns: minmax(0, 1fr) 245px;
-  }
-  .hero.case-feature {
-    padding: 28px;
-  }
-  .feature-actions > span {
-    display: none;
-  }
-  .daily-card {
-    padding: 12px;
-  }
-  .daily-art {
-    width: 60px;
-  }
 }
+/* The page takes the whole width where the side menu is hidden: on a phone, and by some games. */
 @media (max-width: 1000px) {
   .shell {
-    display: block;
+    display: flex;
+  }
+  .sidebar {
+    flex: 0 0 215px;
+  }
+  .main-wrap {
+    flex: 1;
+    min-width: 0;
   }
   .main {
     padding: 24px 24px 110px;
@@ -465,12 +337,7 @@ html[data-theme='night'] .book-number {
   .topbar {
     padding-inline: 24px;
   }
-  .hero-row {
-    grid-template-columns: minmax(0, 1fr) 250px;
-  }
-  .hero.case-feature {
-    min-height: 330px;
-  }
+
   .mobile-nav button {
     min-height: 56px;
     font-size: 12px;
@@ -507,79 +374,7 @@ html[data-theme='night'] .book-number {
   .welcome .date {
     display: none;
   }
-  .hero-row {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .hero.case-feature {
-    min-height: 294px;
-    padding: 25px 22px;
-    border-radius: var(--radius-md);
-  }
-  .case-feature h2 {
-    font-size: 42px;
-  }
-  .case-feature p {
-    font-size: 14px;
-    margin: 14px 0 20px;
-  }
-  .case-feature .eyebrow {
-    font-size: 11px;
-  }
-  .feature-image .case-art {
-    object-position: 65% center;
-  }
-  .feature-image::after {
-    background: linear-gradient(90deg, #102b32eb, #102b3299 62%, #102b3233);
-  }
-  .resume-card {
-    padding: 18px;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    column-gap: 12px;
-  }
-  .resume-card .eyebrow {
-    grid-column: 1;
-    margin-bottom: 6px;
-  }
-  .resume-card h3 {
-    grid-column: 1;
-    font-family: Georgia, serif;
-    font-size: 23px;
-  }
-  .resume-card h3 br {
-    display: none;
-  }
-  .resume-card h3 br::after {
-    content: ' ';
-  }
-  .resume-card .resume-icon,
-  .resume-card p,
-  .resume-card .resume-meta {
-    display: none;
-  }
-  .resume-card .btn {
-    grid-column: 2;
-    grid-row: 1 / 3;
-    align-self: center;
-    margin: 0;
-    font-size: 13px;
-    max-width: 132px;
-    padding: 12px;
-  }
-  .resume-card .btn .icon {
-    display: none;
-  }
-  .home-facts {
-    gap: 14px;
-    justify-content: space-between;
-    font-size: 11px;
-    padding-block: 12px;
-  }
-  .home-facts .icon {
-    width: 16px;
-  }
+
   .section-head {
     margin: 26px 0 14px;
     align-items: center;
@@ -596,24 +391,7 @@ html[data-theme='night'] .book-number {
     padding-inline: 4px;
     max-width: 100px;
   }
-  .daily-grid {
-    grid-template-columns: 1fr;
-    gap: 9px;
-  }
-  .daily-card {
-    min-height: 96px;
-    padding: 12px 16px;
-  }
-  .daily-art {
-    width: 65px;
-  }
-  .daily-art .puzzle-art {
-    width: 74px;
-    height: 74px;
-  }
-  .daily-card h3 {
-    font-size: 17px;
-  }
+
   .book-grid {
     grid-template-columns: 1fr;
     gap: 16px;
@@ -696,10 +474,7 @@ html[data-theme='night'] .book-number {
   .chapter h3 {
     font-size: 17px;
   }
-  .chapter-number {
-    width: 32px;
-    height: 32px;
-  }
+
   .playing .main {
     padding: 16px 12px 108px;
   }

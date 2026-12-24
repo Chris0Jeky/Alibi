@@ -666,7 +666,8 @@ export function mountSurface(root, adapter, options = {}) {
       return;
     }
     const cell = e.target.closest('[data-cell]');
-    if (!cell) return;
+    // Focus arrows must not swallow Ctrl, Cmd, or Alt (Alt+Left is Back).
+    if (!cell || e.ctrlKey || e.metaKey || e.altKey) return;
     const delta = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 8, ArrowUp: -8 }[e.key];
     if (delta) {
       e.preventDefault();

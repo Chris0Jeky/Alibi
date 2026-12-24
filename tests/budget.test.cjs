@@ -254,8 +254,14 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       // #884 Club controls refuse after a save conflict (one requireSavable() guard), merged with
       // main after #896/#889: 135,556 -> 135,612 (+56). 87 x 64 would leave 4, so 127 KiB + 5,632
       // (88 x 64) leaves 68 for identity/hash noise. No feature room.
-      info.javascriptGzipBytes < 127 * 1024 + 5632,
-      'Application bundle stays under 127 KiB + 5,632 bytes gzip',
+      // Seeded cover art (src/covers.js): the drawings are an optional chunk outside startup
+      // and the precache; startup carries only the hook in AlibiUI.art (use the chunk when
+      // present, data-cover for redrawing what is already shown, a script tag after load) and
+      // the chunk URL in the config. Measured 135,663 -> 135,775 (+112) on main after #995,
+      // after dropping a delay and an attribute branch. Excess 95; 127 KiB + 5,760 (90 x 64)
+      // leaves 33 for identity/hash noise. No feature room.
+      info.javascriptGzipBytes < 127 * 1024 + 5760,
+      'Application bundle stays under 127 KiB + 5,760 bytes gzip',
     );
   });
   await t.test('Privacy copy is deferred, precached and inline only in standalone', () => {
@@ -290,6 +296,19 @@ test('shell and content stay inside the existing ceilings', async (t) => {
     // Measured 6,940 bytes, 3,198 gzip.
     assert.ok(info.privacyChunkGzipBytes < 4 * 1024, 'The Privacy chunk stays under 4 KiB gzip');
   });
+  await t.test('The harbour drawing is deferred, precached and inline only in standalone', () => {
+    // 2,449 gzip bytes that every visit downloaded and only #/lab draws with.
+    const matches = assetNames.filter((name) => /^atlas\.[a-f0-9]{12}\.js$/.test(name)),
+      app = assetNames.find((name) => /^alibi\.[a-f0-9]{12}\.js$/.test(name)),
+      text = (name) => fs.readFileSync(path.join(root, name), 'utf8');
+    assert.equal(matches.length, 1, 'One hashed atlas chunk is emitted');
+    assert.ok(serviceWorker.includes(`"./assets/${matches[0]}"`), 'The atlas chunk is precached');
+    assert.ok(!text('dist/index.html').includes(matches[0]), 'It is not a startup script');
+    assert.ok(text(`dist/assets/${app}`).includes(`"atlas":"./assets/${matches[0]}"`));
+    assert.match(text(`dist/assets/${matches[0]}`), /WEST QUAY/);
+    assert.doesNotMatch(text(`dist/assets/${app}`), /ALIBI {2}\/ {2}WEST QUAY/);
+    assert.match(text('alibi-deluxe-play.html'), /ALIBI {2}\/ {2}WEST QUAY/);
+  });
   await t.test('Voices is deferred, precached and within its budgets', () => {
     // The Voices sheet, survey form, rating row, panels and delivery queue: one deferred chunk,
     // precached so feedback works offline, never a startup script.
@@ -308,6 +327,156 @@ test('shell and content stay inside the existing ceilings', async (t) => {
     // Measured 19,704 bytes, 8,543 gzip.
     assert.ok(info.voicesChunkBytes < 20 * 1024, 'The Voices chunk stays under 20 KiB');
     assert.ok(info.voicesChunkGzipBytes < 9 * 1024, 'The Voices chunk stays under 9 KiB gzip');
+  });
+  await t.test('cover art is optional, outside startup, the core shell and standalone', () => {
+    const matches = assetNames.filter((name) => /^covers\.[a-f0-9]{12}\.js$/.test(name));
+    assert.equal(matches.length, 1, 'One hashed cover-art chunk is emitted');
+    const url = `./assets/${matches[0]}`,
+      chunk = fs.readFileSync(path.join(root, 'dist', url));
+    assert.equal(chunk.length, info.coversChunkBytes, 'Cover-art chunk bytes are reported');
+    assert.equal(zlib.gzipSync(chunk).length, info.coversChunkGzipBytes);
+    assert.ok(
+      !serviceWorker.includes(url),
+      'The chunk is not precached; offline keeps the static art',
+    );
+    assert.ok(
+      !fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8').includes(matches[0]),
+      'The chunk is not a startup script',
+    );
+    const app = fs.readFileSync(
+      path.join(
+        root,
+        'dist/assets',
+        assetNames.find((n) => /^alibi\.[a-f0-9]{12}\.js$/.test(n)),
+      ),
+      'utf8',
+    );
+    assert.ok(app.includes(`"covers":"${url}"`), 'The app config names the chunk');
+    assert.doesNotMatch(app, /cv-turn/, 'The drawings stay out of the application bundle');
+    const standalone = fs.readFileSync(path.join(root, 'alibi-deluxe-play.html'), 'utf8');
+    assert.match(standalone, /"covers":null/, 'The standalone file keeps the static drawings');
+    assert.doesNotMatch(standalone, /cv-turn/);
+    // Measured 22,466 bytes / 9,674 gzip for thirteen generators, the plate and the motion styles.
+    assert.ok(info.coversChunkBytes < 24 * 1024, 'The cover-art chunk stays under 24 KiB');
+    assert.ok(info.coversChunkGzipBytes < 10 * 1024, 'The cover-art chunk stays under 10 KiB gzip');
+  });
+  await t.test(
+    'the scene table is optional, outside startup, the core shell and standalone',
+    () => {
+      const matches = assetNames.filter((name) => /^table\.[a-f0-9]{12}\.js$/.test(name));
+      assert.equal(matches.length, 1, 'One hashed table chunk is emitted');
+      const url = `./assets/${matches[0]}`,
+        chunk = fs.readFileSync(path.join(root, 'dist', url));
+      assert.equal(chunk.length, info.tableChunkBytes, 'Table chunk bytes are reported');
+      assert.equal(zlib.gzipSync(chunk).length, info.tableChunkGzipBytes);
+      assert.ok(!chunk.includes('TABLE_CSS'), 'The chunk carries its own styles');
+      assert.ok(
+        !serviceWorker.includes(url),
+        'The chunk is not precached; it caches itself when used',
+      );
+      assert.ok(
+        !fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8').includes(matches[0]),
+        'The chunk is not a startup script',
+      );
+      const app = fs.readFileSync(
+        path.join(
+          root,
+          'dist/assets',
+          assetNames.find((n) => /^alibi\.[a-f0-9]{12}\.js$/.test(n)),
+        ),
+        'utf8',
+      );
+      assert.ok(app.includes(`"table":"${url}"`), 'The app config names the chunk');
+      assert.doesNotMatch(app, /tb-seat/, 'The table stays out of the application bundle');
+      const standalone = fs.readFileSync(path.join(root, 'alibi-deluxe-play.html'), 'utf8');
+      assert.match(standalone, /"table":null/, 'The standalone file keeps the ordinary scene page');
+      assert.doesNotMatch(standalone, /tb-seat/);
+      // Measured 46,351 bytes / 16,307 gzip for the plan, its rules, input and styles.
+      assert.ok(info.tableChunkBytes < 56 * 1024, 'The table chunk stays under 56 KiB');
+      assert.ok(info.tableChunkGzipBytes < 16 * 1024, 'The table chunk stays under 16 KiB gzip');
+    },
+  );
+  await t.test(
+    'a sealed case is optional, and its link page previews without naming a puzzle',
+    () => {
+      const matches = assetNames.filter((name) => /^envelope\.[a-f0-9]{12}\.js$/.test(name)),
+        pictures = assetNames.filter((name) => /^sealed-case\.[a-f0-9]{12}\.jpg$/.test(name));
+      assert.equal(matches.length, 1, 'One hashed envelope chunk is emitted');
+      assert.equal(pictures.length, 1, 'One preview picture is emitted');
+      const chunk = fs.readFileSync(path.join(root, 'dist/assets', matches[0])),
+        app = fs.readFileSync(
+          path.join(
+            root,
+            'dist/assets',
+            assetNames.find((name) => /^alibi\.[a-f0-9]{12}\.js$/.test(name)),
+          ),
+          'utf8',
+        ),
+        page = fs.readFileSync(path.join(root, 'dist/case/index.html')),
+        picture = fs.statSync(path.join(root, 'dist/assets', pictures[0])).size;
+      assert.equal(info.sealedCaseBytes, chunk.length + page.length + picture);
+      assert.equal(zlib.gzipSync(chunk).length, info.envelopeChunkGzipBytes);
+      assert.ok(!chunk.includes('ENVELOPE_CSS'), 'The chunk carries its own styles');
+      assert.ok(
+        app.includes(`"envelope":"./assets/${matches[0]}"`),
+        'The app config names the chunk',
+      );
+      assert.match(
+        fs.readFileSync(path.join(root, 'alibi-deluxe-play.html'), 'utf8'),
+        /"envelope":null/,
+        'The standalone file opens a sent puzzle as it is',
+      );
+      for (const name of [matches[0], pictures[0], 'case/index.html'])
+        assert.ok(!serviceWorker.includes(name), `${name} is not precached`);
+      // Chat apps read this page; the puzzle is in the fragment, which never leaves the browser.
+      const html = String(page);
+      assert.match(html, /property="og:image" content="https:\/\/[^"]+\/assets\/sealed-case\./);
+      assert.ok(html.includes(pictures[0]), 'The preview names the emitted picture');
+      assert.match(html, /name="robots" content="noindex"/);
+      const script = html.match(/<script>([\s\S]*)<\/script>/)[1],
+        allowed = `'sha256-${require('node:crypto').createHash('sha256').update(script).digest('base64')}'`;
+      assert.ok(
+        fs.readFileSync(path.join(root, 'dist/_headers'), 'utf8').includes(allowed),
+        'The page policy admits its forwarding script',
+      );
+      // Measured 4,748 gzip for the envelope, its motion and styles, and a 35,839 byte picture.
+      assert.ok(info.envelopeChunkGzipBytes < 5 * 1024, 'The envelope stays under 5 KiB gzip');
+      assert.ok(picture < 48 * 1024, 'The preview picture stays under 48 KiB');
+    },
+  );
+  await t.test('the looks are optional, outside startup, the core shell and standalone', () => {
+    const matches = assetNames.filter((name) => /^looks\.[a-f0-9]{12}\.js$/.test(name));
+    assert.equal(matches.length, 1, 'One hashed looks chunk is emitted');
+    const read = (file) => fs.readFileSync(path.join(root, file)),
+      chunk = read('dist/assets/' + matches[0]),
+      app = read('dist/assets/' + assetNames.find((n) => /^alibi\.[a-f0-9]{12}\.js$/.test(n)));
+    assert.equal(zlib.gzipSync(chunk).length, info.looksChunkGzipBytes);
+    assert.ok(!chunk.includes('LOOKS_CSS'), 'The chunk carries its own styles');
+    assert.ok(!serviceWorker.includes(matches[0]), 'The looks are not precached');
+    assert.ok(app.includes(`"looks":"./assets/${matches[0]}"`), 'The app config names the chunk');
+    assert.ok(
+      read('alibi-deluxe-play.html').includes('"looks":null'),
+      'The standalone file keeps the ordinary colours',
+    );
+    // Measured 4,564 gzip: two palettes of the table, three of every other page, and the choice.
+    assert.ok(info.looksChunkGzipBytes < 5 * 1024, 'The looks stay under 5 KiB gzip');
+  });
+  await t.test('the ending is optional, outside startup, the core shell and standalone', () => {
+    const matches = assetNames.filter((name) => /^ending\.[a-f0-9]{12}\.js$/.test(name));
+    assert.equal(matches.length, 1, 'One hashed ending chunk is emitted');
+    const read = (file) => fs.readFileSync(path.join(root, file)),
+      chunk = read('dist/assets/' + matches[0]),
+      app = read('dist/assets/' + assetNames.find((n) => /^alibi\.[a-f0-9]{12}\.js$/.test(n)));
+    assert.equal(zlib.gzipSync(chunk).length, info.endingChunkGzipBytes);
+    assert.ok(!chunk.includes('ENDING_CSS'), 'The chunk carries its own styles');
+    assert.ok(!serviceWorker.includes(matches[0]), 'The ending is not precached');
+    assert.ok(app.includes(`"ending":"./assets/${matches[0]}"`), 'The app config names the chunk');
+    assert.ok(
+      read('alibi-deluxe-play.html').includes('"ending":null'),
+      'The standalone file keeps the plain dialog',
+    );
+    // Measured 2,999 gzip: the panel, the stamp and the board's bow.
+    assert.ok(info.endingChunkGzipBytes < 3.5 * 1024, 'The ending stays under 3.5 KiB gzip');
   });
   await t.test('platform and identity stay within their gzip budget', () => {
     assert.ok(info.platformGzipBytes < 6 * 1024, 'Platform and identity stay under 6 KiB gzip');

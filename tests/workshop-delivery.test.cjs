@@ -49,6 +49,11 @@ test('optional bytes are counted once in delivery and never hidden from totals',
     'blockMotionBytes',
     'houseBytes',
     'workshopCollectionBytes',
+    'coversChunkBytes',
+    'tableChunkBytes',
+    'looksChunkBytes',
+    'endingChunkBytes',
+    'sealedCaseBytes',
   ];
   assert.equal(
     info.coreOfflineBytes,

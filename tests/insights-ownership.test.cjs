@@ -33,6 +33,7 @@ function fixture(method) {
     route: {},
     C: { loadInsights: () => pending },
     $: () => modal,
+    byId: () => null,
     blocked: () => false,
     nextLabel: () => 'View family list',
     esc: (text) => text,
@@ -114,6 +115,12 @@ for (const method of ['showHint', 'reviewRecord', 'forced']) {
       'dialog open or close',
       (f) => {
         f.modal.open = !f.modal.open;
+      },
+    ],
+    [
+      'looking back at an earlier move',
+      (f) => {
+        f.context.byId = (id) => (id === 'tb-past' ? {} : null);
       },
     ],
   ]) {

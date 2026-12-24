@@ -46,6 +46,11 @@ test('optional pack bytes remain part of the complete distribution accounting', 
     'blockMotionBytes',
     'houseBytes',
     'workshopCollectionBytes',
+    'coversChunkBytes',
+    'tableChunkBytes',
+    'looksChunkBytes',
+    'endingChunkBytes',
+    'sealedCaseBytes',
   ];
   assert.equal(
     names.reduce((n, key) => n + info[key], 0),

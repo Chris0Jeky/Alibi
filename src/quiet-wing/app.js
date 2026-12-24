@@ -275,6 +275,9 @@
             .join(
               '',
             )}<div class="rail-bottom"><a href="#/home">← Puzzle<br>cabinet</a></div></nav><main class="main" id="main" tabindex="-1"></main></div><button class="zen-exit" data-act="zen">Exit Zen</button>`;
+        // A phone with large text has more tabs than fit; the one in use stays in sight.
+        const tab = $('.rail .active');
+        if (tab) tab.parentNode.scrollLeft = tab.offsetLeft - 99;
         $('#app').onclick = async (e) => {
           const b = e.target.closest('button');
           if (!b) return;

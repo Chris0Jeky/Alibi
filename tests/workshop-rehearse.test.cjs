@@ -85,6 +85,7 @@ function fixture({ verified = true, busy = false } = {}) {
     AlibiClub: { assistance: () => 'off', projected: (_p, state) => ({ state }) },
     AlibiTheatre: { moment() {} },
     $: () => ({ textContent: '', scrollIntoView() {} }),
+    byId: () => null,
     setSaveLabel() {},
     feedbackSound() {},
     render() {},
@@ -113,8 +114,8 @@ function fixture({ verified = true, busy = false } = {}) {
         channel = { postMessage: () => globalThis.__posts++, addEventListener: (_, fn) => (listener = fn) },
         listener = null, sessionSeconds = 3, hintAction = null, draftSave = Promise.resolve(),
         packs = [{}], settings = {}, cfg = { version: 'test' },
-        accuseChoice = null, trailValue = 1, route = { page: 'play', id: '', book: '' }, books = [],
-        prefs = { seen: [], favorites: [] };
+        accuseChoice = null, table = null, trailValue = 1, route = { page: 'play', id: '', book: '' }, books = [],
+        prefs = { seen: [], favorites: [] }, caseReturn = null, origin = null, returning = null;
       globalThis.__posts = 0;
       ${source}
       const rehearseAction = async () => { const el = { dataset: {} }; switch ('rehearse-draft') { ${rehearseCase} } };

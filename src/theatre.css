@@ -488,6 +488,10 @@ html[data-large='true'] .theatre-note {
   .theatre-rail-title {
     font-size: 16px;
   }
+  /* One line on a phone: the name of the room and its settings. */
+  .theatre-rail-title small {
+    display: none;
+  }
   .theatre-rail-title svg {
     width: 28px;
     height: 28px;

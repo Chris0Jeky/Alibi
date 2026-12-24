@@ -1,0 +1,1350 @@
+/* The lamplit table (src/table.js). Injected by its own chunk, so nothing here costs startup.
+Every colour, material and light is a named token in this first block. The daylight block after it
+shows how another look starts: name what differs, and leave the rules below alone. */
+html {
+  --tb-wood-1: #2a211b;
+  --tb-wood-2: #1a1613;
+  --tb-wood:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 148px),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 230, 190, 0.022) 0 2px,
+      transparent 2px 7px,
+      rgba(0, 0, 0, 0.05) 7px 9px,
+      transparent 9px 17px
+    ),
+    linear-gradient(var(--tb-wood-1), var(--tb-wood-2));
+  --tb-light: rgba(255, 206, 128, 0.5);
+  --tb-light-2: rgba(240, 180, 96, 0.22);
+  --tb-dark: rgba(8, 11, 14, 0.78);
+  --tb-shade: rgba(16, 20, 26, 0.5);
+  --tb-pool: rgba(255, 208, 112, 0.36);
+  --tb-stripe: rgba(35, 88, 97, 0.62);
+  --tb-glass: rgba(40, 44, 43, 0.86);
+  --tb-edge: rgba(255, 240, 210, 0.16);
+  --tb-well: linear-gradient(rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.2));
+  --tb-well-in: inset 0 3px 8px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 232, 190, 0.14);
+  --tb-text: #ece3cf;
+  --tb-glow: #f0c67a;
+  --tb-held: #f0c67a;
+  --tb-on: #f0c67a;
+  --tb-on-ink: #2a1e08;
+  --tb-on-wash: rgba(240, 198, 122, 0.17);
+  --tb-on-edge: rgba(240, 198, 122, 0.45);
+  --tb-go: linear-gradient(#f6d491, #dfae58);
+  --tb-sunk: rgba(0, 0, 0, 0.18);
+  --tb-gone: rgba(255, 240, 210, 0.72);
+  --tb-gone-edge: rgba(255, 232, 190, 0.34);
+  --tb-panel: #1d292c;
+  --tb-paper: #f4ecdb;
+  --tb-slip: linear-gradient(#fffaf0, #f6ecd6);
+  --tb-ink: #1f2a2c;
+  --tb-ink-2: #55605c;
+  --tb-rule: rgba(31, 42, 44, 0.15);
+  --tb-strike: rgba(31, 42, 44, 0.4);
+  --tb-over: rgba(255, 201, 92, 0.7);
+  --tb-open: rgba(150, 102, 26, 0.5);
+  --tb-stamp: rgba(244, 236, 219, 0.92);
+  --tb-brass: #c9a15a;
+  --tb-brass-ink: #7c5a1c;
+  --tb-yes: #47653b;
+  --tb-no: #9a4335;
+  --tb-glass-pane: #3e7f82;
+  --tb-rim: #c9a15a;
+  --tb-face: #fff8e8;
+  --tb-milled: #8a7c62 0 10deg, #cbb88f 10deg 20deg;
+  --tb-who-0: #3f6d57;
+  --tb-who-1: #a4553c;
+  --tb-who-2: #5b4a86;
+  --tb-who-3: #2f6684;
+  --tb-who-4: #4b4640;
+  --tb-room-0: #e8d3a8;
+  --tb-room-1: #bfd3d3;
+  --tb-room-2: #e6c3ac;
+  --tb-room-3: #cfd8b4;
+  --tb-room-4: #d9cbe0;
+  --tb-room-5: #f3dfa6;
+  --tb-room-6: #e3c6ca;
+  --tb-room-7: #c5dccf;
+  --tb-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --tb-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --tb-t: 240ms;
+  --tb-drop: 0 2px 3px rgba(0, 0, 0, 0.35), 0 22px 44px -8px rgba(0, 0, 0, 0.62);
+}
+html.tb-daylight {
+  --tb-wood-1: #d9c6a4;
+  --tb-wood-2: #b79e78;
+  --tb-light: rgba(255, 246, 220, 0.75);
+  --tb-light-2: rgba(255, 246, 220, 0.3);
+  --tb-dark: rgba(92, 70, 40, 0.3);
+  --tb-shade: rgba(70, 60, 48, 0.24);
+  --tb-glass: rgba(255, 252, 245, 0.9);
+  --tb-edge: rgba(70, 50, 20, 0.2);
+  --tb-well: linear-gradient(rgba(90, 64, 30, 0.34), rgba(90, 64, 30, 0.16));
+  --tb-well-in: inset 0 3px 8px rgba(60, 40, 10, 0.35), 0 1px 0 rgba(255, 255, 255, 0.5);
+  --tb-text: #23302f;
+  --tb-glow: #7c5a1c;
+  --tb-held: #1b2625;
+  --tb-gone: rgba(50, 35, 10, 0.82);
+  --tb-gone-edge: rgba(60, 40, 10, 0.4);
+  --tb-panel: #f7f2e7;
+  --tb-paper: #fffcf5;
+}
+/* The page around the table steps back; banners keep their place above it. */
+html:has(.tb) {
+  overflow: hidden;
+}
+/* A notice above the app, such as the hosted Beta one, takes its share of the window. */
+body:has(.tb) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--tb-wood-2);
+}
+body:has(.tb) > #app {
+  flex: 1;
+  min-height: 0;
+}
+.shell.playing:has(.tb) {
+  display: block;
+  height: 100%;
+  min-height: 0;
+  background: none;
+}
+.shell:has(.tb) > :not(.main-wrap),
+.main-wrap:has(.tb) > :not(.main, .banner),
+.main:has(.tb) > :not(.tb, .practice-return),
+body:has(.tb) > .zen-exit {
+  display: none !important;
+}
+.main-wrap:has(.tb) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+.main:has(.tb) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0 !important;
+  overflow: hidden;
+}
+.main:has(.tb) > .practice-return {
+  margin: 6px 10px 0;
+}
+#tb-room {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  display: none;
+  overflow: hidden;
+  background: var(--tb-wood);
+}
+body:has(.tb) > #tb-room {
+  display: block;
+}
+/* Drawn once and moved by transform: 100vmax wide, scaled about three times. */
+#tb-room > i {
+  position: absolute;
+  top: -50vmax;
+  left: -50vmax;
+  width: 100vmax;
+  height: 100vmax;
+  background:
+    radial-gradient(
+      closest-side,
+      var(--tb-light) 0,
+      var(--tb-light-2) 17%,
+      transparent 33%,
+      transparent 100%
+    ),
+    radial-gradient(closest-side, transparent 20%, var(--tb-dark) 52%);
+  box-shadow: 0 0 0 100vmax var(--tb-dark);
+  transition: transform 0.6s var(--tb-ease);
+  will-change: transform;
+}
+.tb-plain #tb-room > i {
+  display: none;
+}
+.tb {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  overflow: hidden;
+  color: var(--tb-text);
+  font-size: 16px;
+  line-height: 1.45;
+}
+/* A case that arrived sealed, until its envelope is opened. */
+.tb[inert] {
+  opacity: 0;
+}
+.tb button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: inherit;
+}
+.tb button:disabled {
+  opacity: 0.4;
+}
+.tb button:focus-visible {
+  outline: 3px solid var(--tb-brass);
+  outline-offset: 2px;
+}
+.tb :is(h1, h2) {
+  font-family: var(--tb-serif);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.tb p {
+  color: inherit;
+}
+.tb .icon {
+  width: 24px;
+  height: 24px;
+}
+.tb-in {
+  display: grid;
+  grid-template-rows: 52px auto auto minmax(90px, 1fr) auto;
+  justify-items: center;
+  height: 100%;
+  overflow: hidden auto;
+}
+.tb-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 0 8px;
+}
+.tb .tb-back,
+.tb .tb-round {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  font-size: 14px;
+}
+.tb-back span {
+  display: none;
+}
+.tb-round .icon {
+  stroke-width: 2.4;
+}
+.tb-title {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.tb h1 {
+  overflow: hidden;
+  font-size: 18px;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tb-title > div {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.tb :is(.save-state, .difficulty) {
+  color: inherit;
+  font: inherit;
+}
+.tb .bars {
+  display: none;
+}
+.tb-title .save-state .icon {
+  width: 12px;
+  height: 12px;
+}
+.tb-title #timer {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The plan on its paper. The margin carries the letters and numbers the clues use. */
+.tb-sheet {
+  --b: clamp(230px, min(100cqw - 16px, 100cqh - 352px), 660px);
+  position: relative;
+  width: var(--b);
+  aspect-ratio: 1;
+  padding: 20px 8px 8px 20px;
+  border-radius: 3px;
+  background: var(--tb-paper);
+  box-shadow: var(--tb-drop);
+}
+.tb-axis {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  left: 20px;
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  height: 20px;
+  color: var(--tb-ink-2);
+  font: 600 12px/20px var(--font-ui);
+  text-align: center;
+}
+.tb-axis.tb-rows {
+  top: 20px;
+  right: auto;
+  bottom: 8px;
+  left: 0;
+  grid-auto-flow: row;
+  grid-auto-rows: 1fr;
+  align-items: center;
+  width: 20px;
+  height: auto;
+}
+.tb-board {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.tb-plan {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tb-plan * {
+  fill: none;
+  stroke: var(--tb-ink);
+}
+.tb-plan rect:is([class^='tb-room'], .tb-tone) {
+  stroke: none;
+}
+.tb-wash {
+  opacity: 0.66;
+}
+.tb-room-0 {
+  fill: var(--tb-room-0);
+}
+.tb-room-1 {
+  fill: var(--tb-room-1);
+}
+.tb-room-2 {
+  fill: var(--tb-room-2);
+}
+.tb-room-3 {
+  fill: var(--tb-room-3);
+}
+.tb-room-4 {
+  fill: var(--tb-room-4);
+}
+.tb-room-5 {
+  fill: var(--tb-room-5);
+}
+.tb-room-6 {
+  fill: var(--tb-room-6);
+}
+.tb-room-7 {
+  fill: var(--tb-room-7);
+}
+/* The squares a chosen clue leaves. */
+#tb-may {
+  fill: url(#tb-lines);
+  stroke: none;
+}
+#tb-lines path {
+  stroke: var(--tb-stripe);
+  stroke-width: 5;
+}
+.tb-tone {
+  fill: transparent;
+  transition: fill var(--tb-t) var(--tb-ease);
+}
+.tb-tone.tb-lit {
+  fill: var(--tb-pool);
+}
+.tb-tone.tb-dim {
+  fill: var(--tb-shade);
+}
+.tb-hair {
+  opacity: 0.22;
+}
+.tb-door {
+  stroke-width: 1.4;
+  opacity: 0.38;
+}
+.tb-thing {
+  stroke-width: 2;
+  stroke-linejoin: round;
+  opacity: 0.62;
+}
+.tb-wall {
+  stroke-width: 7;
+}
+.tb-outer {
+  stroke-width: 10;
+}
+.tb-names text {
+  fill: var(--tb-ink);
+  stroke: none;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  opacity: 0.78;
+}
+.tb-cells {
+  position: absolute;
+  inset: 1.17%;
+  display: grid;
+  grid-template: repeat(var(--n), 1fr) / repeat(var(--n), 1fr);
+}
+.tb .tb-cell {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  place-items: center;
+}
+.tb .tb-cell:focus-visible {
+  z-index: 3;
+  outline: 3px solid var(--tb-glass-pane);
+  outline-offset: -4px;
+}
+.tb-cell.tb-open {
+  box-shadow: inset 0 0 0 1.5px var(--tb-open);
+}
+.tb .tb-cell.tb-over {
+  background: var(--tb-over);
+  box-shadow: inset 0 0 0 3px var(--tb-brass-ink);
+}
+.tb-cell.tb-clash {
+  box-shadow: inset 0 0 0 3px var(--tb-no);
+}
+.tb-clash::after {
+  content: '!';
+  position: absolute;
+  top: 2px;
+  right: 7px;
+  color: var(--tb-no);
+  font: 700 15px var(--font-ui);
+}
+.tb-pen {
+  position: absolute;
+  right: 4px;
+  bottom: 5px;
+  left: 9px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 5px;
+  color: var(--tb-ink);
+  font: italic 600 clamp(15px, 4cqw, 22px) / 1.05 var(--tb-serif);
+}
+.tb-pen s {
+  text-decoration-color: var(--tb-no);
+  text-decoration-thickness: 2px;
+}
+.tb-cross {
+  position: absolute;
+  inset: 26%;
+  background:
+    linear-gradient(45deg, transparent 47%, var(--tb-no) 47% 53%, transparent 53%),
+    linear-gradient(-45deg, transparent 47%, var(--tb-no) 47% 53%, transparent 53%);
+  opacity: 0.75;
+}
+
+/* Pieces. */
+.tb-disc,
+#tb-ghost .tb-disc {
+  --d: 74%;
+  position: relative;
+  display: grid;
+  width: var(--d);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.42), transparent 42%),
+    radial-gradient(circle, var(--hue) 57%, #0005 58% 60%, var(--tb-rim) 61% 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    0 3px 4px rgba(0, 0, 0, 0.4),
+    0 9px 12px -3px rgba(0, 0, 0, 0.42);
+  color: var(--tb-face);
+  font: 600 clamp(20px, 6cqmin, 38px) / 1 var(--tb-serif);
+}
+.tb-disc b {
+  position: relative;
+  font-weight: 600;
+}
+.tb-who-0 {
+  --hue: var(--tb-who-0);
+}
+.tb-who-1 {
+  --hue: var(--tb-who-1);
+}
+.tb-who-2 {
+  --hue: var(--tb-who-2);
+}
+.tb-who-3 {
+  --hue: var(--tb-who-3);
+}
+.tb-who-4 {
+  --hue: var(--tb-who-4);
+}
+.tb-disc.tb-victim {
+  background: repeating-conic-gradient(var(--tb-milled));
+}
+.tb-victim::before {
+  content: '';
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.3), transparent 42%), var(--hue);
+}
+.tb-cell .tb-disc {
+  touch-action: none;
+}
+.tb-cell .tb-new {
+  animation: tb-land 0.42s var(--tb-ease);
+}
+@keyframes tb-land {
+  0% {
+    transform: translateY(-26px) scale(1.34);
+    box-shadow: 0 34px 30px rgba(0, 0, 0, 0.35);
+  }
+  62% {
+    transform: none;
+  }
+  78% {
+    transform: scale(0.955);
+  }
+}
+.tb-ring {
+  position: absolute;
+  inset: 0;
+  width: 74%;
+  margin: auto;
+  aspect-ratio: 1;
+  border: 2px solid var(--tb-brass-ink);
+  border-radius: 50%;
+  animation: tb-ring 0.6s var(--tb-ease) forwards;
+  pointer-events: none;
+}
+@keyframes tb-ring {
+  to {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+#tb-ghost {
+  position: fixed;
+  z-index: 50;
+  top: -48px;
+  left: -33px;
+  width: 66px;
+  filter: drop-shadow(0 26px 16px rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+#tb-ghost .tb-disc {
+  --d: 100%;
+  font-size: 28px;
+}
+
+/* What was said, who is waiting, and the tools. */
+.tb-slip {
+  z-index: 1;
+  width: min(360px, 100cqw - 36px);
+  min-height: 62px;
+  max-height: 132px;
+  margin-top: -7px;
+  padding: 9px 14px;
+  overflow: auto;
+  border-radius: 2px;
+  background: var(--tb-slip);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.35),
+    0 12px 20px -6px rgba(0, 0, 0, 0.5);
+  color: var(--tb-ink);
+  font: 16px/1.36 var(--tb-serif);
+  transform: rotate(-0.7deg);
+}
+.tb .tb-slip button {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 0;
+  font: inherit;
+}
+.tb-slip button:focus-visible {
+  outline-color: var(--tb-stripe) !important;
+  outline-offset: -2px !important;
+}
+.tb-slip small {
+  display: block;
+  padding-left: 24px;
+  color: var(--tb-ink-2);
+  font: 13px/1.35 var(--font-ui);
+}
+.tb-slip i {
+  flex: none;
+  width: 18px;
+  font-style: normal;
+  text-align: center;
+}
+.tb-slip .icon,
+.tb-clue .icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.6;
+}
+.tb-yes :is(i, em) {
+  color: var(--tb-yes);
+}
+.tb-no :is(i, em) {
+  color: var(--tb-no);
+}
+.tb .feedback {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.tb-ask .feedback {
+  margin-bottom: 10px;
+  color: var(--tb-glow);
+}
+.tb-tray {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  align-self: center;
+  width: min(100cqw - 16px, 460px);
+  padding: 8px 4px;
+  border-radius: 16px;
+  background: var(--tb-well);
+  box-shadow: var(--tb-well-in);
+}
+.tb .tb-seat {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
+  align-content: center;
+  min-width: 0;
+  min-height: 76px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.15;
+  text-align: center;
+  touch-action: none;
+}
+.tb-seat > span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.tb-seat small {
+  color: inherit;
+  font-weight: 400;
+  opacity: 0.86;
+  display: block;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.tb-seat .tb-disc {
+  --d: min(54px, 13.5cqw);
+  font-size: 23px;
+  transition: transform var(--tb-t) var(--tb-ease);
+}
+.tb-out .tb-disc {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--tb-gone-edge);
+  color: var(--tb-gone);
+}
+.tb-out .tb-disc::before {
+  display: none;
+}
+.tb .tb-seat[aria-pressed='true'] {
+  color: var(--tb-held);
+  font-weight: 600;
+}
+.tb-seat[aria-pressed='true'] .tb-disc {
+  box-shadow:
+    0 0 0 3px var(--tb-glow),
+    0 16px 14px -4px rgba(0, 0, 0, 0.55);
+  transform: translateY(-7px) scale(1.1);
+}
+.tb-dock {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  width: min(100cqw - 16px, 460px);
+  margin: 4px 0 calc(8px + env(safe-area-inset-bottom));
+  padding: 5px;
+  border: 1px solid var(--tb-edge);
+  border-radius: 20px;
+  background: var(--tb-glass);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+.tb .tb-key {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  align-content: center;
+  min-height: 52px;
+  border-radius: 15px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tb .tb-key.tb-main {
+  background: var(--tb-on-wash);
+  box-shadow: inset 0 0 0 1px var(--tb-on-edge);
+}
+.tb .tb-key:active {
+  transform: scale(0.94);
+}
+.tb .tb-key[aria-pressed='true'] {
+  background: var(--tb-on);
+  color: var(--tb-on-ink);
+}
+
+/* The clues: a sheet on a phone, slips beside the plan on a desk. */
+.tb-evidence {
+  position: absolute;
+  z-index: 20;
+  inset: auto 0 0;
+  max-height: 84cqh;
+  padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
+  overflow: auto;
+  border-radius: 18px 18px 0 0;
+  background: var(--tb-paper);
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.6);
+  color: var(--tb-ink);
+  visibility: hidden;
+  transform: translateY(104%);
+  transition:
+    transform var(--tb-t) var(--tb-ease),
+    visibility 0s var(--tb-t);
+}
+.tb-evidence.tb-up {
+  visibility: visible;
+  transform: none;
+  transition: transform var(--tb-t) var(--tb-ease);
+}
+.tb-scrim {
+  position: absolute;
+  z-index: 19;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.56);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--tb-t);
+}
+.tb-scrim.tb-up {
+  opacity: 1;
+  pointer-events: auto;
+}
+.tb-top {
+  position: sticky;
+  z-index: 1;
+  top: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+  background: var(--tb-paper);
+}
+.tb h2 {
+  font-size: 22px;
+  line-height: 1.2;
+}
+.tb-story {
+  margin: 2px 0 10px;
+  font: italic 16px/1.5 var(--tb-serif);
+}
+.tb-clue {
+  display: flex;
+  border-top: 1px solid var(--tb-rule);
+  font: 17px/1.35 var(--tb-serif);
+}
+.tb .tb-clue button {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  align-items: baseline;
+  min-height: 48px;
+  padding: 11px 4px;
+  font: inherit;
+}
+.tb .tb-clue .tb-tick {
+  flex: none;
+  justify-content: center;
+  width: 44px;
+  color: var(--tb-ink-2);
+  font: 600 13px/23px var(--font-ui);
+}
+.tb-clue span {
+  flex: 1;
+}
+.tb-clue:has([data-pick][aria-pressed='true']) {
+  box-shadow: inset 4px 0 var(--tb-stripe);
+}
+.tb-clue em {
+  color: var(--tb-ink-2);
+  font: 600 12px var(--font-ui);
+  white-space: nowrap;
+}
+.tb-clue.tb-yes em {
+  color: var(--tb-yes);
+}
+.tb-clue.tb-no em {
+  color: var(--tb-no);
+}
+.tb-kept span {
+  text-decoration: line-through;
+  text-decoration-color: var(--tb-strike);
+}
+.tb-fine {
+  margin: 12px 0;
+  font-size: 13px;
+}
+.tb-evidence .play-context {
+  color: var(--ink);
+}
+html[data-large='true'] .tb :is(.tb-slip, .tb-clue, .tb-story) {
+  font-size: 19px;
+}
+
+/* Looking back takes the place of the people and the tools, so the plan keeps its size. */
+.tb-back-row {
+  display: grid;
+  grid-row: 3 / -1;
+  gap: 4px;
+  align-self: end;
+  width: min(100cqw - 16px, 460px);
+  margin: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  padding: 14px 16px 8px;
+  border: 1px solid var(--tb-edge);
+  border-radius: 22px;
+  background: var(--tb-glass);
+}
+.tb-back-row > p {
+  font: 17px/1.35 var(--tb-serif);
+}
+/* The clues can still be read while looking back. */
+.tb .tb-clue button:disabled {
+  opacity: 1;
+}
+#tb-past {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--tb-brass);
+}
+#tb-past:focus-visible {
+  outline: 2px solid var(--tb-brass);
+  outline-offset: -6px;
+}
+/* The last question and the way on. */
+.tb-ask {
+  grid-row: 3 / -1;
+  align-self: end;
+  width: min(100cqw - 16px, 460px);
+  max-height: 100%;
+  margin: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  padding: 18px 16px 12px;
+  overflow: auto;
+  border: 1px solid var(--tb-edge);
+  border-radius: 22px;
+  background: var(--tb-glass);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+}
+.tb-ask > small {
+  color: var(--tb-glow);
+  font-size: 13px;
+}
+.tb-ask > p {
+  margin: 4px 0 12px;
+  font-size: 15px;
+}
+.tb-suspects {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 6px;
+}
+.tb .tb-suspects .tb-seat {
+  min-height: 88px;
+  background: var(--tb-sunk);
+}
+.tb-reveal {
+  margin: 6px 0 10px;
+  font: 16px/1.45 var(--tb-serif);
+}
+.tb .tb-reveal > * + * {
+  margin-top: 8px;
+}
+.tb .play-end {
+  margin: 0 0 10px;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: 14px;
+}
+.tb .play-end p {
+  font-size: 14px;
+}
+/* The rating row, which only the primary address adds, with its own colours for a pale page. */
+.tb .vo-rate .chip {
+  padding: 6px 14px;
+  border: 1px solid var(--tb-edge);
+}
+.tb .vo-rate .chip:not(.active) {
+  background: var(--tb-sunk);
+}
+.tb .vo-rate .active {
+  background: var(--tb-brass);
+  color: var(--tb-on-ink);
+}
+.tb .tb-next {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 62px;
+  padding: 9px 14px;
+  border-radius: 15px;
+  background: var(--tb-go);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 8px 18px rgba(0, 0, 0, 0.35);
+  color: var(--tb-on-ink);
+  font-size: 13px;
+}
+.tb-next b {
+  display: block;
+  font: 600 19px/1.2 var(--tb-serif);
+}
+.tb-quiet {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 6px;
+  margin-top: 6px;
+}
+.tb .tb-quiet button {
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 14px;
+}
+.tb-stamp {
+  position: absolute;
+  z-index: 5;
+  right: 5%;
+  bottom: -30px;
+  padding: 8px 16px 7px;
+  border: 4px double var(--tb-no);
+  border-radius: 6px;
+  background: var(--tb-stamp);
+  color: var(--tb-no);
+  font: 700 clamp(19px, 5cqmin, 32px) / 1 var(--tb-serif);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+}
+.tb-stamp.tb-new {
+  animation: tb-stamp 0.5s cubic-bezier(0.3, 0, 0.2, 1) 0.15s both;
+}
+@keyframes tb-stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-3deg) scale(2.3);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(-6deg) scale(0.95);
+  }
+  70% {
+    transform: rotate(-6deg) scale(1.03);
+  }
+}
+.tb-more {
+  position: absolute;
+  z-index: 30;
+  top: 52px;
+  right: 8px;
+  width: 262px;
+  max-height: calc(100cqh - 60px);
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid var(--tb-edge);
+  border-radius: 16px;
+  background: var(--tb-panel);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  color: var(--tb-text);
+}
+.tb .tb-more button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 400;
+}
+.tb .tb-more button:hover {
+  background: var(--tb-on-wash);
+}
+.tb-more .icon {
+  width: 20px;
+  height: 20px;
+}
+.tb-more button > i {
+  display: grid;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 1.6px solid currentColor;
+  border-radius: 5px;
+}
+.tb-more i .icon {
+  width: 15px;
+  height: 15px;
+  stroke-width: 3;
+}
+.tb-more .play-secondary {
+  display: block;
+  margin: 6px 0 0;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--tb-edge);
+}
+.tb .paused-cover {
+  position: static;
+  grid-row: 2 / -1;
+  align-self: center;
+  max-width: 420px;
+  border-radius: 22px;
+}
+.tb .paused-cover .btn {
+  display: inline-flex;
+  padding: 11px 18px;
+  background: var(--green);
+  color: #fff;
+}
+.tb .paused-cover h2 {
+  color: var(--ink);
+}
+
+/* A desk: people on the left, the plan, and the clues laid out on the right. */
+@container (min-width: 900px) and (min-height: 480px) {
+  .tb-in {
+    grid-template: 56px minmax(0, 1fr) 84px / 132px auto minmax(280px, 380px);
+    column-gap: 34px;
+    justify-content: center;
+  }
+  .tb-head {
+    grid-column: 1 / -1;
+    padding: 0 20px;
+  }
+  .tb-back {
+    padding: 0 14px 0 6px !important;
+  }
+  .tb-back span {
+    display: inline;
+  }
+  .tb h1 {
+    font-size: 21px;
+  }
+  .tb-sheet {
+    --b: clamp(300px, min(100cqh - 156px, 100cqw - 590px), 860px);
+    grid-area: 2 / 2;
+    align-self: center;
+    padding: 26px 14px 14px 26px;
+  }
+  .tb-axis {
+    right: 14px;
+    left: 26px;
+    height: 26px;
+    font-size: 14px;
+    line-height: 26px;
+  }
+  .tb-axis.tb-rows {
+    top: 26px;
+    bottom: 14px;
+    width: 26px;
+  }
+  .tb-tray {
+    grid-area: 2 / 1;
+    grid-auto-flow: row;
+    justify-self: end;
+    width: 116px;
+    padding: 10px 6px;
+  }
+  .tb .tb-seat {
+    min-height: min(96px, 15cqh);
+  }
+  .tb-seat .tb-disc {
+    --d: min(58px, 8.5cqh);
+    font-size: 25px;
+  }
+  .tb-tray .tb-seat[aria-pressed='true'] .tb-disc {
+    transform: scale(1.1);
+  }
+  /* The clues are all in view, so the slip shows only when it has a reply to give. */
+  .tb-slip {
+    z-index: 4;
+    grid-area: 3 / 3;
+    align-self: end;
+    width: 100%;
+    min-height: 0;
+    margin: 0 0 10px;
+    font-size: 15px;
+  }
+  .tb-slip:not(:has(.feedback)),
+  .tb-slip > :not(.feedback) {
+    display: none !important;
+  }
+  .tb-dock {
+    grid-area: 3 / 2;
+    align-self: center;
+    width: 420px;
+    margin: 0;
+  }
+  .tb-back-row {
+    grid-area: 3 / 1 / 4 / 3;
+    grid-template-columns: 1fr auto;
+    gap: 0 20px;
+    align-self: center;
+    justify-self: end;
+    width: min(620px, 100%);
+    margin: 0;
+    padding: 4px 16px;
+  }
+  .tb-back-row > p {
+    grid-column: 1 / -1;
+  }
+  .tb-back-row .tb-quiet {
+    margin: 0;
+  }
+  .tb .tb-main,
+  .tb-scrim,
+  #tb-close {
+    display: none !important;
+  }
+  .tb-evidence,
+  .tb-evidence.tb-up {
+    position: static;
+    grid-area: 2 / 3;
+    align-self: center;
+    width: 100%;
+    max-height: 100%;
+    padding: 8px 4px 8px 14px;
+    background: none;
+    box-shadow: none;
+    color: var(--tb-text);
+    visibility: visible;
+    transform: none;
+    /* Firefox would fade the column in again after every move. */
+    transition: none;
+  }
+  .tb-top {
+    position: static;
+    background: none;
+  }
+  .tb-clue {
+    position: relative;
+    margin-top: -1px;
+    border: 0;
+    border-radius: 2px;
+    background: var(--tb-slip);
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.3),
+      0 10px 16px -7px rgba(0, 0, 0, 0.5);
+    color: var(--tb-ink);
+    transition: transform var(--tb-t) var(--tb-ease);
+  }
+  /* Not in the transform, or Firefox would tilt every slip again after a move. */
+  .tb-clue:nth-of-type(odd) {
+    rotate: -0.6deg;
+  }
+  .tb-clue:nth-of-type(even) {
+    rotate: 0.5deg;
+    translate: 4px;
+  }
+  .tb-clue:is(.tb-mine, :has([data-pick][aria-pressed='true'])) {
+    z-index: 1;
+    box-shadow:
+      0 0 0 2px var(--tb-glow),
+      0 14px 22px -6px rgba(0, 0, 0, 0.6);
+    rotate: none;
+    translate: none;
+    transform: translateX(-10px);
+  }
+  .tb-clue:has([data-pick][aria-pressed='true']) {
+    box-shadow:
+      inset 5px 0 var(--tb-stripe),
+      0 0 0 2px var(--tb-glow),
+      0 14px 22px -6px rgba(0, 0, 0, 0.6);
+  }
+  .tb-ask {
+    grid-area: 2 / 3;
+    align-self: center;
+    width: 100%;
+    margin: 0;
+    padding: 24px 20px 14px;
+  }
+  .tb-asking .tb-evidence {
+    display: none;
+  }
+}
+@container (max-width: 899px) and (max-height: 700px) {
+  .tb-sheet {
+    --b: clamp(230px, min(100cqw - 16px, 100cqh - 298px), 660px);
+  }
+  .tb .tb-seat {
+    min-height: 62px;
+  }
+  .tb-seat .tb-disc {
+    --d: 36px;
+    font-size: 18px;
+  }
+  .tb-slip {
+    min-height: 46px;
+    max-height: 74px;
+    font-size: 15px;
+  }
+  .tb-stamp {
+    bottom: 12px;
+  }
+  .tb-ask {
+    padding: 12px 12px 8px;
+  }
+  .tb h2 {
+    font-size: 19px;
+  }
+  .tb-ask > p {
+    margin: 2px 0 8px;
+    font-size: 14px;
+  }
+  .tb .tb-suspects .tb-seat {
+    min-height: 66px;
+  }
+}
+/* Half a phone screen: the plan stays put and everything else scrolls under it. */
+@container (max-width: 559px) and (min-height: 360px) and (max-height: 520px) {
+  .tb-in {
+    display: block;
+  }
+  .tb-sheet {
+    --b: clamp(200px, min(100cqw - 16px, 60cqh), 660px);
+    position: sticky;
+    z-index: 5;
+    top: 0;
+    margin: 0 auto;
+    box-shadow: none;
+  }
+  .tb-sheet::before {
+    position: absolute;
+    z-index: -1;
+    inset: -4px -100vw;
+    background: var(--tb-wood-1);
+    content: '';
+  }
+  .tb-sheet::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--tb-paper);
+    content: '';
+  }
+  .tb :is(.tb-slip, .tb-tray, .tb-dock, .tb-ask, .tb-back-row) {
+    margin: 8px auto;
+  }
+}
+@media (min-width: 801px) {
+  body:has(.tb) .toast-container {
+    bottom: 98px;
+  }
+}
+/* A phone on its side. */
+@container (min-width: 560px) and (max-height: 479px) {
+  .tb-in {
+    grid-template: 44px minmax(0, 1fr) auto auto / auto minmax(260px, 1fr);
+    column-gap: 14px;
+    padding: 0 10px;
+  }
+  .tb-head {
+    grid-area: 1 / 2;
+    padding: 0;
+  }
+  .tb-sheet {
+    --b: clamp(230px, 100cqh - 12px, 480px);
+    grid-area: 1 / 1 / -1;
+    align-self: center;
+  }
+  .tb-slip {
+    grid-area: 2 / 2;
+    align-self: start;
+    width: 100%;
+    max-height: 100%;
+    margin: 2px 0 6px;
+  }
+  .tb-tray {
+    grid-area: 3 / 2;
+    width: 100%;
+    padding: 4px;
+  }
+  .tb-dock {
+    grid-area: 4 / 2;
+    width: 100%;
+    margin: 6px 0;
+  }
+  .tb .tb-key {
+    min-height: 44px;
+  }
+  .tb-stamp {
+    bottom: 12px;
+  }
+  .tb-back-row {
+    grid-area: 2 / 2 / -1;
+    align-self: center;
+    width: 100%;
+    margin: 0;
+  }
+  .tb-ask {
+    grid-area: 2 / 2 / -1;
+    align-self: center;
+    width: 100%;
+    margin: 0;
+    padding: 10px 12px;
+  }
+}
+.tb-plain :is(.tb-sheet, .tb-slip, .tb-dock, .tb-ask, .tb-clue) {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb *,
+  #tb-room > i {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 1ms !important;
+  }
+}

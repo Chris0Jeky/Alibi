@@ -101,7 +101,11 @@ async function navigate(pathname) {
     serviceWorker,
     {
       URL,
-      caches: { open: async () => ({ match: async (url) => new URL(url).pathname }) },
+      caches: {
+        open: async () => ({
+          match: async (url) => new URL(url, 'https://test.invalid/').pathname,
+        }),
+      },
       fetch: async () => 'network',
       self: {
         location: { origin },

@@ -514,7 +514,7 @@ class MobileQA(unittest.TestCase):
                 expect(page.locator('.island')).to_have_count(4)
                 geometry = page.evaluate('''() => {
                     const nav = document.querySelector('.mobile-nav');
-                    const edge = nav && getComputedStyle(nav).display !== 'none'
+                    const edge = nav && getComputedStyle(nav).position === 'fixed'
                         ? nav.getBoundingClientRect().top : innerHeight;
                     const islands = [...document.querySelectorAll('.island')].map(el => {
                         const r = el.getBoundingClientRect();
@@ -698,6 +698,84 @@ class MobileQA(unittest.TestCase):
                 page.wait_for_function('() => location.hash.startsWith("#/play/nonogram-01")')
                 expect(page.locator('#dialog[open] [data-action="lesson-finish"]')).to_be_visible()
 
+    def test_side_menu_leaves_room_for_the_page_between_phone_and_desktop(self):
+        """From 801 to 1000 px the menu covered every page but the puzzles until 23 December 2026."""
+        for width, height in [(800, 1100), (801, 1100), (820, 1180), (844, 390), (1000, 700), (1001, 700)]:
+            page = self.open_page(width, height)
+            for route, title in [('library', 'The puzzle collection.'), ('settings', 'Your space.'), ('home', 'Make yourself at home.')]:
+                with self.subTest(width=width, route=route):
+                    page.evaluate('(route) => location.hash = "#/" + route', route)
+                    expect(page.locator('.main h1')).to_have_text(title)
+                    page.evaluate('scrollTo(0, 0)')
+                    seen = page.evaluate("""() => {
+                        const menu = document.querySelector('.sidebar').getBoundingClientRect(),
+                            title = document.querySelector('.main h1'), box = title.getBoundingClientRect();
+                        return {menu: menu.width, main: document.querySelector('.main').getBoundingClientRect().width,
+                            title: title.contains(document.elementFromPoint(box.x + 4, box.y + box.height / 2)),
+                            wide: document.documentElement.scrollWidth};
+                    }""")
+                    self.assertTrue(seen['title'], seen)
+                    self.assertLessEqual(seen['wide'], width + 1, seen)
+                    self.assertLess(seen['menu'], 250, seen)
+                    self.assertGreaterEqual(seen['menu'] + seen['main'], width - 1, seen)
+
+    def test_quiet_wing_tabs_keep_whole_words_and_the_atlas_its_shape_on_phones(self):
+        for width, height in [(320, 640), (390, 844)]:
+            with self.subTest(width=width):
+                page = self.open_page(width, height)
+                page.evaluate('location.hash = "#/quiet"')
+                page.locator('.rail button').first.wait_for()
+                broken = page.locator('.rail button span').evaluate_all('''spans => spans.filter(el => {
+                    const range = document.createRange();
+                    range.selectNodeContents(el);
+                    return new Set([...range.getClientRects()].map(r => Math.round(r.top))).size
+                        > el.textContent.split(' ').length;
+                }).map(el => el.textContent)''')
+                self.assertEqual(broken, [])
+                self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), width)
+                # With text so large that the bar scrolls, the tab in use stays in sight.
+                page.locator('.rail').evaluate('''el => {
+                    const style = document.createElement('style');
+                    style.textContent = '.rail button { min-width: 90px }';
+                    el.getRootNode().append(style);
+                }''')
+                for name in ['Field notes', 'Realm']:
+                    page.locator('.rail').get_by_text(name).click()
+                    tab = page.locator('.rail button.active')
+                    expect(tab).to_have_text(name)
+                    box = tab.bounding_box()
+                    self.assertTrue(0 <= box['x'] and box['x'] + box['width'] <= width, box)
+        for width, height in [(320, 640), (390, 844), (700, 900), (820, 1180)]:
+            with self.subTest(atlas=width):
+                page = self.open_page(width, height)
+                page.evaluate('location.hash = "#/lab"')
+                scene = page.locator('#club-canvas').bounding_box()
+                # The scene is drawn 1100 by 550; any other shape makes the moon an egg.
+                self.assertAlmostEqual(scene['width'] / scene['height'], 2, delta=0.03)
+
+    def test_home_first_screen_starts_a_first_case_on_phones(self):
+        """First-use, 23 December 2026: the first screen of a phone had nothing to press but tabs."""
+        page = self.open_page(390, 760)
+        start = page.locator('.club-start [data-action="story-play"]')
+        expect(start).to_be_visible()
+        self.assertTrue(start.evaluate('''el => el.getBoundingClientRect().bottom + 120 <=
+            document.querySelector('.mobile-nav').getBoundingClientRect().top'''),
+            'the start button must stay on the first screen with the 120 px notice above it')
+        self.assertLessEqual(page.locator('.theatre-rail').bounding_box()['height'], 70)
+        start.tap()
+        page.locator('#dialog[open] .guide-rule').first.wait_for()
+        self.assertTrue(page.locator('#dialog [data-action="lesson-finish"]').evaluate(
+            'el => el.getBoundingClientRect().bottom <= innerHeight'), 'the lesson fits one phone screen')
+        page.locator('#dialog [data-action="lesson-finish"]').tap()
+        self.assertGreaterEqual(page.locator('.accuse-options .btn').first.bounding_box()['height'], 43.5)
+
+    def test_opening_lesson_states_the_rules_a_newcomer_breaks(self):
+        """First-use, 23 December 2026: Sun & moon was refused twice for rules its lesson left out."""
+        page = self.open_page(390, 760, 'play/binary-01@1')
+        words = page.locator('#dialog[open]').inner_text()
+        self.assertIn('Three identical symbols cannot be consecutive', words)
+        self.assertIn('No two completed rows are identical', words)
+
     def test_home_offers_another_puzzle_after_a_first_solve_on_phones(self):
         page = self.open_page(390, 844, 'play/nonogram-01@1')
         if page.locator('#dialog[open] [data-action="lesson-finish"]').count():
@@ -713,6 +791,7 @@ class MobileQA(unittest.TestCase):
         page.evaluate('location.hash = "#/home"')
         another = page.locator('.club-letter [data-action="navigate"][data-page="library"]')
         expect(another).to_be_visible()
+        expect(page.locator('.club-start')).to_have_count(0)
         self.assertIn('Find another puzzle', another.inner_text())
         page.screenshot(path=str(OUT / 'home-solved-390.png'), full_page=True)
         another.tap()

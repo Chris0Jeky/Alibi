@@ -1005,24 +1005,7 @@ input[type='checkbox'] {
   border-radius: var(--radius-md);
   background: var(--paper);
 }
-.chapter-number {
-  border: 1px solid var(--line);
-  width: 43px;
-  height: 43px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  font:
-    23px Georgia,
-    serif;
-  color: var(--green);
-  flex-shrink: 0;
-}
-.chapter.done .chapter-number {
-  background: var(--green);
-  color: #fff;
-  border-color: var(--green);
-}
+
 .chapter h3 {
   font-size: 14px;
 }
@@ -1184,7 +1167,7 @@ input[type='checkbox'] {
   padding: 13px 15px;
   background: var(--green-soft);
   border-radius: var(--radius-sm);
-  margin-bottom: 18px;
+  margin-top: 12px;
   display: flex;
   gap: 9px;
   color: var(--green);
@@ -1571,19 +1554,7 @@ input[type='checkbox'] {
   color: #725d54;
   opacity: 0.7;
 }
-.scene-cell .candidate-dots {
-  position: absolute;
-  bottom: 3px;
-  right: 4px;
-  display: flex;
-  gap: 2px;
-}
-.scene-cell .candidate-dots i {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--green);
-}
+
 .person-token {
   position: relative;
   border-radius: 50%;
@@ -1641,7 +1612,7 @@ input[type='checkbox'] {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 7px;
-  margin: 0 0 17px;
+  margin: 12px 0 17px;
 }
 .person-btn {
   min-width: 0;
@@ -1791,6 +1762,33 @@ input[type='checkbox'] {
   padding-top: 18px;
   border-top: 1px solid var(--line);
 }
+.main-tools .btn {
+  grid-column: span 2;
+}
+/* The evidence column stands beside the board here; only the phone dock opens it as a sheet. */
+.main-tools [data-action='quick-panel'] {
+  display: none;
+}
+/* The tools and the way on stay with the board while any of its card is on screen. */
+@media screen and (min-width: 801px) and (min-height: 600px) {
+  html:has(.playing) {
+    scroll-padding-bottom: 80px;
+  }
+  .main-tools {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-bottom: 12px;
+    background: var(--paper);
+  }
+  /* On a short window the whole board clears the tools. An enlarged board already scrolls. */
+  .board-wrap:has(.grid-shell, .bridge-map):not(:has(.zoomed, .large-grid)) {
+    max-width: clamp(320px, 100dvh - 380px, 480px);
+  }
+  .board-wrap:has(.nono-shell):not(:has(.zoomed, .large-grid)) {
+    max-width: clamp(320px, 100dvh - 380px, 540px);
+  }
+}
 .main-tools .tool {
   border: 0;
   background: var(--bg);
@@ -1934,7 +1932,8 @@ input[type='checkbox'] {
   color: var(--muted);
   margin-top: 13px;
 }
-.guide-rules {
+.guide-rules,
+.lesson-rules {
   counter-reset: rule;
   display: grid;
   gap: 14px;
@@ -2079,13 +2078,7 @@ input[type='checkbox'] {
 .play-end .btn {
   margin-top: 18px;
 }
-.scene-progress {
-  font-size: 10px;
-  color: var(--muted);
-}
-.scene-progress strong {
-  color: var(--green);
-}
+
 .counter-line {
   font-size: 10px;
   color: var(--muted);
@@ -2388,6 +2381,13 @@ input[type='checkbox'] {
   letter-spacing: 0.09em;
   color: var(--muted);
   margin-bottom: 5px;
+}
+.verdict {
+  margin-left: 5px;
+  padding: 1px 6px;
+  border: 1px solid;
+  border-radius: 4px;
+  color: var(--ink);
 }
 .statement p {
   font-family: Georgia, serif;
@@ -2871,6 +2871,15 @@ dialog .dialog-actions {
 .lesson-art .puzzle-art {
   height: 142px;
   width: 100%;
+}
+.lesson-art ~ .hint-box {
+  margin-top: 18px;
+}
+@media (max-width: 700px) {
+  .lesson-art,
+  .lesson-art .puzzle-art {
+    height: 78px;
+  }
 }
 .lesson-demo {
   margin: 20px 0;
@@ -3851,11 +3860,7 @@ html[data-reduced='true'] *:after {
     padding: 17px;
     gap: 13px;
   }
-  .chapter-number {
-    width: 35px;
-    height: 35px;
-    font-size: 19px;
-  }
+
   .chapter .btn {
     font-size: 10px;
     padding: 8px 10px;
@@ -4240,9 +4245,7 @@ html[data-reduced='true'] *:after {
     font-size: 9px;
     gap: 10px;
   }
-  .scene-progress {
-    font-size: 9px;
-  }
+
   .save-state {
     font-size: 9px;
   }
@@ -4308,8 +4311,13 @@ html[data-reduced='true'] *:after {
   .accusation p {
     font-size: 11px;
   }
+  .accuse-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
   .accuse-options .btn {
-    font-size: 10px;
+    font-size: 14px;
+    min-height: 44px;
     padding: 8px 11px;
   }
   .statement {
@@ -4338,11 +4346,7 @@ html[data-reduced='true'] *:after {
     padding: 15px;
     gap: 10px;
   }
-  .chapter-number {
-    width: 31px;
-    height: 31px;
-    font-size: 18px;
-  }
+
   .chapter p {
     font-size: 10px;
   }
@@ -4495,6 +4499,41 @@ html[data-reduced='true'] *:after {
 }
 
 /* In a puzzle, the mobile dock becomes tools rather than distant navigation. */
+@media (max-width: 800px) {
+  html:has(.playing) {
+    scroll-padding-bottom: calc(85px + env(safe-area-inset-bottom));
+  }
+  .main-tools.mobile-nav {
+    gap: 2px;
+    margin: 0;
+    flex-wrap: nowrap;
+  }
+  .main-tools.mobile-nav .tool {
+    display: flex;
+    min-width: 0;
+    padding: 4px 2px;
+    gap: 5px;
+    background: none;
+    font-size: 11px;
+  }
+  .main-tools.mobile-nav .btn {
+    flex: 3;
+    flex-direction: row;
+    min-height: 46px;
+    padding: 4px 8px;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: normal;
+    color: var(--paper);
+    background: var(--green);
+  }
+  [inert] > .main-tools {
+    opacity: 0.35;
+  }
+  .club-zen .playing .main {
+    padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important;
+  }
+}
 .mobile-nav button:disabled {
   opacity: 0.35;
   cursor: default;
@@ -4526,9 +4565,6 @@ html[data-reduced='true'] *:after {
     background: var(--paper);
     padding: 14px 0;
     margin-bottom: 0;
-  }
-  .play-nav button {
-    min-height: 45px;
   }
   .quick-sheet .clue {
     font-size: 13px;

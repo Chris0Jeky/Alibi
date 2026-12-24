@@ -249,11 +249,11 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   background: linear-gradient(#36514488, #172e2388);
   border: 1px solid #81997d3b;
   border-radius: 12px;
-  padding: 10px 5px;
+  padding: 6px 5px;
   color: #e6e4cf;
   touch-action: none;
   box-shadow: 0 3px 0 #091b16;
@@ -283,9 +283,11 @@
   text-transform: uppercase;
 }
 .bc-piece-shape {
+  /* Pieces four and five squares long are drawn smaller, so that they stay inside their card. */
+  --square: min(var(--most, 21px), calc(72px / max(var(--pw), var(--ph)) - 2px));
   display: grid;
-  grid-template-columns: repeat(var(--pw), 21px);
-  grid-template-rows: repeat(var(--ph), 21px);
+  grid-template-columns: repeat(var(--pw), var(--square));
+  grid-template-rows: repeat(var(--ph), var(--square));
   gap: 2px;
   pointer-events: none;
 }
@@ -624,8 +626,7 @@
     padding: 9px 8px;
   }
   .bc-piece-shape {
-    grid-template-columns: repeat(var(--pw), 19px);
-    grid-template-rows: repeat(var(--ph), 19px);
+    --most: 19px;
   }
   .bc-studio .bc-piece {
     height: 116px;
@@ -647,8 +648,7 @@
     font-size: 28px;
   }
   .bc-piece-shape {
-    grid-template-columns: repeat(var(--pw), 17px);
-    grid-template-rows: repeat(var(--ph), 17px);
+    --most: 17px;
   }
   .bc-objective {
     max-width: 150px;

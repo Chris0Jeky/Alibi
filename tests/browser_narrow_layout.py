@@ -56,6 +56,8 @@ def open_puzzle(page, puzzle_id):
     )
     close_lesson(page)
     # Measure and use optional assistance through its player-visible disclosure.
+    if page.locator('#tb-clues').is_visible():  # a phone keeps it with the clues
+        page.locator('#tb-clues').click()
     context = page.locator('details[data-disclosure-key="play-context"]')
     if not context.evaluate('(el) => el.open'):
         context.locator('#play-context-summary').click()

@@ -187,6 +187,8 @@
     };
     host.onkeydown = (event) => {
       const direction = /^Arrow(Up|Down|Left|Right)$/.exec(event.key)?.[1].toLowerCase();
+      // Arrow moves must not swallow Ctrl, Cmd, or Alt (Alt+Left is Back).
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (!direction || c.family !== 'warehouse' || finished()) return;
       event.preventDefault();
       commit(direction);

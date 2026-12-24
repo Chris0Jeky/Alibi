@@ -351,10 +351,10 @@ def current(page: Page) -> dict[str, Any]:
 
 
 def cells(page: Page, enabled_only: bool = False) -> list[int]:
-    locator = page.locator('[data-action="cell"][data-cell]')
+    locator = page.locator('[data-action="cell"][data-cell], .tb-cell')
     if enabled_only:
         return locator.evaluate_all(
-            "(elements) => elements.filter((el) => !el.disabled).map((el) => Number(el.dataset.cell))"
+            "(elements) => elements.filter((el) => !el.disabled && !el.ariaDisabled).map((el) => Number(el.dataset.cell))"
         )
     return locator.evaluate_all("(elements) => elements.map((el) => Number(el.dataset.cell))")
 
@@ -817,7 +817,7 @@ def scenario_family_label_cross_tab(pw: Any, root: Path) -> None:
 
         def next_label(page: Page) -> Any:
             return page.evaluate(
-                "document.querySelector('.play-end [data-action=\"next\"]')"
+                "document.querySelector('.main-tools [data-action=\"next\"]')"
                 "?.lastChild.textContent ?? null"
             )
 
@@ -867,7 +867,7 @@ def scenario_family_label_cross_tab(pw: Any, root: Path) -> None:
         )
         wait_page(
             tab_a,
-            "document.querySelector('.play-end [data-action=\"next\"]')"
+            "document.querySelector('.main-tools [data-action=\"next\"]')"
             "?.lastChild.textContent === 'View family list'",
             what="tab A finished-family label refresh",
         )
@@ -937,7 +937,7 @@ def scenario_family_label_cross_tab(pw: Any, root: Path) -> None:
         )
         wait_page(
             tab_a,
-            "document.querySelector('.play-end [data-action=\"next\"]')"
+            "document.querySelector('.main-tools [data-action=\"next\"]')"
             "?.lastChild.textContent === 'Another picture logic puzzle'",
             what="tab A label after tab B reopens a sibling",
         )
@@ -949,7 +949,7 @@ def scenario_family_label_cross_tab(pw: Any, root: Path) -> None:
             bool(current(tab_a).get("completedAt")),
             "reopen in tab B leaves tab A's own completion intact",
         )
-        tab_a.locator('.play-end [data-action="next"]').click()
+        tab_a.locator('.main-tools [data-action="next"]').click()
         wait_page(
             tab_a,
             f"AlibiDiagnostics.getCurrent()?.puzzle.id === '{sibling['id']}'",
@@ -1182,7 +1182,7 @@ def keyboard_family(page: Page, puzzle_id: str, label: str) -> None:
 
 
 def keyboard_arrows(page: Page, first: int, second: int, label: str) -> None:
-    page.locator(f'[data-action="cell"][data-cell="{first}"]').focus()
+    page.locator(f'[data-action="cell"][data-cell="{first}"], .tb-cell[data-cell="{first}"]').focus()
     page.keyboard.press("ArrowRight")
     wait_page(
         page,
@@ -1344,7 +1344,8 @@ def keyboard_scene(page: Page) -> None:
         raise AssertionError("scene keyboard: requires at least two enabled cells")
     first, second = enabled[:2]
     people = [person["id"] for person in current(page)["puzzle"]["people"]]
-    page.locator(f'[data-action="cell"][data-cell="{first}"]').focus()
+    page.locator(f"#cell-{first}").focus()
+    page.keyboard.press("1")
     page.keyboard.press("Enter")
     wait_page(
         page,
@@ -1354,10 +1355,10 @@ def keyboard_scene(page: Page) -> None:
     )
     check(
         current(page)["state"]["placements"].get(people[0]) == first,
-        "scene keyboard Enter places the selected person",
+        "scene keyboard Enter places the person in hand",
     )
     keyboard_arrows(page, first, second, "scene keyboard")
-    page.locator(f'[data-action="cell"][data-cell="{second}"]').focus()
+    page.locator(f"#cell-{second}").focus()
     page.keyboard.press("2")
     page.keyboard.press("Enter")
     wait_page(
@@ -2966,12 +2967,12 @@ def scenario_rehearsal(pw: Any, root: Path) -> None:
         wait_page(page, "() => AlibiDiagnostics.getCurrent()?.rehearsal === true", what="rehearsal route")
         puzzle = current(page)["puzzle"]
         person = puzzle["people"][0]["id"]
-        page.locator(f'[data-action="person"][data-id="{person}"]').first.click()
-        page.locator(f'[data-action="cell"][data-cell="{puzzle["solution"][person]}"]').first.click()
+        page.locator(f"#who-{person}").click()
+        page.locator(f'#cell-{puzzle["solution"][person]}').click()
         check(len(current(page)["state"]["placements"]) == 1, "a rehearsal accepts a move")
         page.wait_for_timeout(600)
         check(page.evaluate("window.__idbWrites") == 0, "playing a rehearsal makes zero IndexedDB writes")
-        page.locator('.practice-return [data-action="back-to-collection"]').click()
+        page.locator('#play-back').click()
         page.locator(".draft-editor").wait_for()
         page.wait_for_timeout(300)
         check(page.evaluate("window.__idbWrites") == 0, "returning to the editor makes zero IndexedDB writes")

@@ -185,6 +185,14 @@ jobs:
           node tools/ci-browser-origin-shadow.cjs server > "$RUNNER_TEMP/alibi-origin-server.sh"
           bash -e "$RUNNER_TEMP/alibi-origin-server.sh"
           python tests/browser_expedition.py
+      - name: Play crime scenes on the lamplit table
+        run: python tests/browser_table.py
+      - name: Read every puzzle in each of the three looks
+        run: python tests/browser_looks.py
+      - name: Send and open every kind of puzzle in its envelope
+        run: python tests/browser_sealed.py
+      - name: See how each kind of puzzle ends
+        run: python tests/browser_ending.py
       - name: Verify an in-progress game survives a release update
         run: python tests/browser_update.py
       - name: Exercise optional rooms in the local Cloudflare runtime
@@ -227,6 +235,7 @@ jobs:
             test-results/quiet-focus/
             test-results/delivery/
             test-results/theatre/
+            test-results/table/
             test-results/curation-check/
             test-results/challenges-replay.json
             test-results/challenge-library/

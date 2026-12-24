@@ -455,7 +455,6 @@ a:focus-visible {
   outline-offset: 4px;
   box-shadow: 0 0 0 6px rgba(196, 154, 85, 0.12);
 }
-.club-toast,
 .toast {
   box-shadow: 0 20px 60px rgba(15, 35, 35, 0.24);
   border: 1px solid rgba(229, 196, 130, 0.2);
@@ -780,4 +779,12 @@ html[data-reduced='true'] .club-experiment *:hover {
     padding: 8px 10px;
     margin-bottom: 10px;
   }
+}
+.club-start {
+  margin: 10px 0 0;
+  max-width: 30em;
+}
+.club-start .btn {
+  display: flex;
+  margin-top: 14px;
 }

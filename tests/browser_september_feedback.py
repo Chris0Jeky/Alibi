@@ -22,6 +22,8 @@ with sync_playwright() as pw:
             tracing_started = True
         except Exception as trace_error:
             print(f'tap_mark trace start failed: {trace_error}', file=sys.stderr)
+        # The ordinary scene page, which stands in when the lamplit table cannot load.
+        context.route('**/assets/table.*.js', lambda route: route.abort())
         page = context.new_page()
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))

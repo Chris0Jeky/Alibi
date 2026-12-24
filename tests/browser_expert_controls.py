@@ -79,8 +79,8 @@ def solve(page, puzzle):
     wrong_witness = False
     if puzzle_type == 'scene':
         for person in puzzle['people']:
-            action(page, 'person', f'[data-id="{person["id"]}"]')
-            cell(page, solution[person['id']])
+            page.locator(f'#who-{person["id"]}').click()
+            page.locator(f'#cell-{solution[person["id"]]}').click()
         victim = solution[puzzle['victim']]
         culprit = next(
             person['id']
@@ -88,8 +88,7 @@ def solve(page, puzzle):
             if person['id'] != puzzle['victim']
             and puzzle['rooms'][solution[person['id']]] == puzzle['rooms'][victim]
         )
-        action(page, 'choose-accuse', f'[data-id="{culprit}"]')
-        action(page, 'submit-accuse')
+        page.locator(f'#ask-{culprit}').click()
     elif puzzle_type == 'dossier':
         size = puzzle['size']
         for category in range(2):

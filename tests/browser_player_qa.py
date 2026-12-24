@@ -38,6 +38,8 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(**({'executable_path': os.environ['CHROMIUM_PATH']} if os.environ.get('CHROMIUM_PATH') else {}))
     for width in [340, 360, 390, 1440]:
         context = browser.new_context(viewport={'width': width, 'height': 900}, reduced_motion='reduce')
+        # The ordinary scene page, which stands in when the lamplit table cannot load.
+        context.route('**/assets/table.*.js', lambda route: route.abort())
         page = context.new_page()
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))

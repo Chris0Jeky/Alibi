@@ -17,7 +17,7 @@ function between(start, end) {
 const source =
   between('  function temporaryProgress()', '  function progressStorageLabel()') +
   between('  function enqueueSave()', '  function savePreferences()') +
-  between('  function completion()', '  function act(action,') +
+  between('  const solvedTitle =', '  function act(action,') +
   between('  function endPaint()', "  document.addEventListener(\n    'pointerdown',") +
   between('  function locked()', '  function blocked()');
 
@@ -74,6 +74,7 @@ async function complete({
     reviewing: true,
     checking: true,
     feedback: 'before completion',
+    table: null,
     updateRequested: false,
     restoreBusy: false,
     storageFatal: false,
@@ -135,7 +136,7 @@ async function complete({
   assert.equal(journeys[1].event, 'puzzle.completed');
   assert.equal(journeys[1].seconds, 42);
   assert.equal(dialogs.length, 1);
-  assert.equal(dialogs[0][0], 'That satisfying “aha”.');
+  assert.equal(dialogs[0][0], 'Puzzle solved.');
   assert.match(dialogs[0][1], /All constraints fit/);
   await context.queue;
   assert.equal(context.pendingSaves, 0, 'the queue drains after saving');
