@@ -61,6 +61,8 @@ function fixture(saved = false) {
     records: new Map(saved ? [['vault-test@1', run]] : []),
     M: { binary: {} },
     books: [],
+    library: {},
+    chunks: {},
     prefs: { seen: ['binary'] },
     range: (n) => Array.from({ length: n }, (_, i) => i),
     enabledCell: () => true,

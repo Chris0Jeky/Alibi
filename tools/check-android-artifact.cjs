@@ -338,7 +338,10 @@ function inspectAndroidArtifact({
       source.includes('ALIBI_HOUSE_CONFIG'),
       'Android bootstrap is missing Wrenmere configuration.',
     );
-    need(source.includes('Classic desk'), 'Android application is missing the Wrenmere fallback.');
+    need(
+      source.includes('data-house-retry'),
+      'Android application is missing the Wrenmere fallback.',
+    );
   }
 
   const houseScripts = actualPaths.filter((name) => /^assets\/house\.[0-9a-f]{12}\.js$/.test(name));
