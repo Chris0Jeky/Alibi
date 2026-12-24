@@ -2183,6 +2183,7 @@
     home: () => '',
     unfinished,
     roomPage,
+    status,
     profile,
     labPage,
     onRoute,

@@ -887,6 +887,14 @@ writes no save. What it remembers lives in this browser: tonight's case, and the
     },
     true,
   );
+  // A notice above the site pushes the town down; the town gives up that height, so that the way into
+  // tonight's case stays on the first screen.
+  const notice = doc.querySelector('[data-pulseboard-bar]');
+  if (notice && G.ResizeObserver)
+    new ResizeObserver(() => {
+      doc.documentElement.style.setProperty('--above', `${notice.offsetHeight}px`);
+      fit();
+    }).observe(notice);
   // Turning a tablet changes which town is drawn.
   let settle;
   G.addEventListener('resize', () => {

@@ -387,6 +387,9 @@ html[data-large='true'] .evidence-list {
   .card-art .badge {
     bottom: 4px;
   }
+  .fav {
+    top: 5px;
+  }
 }
 
 @media (max-width: 359px) {

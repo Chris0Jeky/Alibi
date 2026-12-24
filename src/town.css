@@ -411,7 +411,8 @@ take the room's --lk-* tokens from src/looks.css. */
   display: grid;
   overflow: hidden;
   grid-template-rows: auto 1fr;
-  min-height: max(520px, calc(100svh - 122px));
+  /* --above: the height of a notice over the site (town.js). */
+  min-height: calc(max(520px, 100svh - 122px) - var(--above, 0px));
   background: var(--t-foot);
   isolation: isolate;
 }
@@ -1117,7 +1118,7 @@ i.tw-who-N {
 
 @media (min-width: 640px) and (min-aspect-ratio: 102/100) {
   .tw-front {
-    min-height: max(520px, calc(100svh - 122px));
+    min-height: calc(max(520px, 100svh - 122px) - var(--above, 0px));
   }
   .tw-say {
     padding: 34px 44px 0;

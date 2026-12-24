@@ -179,6 +179,11 @@ body.outdoors .mobile-nav {
     padding: 8px 20px 30px;
   }
 }
+@media (min-width: 761px) {
+  .mobile-nav:not(.main-tools) {
+    display: none;
+  }
+}
 /* A phone held upright has its bar at the bottom, under the thumb. */
 @media (max-width: 760px) {
   .topnav {
@@ -549,4 +554,7 @@ html[data-look] .shell .main .club-boardpanel.club-boardpanel {
 }
 .playing :is(.accusation p, .person-btn) {
   font-size: 14px;
+}
+.main-wrap > .club-warning {
+  margin: 10px 20px;
 }

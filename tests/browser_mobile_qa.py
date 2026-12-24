@@ -770,9 +770,15 @@ class MobileQA(unittest.TestCase):
             el.getBoundingClientRect().bottom''')
         self.assertGreaterEqual(room, 0, 'the start button is on the first screen')
         # The hosted site's Beta notice sits in the page above the app and is 120 px at this width.
-        with self.subTest(notice=120):
-            self.assertGreaterEqual(room, 120,
-                'the start button must stay on the first screen with the 120 px notice above it')
+        page.evaluate("""() => { const bar = document.querySelector('[data-pulseboard-bar]');
+            bar.hidden = false; bar.style.cssText = 'height:120px'; }""")
+        page.wait_for_function("() => document.documentElement.style.getPropertyValue('--above') === '120px'")
+        page.wait_for_timeout(100)
+        room = start.evaluate('''el => document.querySelector('.mobile-nav').getBoundingClientRect().top -
+            el.getBoundingClientRect().bottom''')
+        self.assertGreaterEqual(room, 0,
+            'the start button must stay on the first screen with the 120 px notice above it')
+        self.assertGreaterEqual(page.locator('.tw-front').bounding_box()['height'], 400)
         start.tap()
         page.locator('#dialog[open] .guide-rule').first.wait_for()
         self.assertTrue(page.locator('#dialog [data-action="lesson-finish"]').evaluate(

@@ -317,7 +317,9 @@
       scene = choose(route);
       const old = document.querySelector('.theatre-room');
       if (old) {
+        const open = old.querySelector('.theatre-settings')?.open;
         old.outerHTML = room();
+        if (open) document.querySelector('.theatre-room .theatre-settings').open = true;
         document.querySelector(`button[data-theatre-scene="${choice}"]`)?.focus();
       }
       attach();
