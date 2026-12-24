@@ -46,9 +46,9 @@ def main():
         page.locator('.top-actions [data-action="menu"]').click()
         page.locator('dialog[open] a[href="#/home?ux=house"]').click()
         expect(page.locator('[role=status]').filter(has_text='Preview unavailable')).to_be_visible(timeout=18000)
-        page.get_by_role('link',name='Classic desk',exact=True).click()
+        page.locator('section.panel').get_by_role('link',name='The town',exact=True).click()
         assert page.locator('.hx-experience').count()==0
-        checks.append('Uncached offline entry offers Classic desk without deleting saves or shell files')
+        checks.append('Uncached offline entry offers the way back to the town without deleting saves or shell files')
         context.close()
         browser.close()
     (OUT/'results.json').write_text(json.dumps({'mode':'hosted-origin','checks':len(checks),'passed':checks,'physicalDeviceVerified':False},indent=2))
