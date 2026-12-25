@@ -942,6 +942,10 @@ input[type='checkbox'] {
   width: 14px;
   height: 14px;
 }
+/* Inside the button: the card clips what lies outside it. */
+.fav:focus-visible {
+  outline-offset: -4px;
+}
 .fav.active {
   color: #a9634d;
 }
@@ -1344,7 +1348,7 @@ input[type='checkbox'] {
 .cell .notes-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  font-size: 10px;
+  font-size: 9px;
   width: 85%;
   height: 85%;
   line-height: 1;
@@ -4179,7 +4183,7 @@ html[data-reduced='true'] *:after {
     font-size: 24px;
   }
   .cell .notes-grid {
-    font-size: 10px;
+    font-size: 8px;
   }
   .grid-shell {
     grid-template-columns: 22px repeat(var(--n), minmax(0, 1fr));

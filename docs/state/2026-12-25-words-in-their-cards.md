@@ -13,7 +13,8 @@ seeded covers (#996) landed: 27 pages and all thirteen families, at 390 and 1366
   to press as before (44 px).
 - Lantern Gardens had no space around its board and its nine garden buttons touched each other. The
   buttons of About were squeezed into columns of one word.
-- Labels went down to 6 px on a phone. Nothing is under 10 px now.
+- Labels went down to 6 px on a phone. Nothing on a page is under 10 px now, except the pencil notes: nine
+  of them share a square of 27 to 36 px.
 - A solved Tidal bridges board still asked for an island to begin with. "1 Moves made" is "1 Move made".
 - The black edge of a museum photograph on the front page is cropped, and the Tidal bridges card there has
   its own seeded cover like the five beside it.
@@ -21,7 +22,8 @@ seeded covers (#996) landed: 27 pages and all thirteen families, at 390 and 1366
 ## Tests
 
 - `tests/browser_card_layout.py`, a new step of `check.yml`: measures the above on 18 pages at 320, 390 and
-  1366 px. It fails on the previous source on each of the first three points and the sizes.
+  1366 px. It fails on the previous source on the first two points and the sizes; that the covers are
+  easier to see was judged by eye.
 - `tests/type-floor.test.cjs`: no stylesheet of the app sets text under 10 px.
 - `browser_update.py` asked a page for its state while it was reloading, and `browser_looks.py` measured the
   keyboard notes that a touch screen clips to nothing. Both failed once on unchanged `main`.
