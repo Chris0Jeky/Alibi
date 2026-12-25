@@ -162,7 +162,7 @@ body[data-house='true'],
 }
 .hx-brand small {
   font:
-    9px/1.6 system-ui,
+    10px/1.6 system-ui,
     sans-serif;
   letter-spacing: 2px;
   display: block;
@@ -1166,7 +1166,7 @@ body[data-house='true'] .toast-container {
 @media (min-width: 1100px) {
   .hx-edition {
     display: block;
-    font-size: 9px;
+    font-size: 10px;
     letter-spacing: 0.12em;
     padding: 7px;
     border: 1px solid var(--hx-line);
