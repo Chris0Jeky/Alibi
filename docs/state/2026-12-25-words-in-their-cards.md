@@ -25,6 +25,7 @@ seeded covers (#996) landed: 27 pages and all thirteen families, at 390 and 1366
 - `tests/type-floor.test.cjs`: no stylesheet of the app sets text under 10 px.
 - `browser_update.py` asked a page for its state while it was reloading, and `browser_looks.py` measured the
   keyboard notes that a touch screen clips to nothing. Both failed once on unchanged `main`.
+  `browser_mobile_qa.py` measured a button while the page was drawn again: 4 of 8 runs failed on `main`.
 
 ## Limits and budgets
 
