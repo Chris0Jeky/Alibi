@@ -359,14 +359,14 @@ small,
 .brand small {
   display: block;
   color: #a9b9aa;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   margin-top: 10px;
   margin-left: 2px;
 }
 .nav-section {
-  font-size: 9px;
+  font-size: 10px;
   color: #9eaf9f;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -575,7 +575,6 @@ small,
   background: var(--paper);
   text-align: left;
   padding: 0;
-  display: block;
   transition:
     transform 0.15s,
     box-shadow 0.15s;
@@ -603,7 +602,7 @@ small,
   border: 1px solid #31493738;
   background: #f8f5e9b8;
   padding: 3px 7px;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.12em;
   color: #344536;
   border-radius: 3px;
@@ -639,7 +638,7 @@ small,
   background: var(--green);
 }
 .book-progress span {
-  font-size: 9px;
+  font-size: 10px;
   margin-left: 7px;
   color: var(--muted);
   white-space: nowrap;
@@ -656,7 +655,6 @@ small,
   background: var(--paper);
   border-radius: var(--radius-md);
   position: relative;
-  display: block;
 }
 .family-card:hover {
   background: var(--green-soft);
@@ -827,11 +825,20 @@ input[type='checkbox'] {
   border-color: #adbaa4;
   transform: translateY(-3px);
 }
+/* A button centres what is in it. A card that is stretched to its neighbour's height keeps its
+   picture at the top. */
+.card-open,
+.family-card,
+.club-gamecard,
+.club-category,
+.book-card {
+  display: flex;
+  flex-direction: column;
+}
 .puzzle-card .card-open {
   border: 0;
   padding: 0;
   background: none;
-  display: block;
   text-align: left;
   width: 100%;
   height: 100%;
@@ -864,22 +871,26 @@ input[type='checkbox'] {
   padding: 14px 15px 16px;
 }
 .card-family {
-  font-size: 9px;
+  font-size: 10px;
   color: var(--muted);
   letter-spacing: 0.07em;
   text-transform: uppercase;
   margin-bottom: 6px;
 }
 .card-body h3 {
+  overflow-wrap: break-word;
   font-size: var(--text-h3);
   min-height: 32px;
   line-height: 1.4;
+}
+.card-meta > span:last-child {
+  white-space: nowrap;
 }
 .card-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 9px;
+  font-size: 10px;
   color: var(--muted);
   margin-top: 9px;
   gap: 6px;
@@ -916,11 +927,11 @@ input[type='checkbox'] {
 }
 .fav {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 2px;
+  right: 2px;
   z-index: 1;
-  border: 1px solid #ffffff88;
-  background: #fffdf6d9;
+  border: 6px solid transparent;
+  background: #fffdf6d9 padding-box;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -931,6 +942,10 @@ input[type='checkbox'] {
 .fav .icon {
   width: 14px;
   height: 14px;
+}
+/* Inside the button: the card clips what lies outside it. */
+.fav:focus-visible {
+  outline-offset: -4px;
 }
 .fav.active {
   color: #a9634d;
@@ -1018,7 +1033,7 @@ input[type='checkbox'] {
   flex-shrink: 0;
 }
 .chapter .tag {
-  font-size: 9px;
+  font-size: 10px;
 }
 .case-ending {
   max-width: 850px;
@@ -1092,7 +1107,7 @@ input[type='checkbox'] {
   min-width: 0;
 }
 .play-title .eyebrow {
-  font-size: 9px;
+  font-size: 10px;
   margin-bottom: 6px;
 }
 .play-title h1 {
@@ -1151,7 +1166,7 @@ input[type='checkbox'] {
 }
 .board-heading .eyebrow {
   margin: 0;
-  font-size: 9px;
+  font-size: 10px;
 }
 .board-heading .round {
   width: 32px;
@@ -1429,7 +1444,7 @@ input[type='checkbox'] {
   min-width: calc(var(--n) * 12px + var(--clue-width));
 }
 .board-scroll.large-grid:not(.zoomed) .nono-clue:not(.col) {
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1;
 }
 .board-scroll.large-grid:not(.zoomed) .nono-clue.col {
@@ -1525,7 +1540,7 @@ input[type='checkbox'] {
   border-radius: 3px;
   display: grid;
   place-items: center;
-  font-size: 8px;
+  font-size: 10px;
   color: #3f4b3a;
   font-style: normal;
   flex-shrink: 0;
@@ -1537,7 +1552,7 @@ input[type='checkbox'] {
   position: absolute;
   left: 4px;
   top: 4px;
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 400;
   opacity: 0.6;
   line-height: 1;
@@ -1649,7 +1664,7 @@ input[type='checkbox'] {
   font-weight: 600;
 }
 .person-btn small {
-  font-size: 8px;
+  font-size: 10px;
   line-height: 1.1;
 }
 .person-btn .placed {
@@ -1723,7 +1738,7 @@ input[type='checkbox'] {
   position: absolute;
   bottom: 2px;
   right: 5px;
-  font-size: 8px;
+  font-size: 10px;
 }
 .number-key.active {
   background: var(--green);
@@ -1921,13 +1936,13 @@ input[type='checkbox'] {
   border-color: var(--green);
 }
 .clue-num {
-  font-size: 9px;
+  font-size: 10px;
   color: var(--muted);
   margin-right: 5px;
   font-weight: 600;
 }
 .evidence-foot {
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.7;
   color: var(--muted);
   margin-top: 13px;
@@ -2133,7 +2148,7 @@ input[type='checkbox'] {
   position: absolute;
   left: 5px;
   top: 5px;
-  font-size: 8px;
+  font-size: 10px;
   opacity: 0.8;
   color: #384d57;
 }
@@ -2203,7 +2218,7 @@ input[type='checkbox'] {
   position: absolute;
   right: 3px;
   top: 3px;
-  font-size: 7px;
+  font-size: 10px;
   color: #fff;
 }
 .trail-cell {
@@ -2376,7 +2391,7 @@ input[type='checkbox'] {
   align-items: center;
 }
 .statement .speaker {
-  font-size: 9px;
+  font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.09em;
   color: var(--muted);
@@ -2433,9 +2448,11 @@ input[type='checkbox'] {
   line-height: 1.8;
   margin-bottom: 16px;
 }
+.row.actions {
+  flex-wrap: wrap;
+}
 .panel .row.actions {
   margin-top: 17px;
-  flex-wrap: wrap;
 }
 .panel label {
   font-size: 12px;
@@ -2622,7 +2639,7 @@ input[type='checkbox'] {
   position: absolute;
   top: 3px;
   left: 4px;
-  font-size: 8px;
+  font-size: 10px;
 }
 .draft-cell .person-token {
   width: 28px;
@@ -2826,7 +2843,7 @@ dialog .dialog-actions {
 .dialog-eyebrow {
   margin-bottom: 14px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.15em;
   text-transform: uppercase;
 }
@@ -3247,7 +3264,7 @@ html[data-reduced='true'] *:after {
     font-size: 11px;
   }
   .person-btn {
-    font-size: 9px;
+    font-size: 10px;
     padding-top: 8px;
     padding-bottom: 7px;
   }
@@ -3360,7 +3377,7 @@ html[data-reduced='true'] *:after {
     height: 36px;
   }
   .device-status {
-    font-size: 9px;
+    font-size: 10px;
   }
   .main {
     padding: 26px 24px 95px;
@@ -3388,7 +3405,7 @@ html[data-reduced='true'] *:after {
     align-items: center;
     border: 0;
     background: none;
-    font-size: 9px;
+    font-size: 10px;
     color: var(--muted);
     min-width: 53px;
     padding: 4px 9px;
@@ -3468,7 +3485,7 @@ html[data-reduced='true'] *:after {
     gap: 3px;
   }
   .main-tools .tool {
-    font-size: 9px;
+    font-size: 10px;
     gap: 4px;
   }
   .main-tools .tool .icon {
@@ -3479,7 +3496,7 @@ html[data-reduced='true'] *:after {
     gap: 5px;
   }
   .person-btn {
-    font-size: 9px;
+    font-size: 10px;
   }
   .person-btn .person-token {
     width: 27px;
@@ -3487,7 +3504,7 @@ html[data-reduced='true'] *:after {
     font-size: 13px;
   }
   .room-label {
-    font-size: 9px;
+    font-size: 10px;
   }
   .evidence-body {
     padding: 15px;
@@ -3564,7 +3581,7 @@ html[data-reduced='true'] *:after {
     grid-template-rows: 58px repeat(4, 1fr);
   }
   .logic-col {
-    font-size: 9px;
+    font-size: 10px;
     padding: 2px 3px;
   }
   .logic-cell {
@@ -3621,7 +3638,7 @@ html[data-reduced='true'] *:after {
     padding: 10px 3px;
   }
   .person-btn small {
-    font-size: 9px;
+    font-size: 10px;
   }
   .people-palette {
     gap: 9px;
@@ -3683,7 +3700,7 @@ html[data-reduced='true'] *:after {
     gap: 10px;
   }
   .play-title .eyebrow {
-    font-size: 8px;
+    font-size: 10px;
   }
   .playing .topbar {
     height: 58px;
@@ -3784,10 +3801,10 @@ html[data-reduced='true'] *:after {
   .book-number {
     left: 11px;
     top: 10px;
-    font-size: 8px;
+    font-size: 10px;
   }
   .book-progress span {
-    font-size: 8px;
+    font-size: 10px;
   }
   .book-grid {
     gap: 11px;
@@ -3882,7 +3899,7 @@ html[data-reduced='true'] *:after {
     grid-template-columns: 1fr;
   }
   .footer {
-    font-size: 9px;
+    font-size: 10px;
   }
   .footer-links {
     gap: 12px;
@@ -3905,7 +3922,7 @@ html[data-reduced='true'] *:after {
     min-height: 44px;
   }
   .water-cell .tank-code {
-    font-size: 9px;
+    font-size: 10px;
   }
   .trail-pad {
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -3965,7 +3982,7 @@ html[data-reduced='true'] *:after {
     margin-left: -57px;
   }
   .book-number {
-    font-size: 7px;
+    font-size: 10px;
     left: 9px;
     top: 9px;
   }
@@ -3984,7 +4001,7 @@ html[data-reduced='true'] *:after {
     margin-top: 13px;
   }
   .book-progress span {
-    font-size: 8px;
+    font-size: 10px;
   }
   .family-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4057,15 +4074,15 @@ html[data-reduced='true'] *:after {
     font-size: var(--text-meta);
   }
   .card-family {
-    font-size: 8px;
+    font-size: 10px;
     letter-spacing: 0.04em;
   }
   .card-meta {
-    font-size: 8px;
+    font-size: 10px;
     gap: 4px;
   }
   .difficulty {
-    font-size: 9px;
+    font-size: 10px;
     gap: 2px;
   }
   .difficulty .bars {
@@ -4075,7 +4092,7 @@ html[data-reduced='true'] *:after {
     padding: 12px;
   }
   .card-art .badge {
-    font-size: 8px;
+    font-size: 10px;
     bottom: 4px;
     left: 9px;
     right: 9px;
@@ -4100,15 +4117,15 @@ html[data-reduced='true'] *:after {
     font-size: 27px;
   }
   .play-title .eyebrow {
-    font-size: 7px;
+    font-size: 10px;
     letter-spacing: 0.11em;
   }
   .play-title .row {
-    font-size: 9px;
+    font-size: 10px;
     gap: 9px;
   }
   .play-title .difficulty {
-    font-size: 9px;
+    font-size: 10px;
   }
   .play-head .round {
     width: 31px;
@@ -4122,7 +4139,7 @@ html[data-reduced='true'] *:after {
     border-radius: var(--radius-md);
   }
   .board-heading .eyebrow {
-    font-size: 8px;
+    font-size: 10px;
   }
   .board-instruction {
     font-size: 11px;
@@ -4149,14 +4166,14 @@ html[data-reduced='true'] *:after {
     font-size: 15px;
   }
   .person-btn small {
-    font-size: 8px;
+    font-size: 10px;
   }
   .person-btn .placed {
     width: 11px;
     height: 11px;
   }
   .scene-cell .room-code {
-    font-size: 7px;
+    font-size: 10px;
     top: 4px;
     left: 4px;
   }
@@ -4174,19 +4191,19 @@ html[data-reduced='true'] *:after {
     grid-template-rows: 21px repeat(var(--n), 1fr);
   }
   .axis {
-    font-size: 9px;
+    font-size: 10px;
   }
   .axis.target {
     font-size: 12px;
   }
   .room-label {
-    font-size: 9px;
+    font-size: 10px;
     gap: 5px;
   }
   .room-label i {
     width: 14px;
     height: 14px;
-    font-size: 7px;
+    font-size: 10px;
   }
   .room-legend {
     gap: 6px 8px;
@@ -4242,12 +4259,12 @@ html[data-reduced='true'] *:after {
     font-size: 11px;
   }
   .board-legend {
-    font-size: 9px;
+    font-size: 10px;
     gap: 10px;
   }
 
   .save-state {
-    font-size: 9px;
+    font-size: 10px;
   }
   .number-key {
     font-size: 21px;
@@ -4327,7 +4344,7 @@ html[data-reduced='true'] *:after {
     font-size: 18px;
   }
   .statement .speaker {
-    font-size: 9px;
+    font-size: 10px;
   }
   .witness-rule strong {
     font-size: 27px;
@@ -4353,7 +4370,7 @@ html[data-reduced='true'] *:after {
   .chapter .btn {
     min-height: 37px;
     padding: 8px;
-    font-size: 9px;
+    font-size: 10px;
   }
   .chapter .btn .icon {
     display: none;
@@ -4362,7 +4379,7 @@ html[data-reduced='true'] *:after {
     font-size: 11px;
   }
   .chapter .tag {
-    font-size: 8px;
+    font-size: 10px;
   }
   .case-header .case-illustration {
     max-width: 300px;
@@ -4392,7 +4409,7 @@ html[data-reduced='true'] *:after {
     font-size: 27px;
   }
   .mini-stat small {
-    font-size: 9px;
+    font-size: 10px;
   }
   .draft-editor-grid {
     gap: 20px;
@@ -4423,14 +4440,16 @@ html[data-reduced='true'] *:after {
     font-size: 24px;
   }
   .success-facts small {
-    font-size: 9px;
+    font-size: 10px;
   }
   .toast {
     font-size: 11px;
     padding: 12px 16px;
   }
   .top-actions .device-status {
-    font-size: 8px;
+    gap: 4px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
   }
   .top-actions .device-status .icon {
     width: 12px;
@@ -4468,14 +4487,14 @@ html[data-reduced='true'] *:after {
     padding: 16px 12px;
   }
   .main-tools .tool {
-    font-size: 9px;
+    font-size: 10px;
   }
   .controls .tool {
-    font-size: 9px;
+    font-size: 10px;
     padding-inline: 9px;
   }
   .logic-col {
-    font-size: 9px;
+    font-size: 10px;
   }
   .logic-table {
     grid-template-columns: 55px repeat(4, 1fr);
@@ -4484,7 +4503,7 @@ html[data-reduced='true'] *:after {
     display: none;
   }
   .person-btn {
-    font-size: 9px;
+    font-size: 10px;
   }
   .person-btn .person-token {
     width: 26px;

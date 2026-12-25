@@ -187,6 +187,8 @@ jobs:
           python tests/browser_expedition.py
       - name: Play crime scenes on the lamplit table
         run: python tests/browser_table.py
+      - name: Keep words and pictures in their place on every page
+        run: python tests/browser_card_layout.py
       - name: Read every puzzle in each of the three looks
         run: python tests/browser_looks.py
       - name: Send and open every kind of puzzle in its envelope

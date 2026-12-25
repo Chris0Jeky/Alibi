@@ -58,6 +58,11 @@ body.zen .folio-invitation {
   object-fit: cover;
   display: block;
 }
+/* The museum's photograph of this painting has a black edge. */
+.museum-atmosphere img[src*='conservatory-study'] {
+  scale: 1.036;
+  clip-path: inset(1.72%);
+}
 .museum-atmosphere figcaption {
   padding: 10px 14px;
   font-size: 10px;

@@ -767,7 +767,9 @@ class MobileQA(unittest.TestCase):
         self.assertTrue(page.locator('#dialog [data-action="lesson-finish"]').evaluate(
             'el => el.getBoundingClientRect().bottom <= innerHeight'), 'the lesson fits one phone screen')
         page.locator('#dialog [data-action="lesson-finish"]').tap()
-        self.assertGreaterEqual(page.locator('.accuse-options .btn').first.bounding_box()['height'], 43.5)
+        # The page is drawn again as the lesson closes, so a button found before that is gone.
+        page.wait_for_function(
+            "() => document.querySelector('.accuse-options .btn')?.getBoundingClientRect().height >= 43.5")
 
     def test_opening_lesson_states_the_rules_a_newcomer_breaks(self):
         """First-use, 23 December 2026: Sun & moon was refused twice for rules its lesson left out."""
