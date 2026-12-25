@@ -184,7 +184,8 @@ small,
     transform 0.15s;
   white-space: normal;
 }
-.btn:hover:not(:disabled) {
+/* A hover weighs nothing extra: a button that brings its own ground keeps it, with the words on it. */
+.btn:where(:hover:not(:disabled)) {
   background: var(--green-dark);
   transform: translateY(-1px);
 }
@@ -193,7 +194,7 @@ small,
   border-color: var(--line);
   color: var(--ink);
 }
-.btn.secondary:hover:not(:disabled) {
+.btn.secondary:where(:hover:not(:disabled)) {
   background: var(--green-soft);
 }
 .btn.ghost {
@@ -202,14 +203,14 @@ small,
   padding-left: 7px;
   padding-right: 7px;
 }
-.btn.ghost:hover:not(:disabled) {
+.btn.ghost:where(:hover:not(:disabled)) {
   background: var(--green-soft);
 }
 .btn.cream {
   background: #ede7d5;
   color: #294333;
 }
-.btn.cream:hover:not(:disabled) {
+.btn.cream:where(:hover:not(:disabled)) {
   background: #fff7e8;
 }
 .btn.danger {
@@ -2037,7 +2038,7 @@ input[type='checkbox'] {
 }
 .accuse-options .btn.active {
   background: var(--green);
-  color: #fff;
+  color: var(--paper);
   border-color: var(--green);
 }
 .locked-question {
@@ -3126,11 +3127,18 @@ html[data-theme='night'] {
   --wall: #0f1a13;
   color-scheme: dark;
 }
-html[data-theme='night'] .btn {
+/* No stronger than a class, so that a button with a ground of its own keeps the words that go with it. */
+:where(html[data-theme='night']) .btn {
   color: #17251a;
 }
-html[data-theme='night'] .btn.secondary,
-html[data-theme='night'] .btn.ghost {
+html[data-theme='night'] .btn.danger {
+  color: #17251a;
+}
+:where(html[data-theme='night']) .btn.secondary,
+:where(html[data-theme='night']) .btn.ghost {
+  color: var(--ink);
+}
+html[data-theme='night'] :is(.workshop-step i, .club-note p) {
   color: var(--ink);
 }
 html[data-theme='night'] .person-btn.active {

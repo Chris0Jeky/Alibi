@@ -37,6 +37,7 @@
   font-size: 28px;
 }
 .region-cell small {
+  color: inherit;
   position: absolute;
   top: 1px;
   left: 4px;
@@ -83,7 +84,7 @@ body.club-experiment {
   margin-left: 12px;
   padding-left: 12px;
   border-left: 1px solid var(--line);
-  color: #89754e;
+  color: #77643f;
   font-size: 10px;
   white-space: nowrap;
 }
@@ -299,7 +300,7 @@ body.club-experiment {
   font-family: var(--club-serif);
   font-style: italic;
   font-size: 18px;
-  color: #9a7950;
+  color: #8f5f37;
   transform: rotate(-3deg);
 }
 .club-letter > .btn {
@@ -767,6 +768,7 @@ body.club-experiment {
   color: #b36f51;
 }
 .tic-player-mark.tic-o {
+  color: #9c5638;
   border: 2px solid #b36f51;
 }
 .tic-grid.tictactoe-grid {
@@ -1047,7 +1049,7 @@ body.club-experiment {
   right: 4px;
   font-size: 10px;
   font-weight: 650;
-  color: #406453;
+  color: #34543f;
 }
 .borough-cell:disabled {
   opacity: 1;
@@ -2895,6 +2897,17 @@ body.club-experiment {
 [data-theme='night'] .club-daily h3,
 [data-theme='night'] .club-daily p {
   color: #e1e1c9;
+}
+[data-theme='night'] .club-new {
+  color: #c9ad74;
+}
+[data-theme='night'] .tic-player-mark.tic-x {
+  color: #a9cdd2;
+  border-color: currentColor;
+}
+[data-theme='night'] .tic-player-mark.tic-o {
+  color: #e5a283;
+  border-color: currentColor;
 }
 [data-theme='night'] .club-stamp.earned {
   background: #344c42;
