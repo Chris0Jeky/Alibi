@@ -184,7 +184,8 @@ small,
     transform 0.15s;
   white-space: normal;
 }
-.btn:hover:not(:disabled) {
+/* A hover weighs nothing extra: a button that brings its own ground keeps it, with the words on it. */
+.btn:where(:hover:not(:disabled)) {
   background: var(--green-dark);
   transform: translateY(-1px);
 }
@@ -193,7 +194,7 @@ small,
   border-color: var(--line);
   color: var(--ink);
 }
-.btn.secondary:hover:not(:disabled) {
+.btn.secondary:where(:hover:not(:disabled)) {
   background: var(--green-soft);
 }
 .btn.ghost {
@@ -202,14 +203,14 @@ small,
   padding-left: 7px;
   padding-right: 7px;
 }
-.btn.ghost:hover:not(:disabled) {
+.btn.ghost:where(:hover:not(:disabled)) {
   background: var(--green-soft);
 }
 .btn.cream {
   background: #ede7d5;
   color: #294333;
 }
-.btn.cream:hover:not(:disabled) {
+.btn.cream:where(:hover:not(:disabled)) {
   background: #fff7e8;
 }
 .btn.danger {

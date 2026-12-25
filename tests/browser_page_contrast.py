@@ -24,6 +24,21 @@ STYLE = ('#toasts, .mobile-nav { display: none !important } * { transition: none
          ' html.probe #app * { color: transparent !important; -webkit-text-fill-color: transparent !important }')
 
 
+# With the pointer on them: buttons whose words are too close to the ground they get.
+HOVERED = r"""() => {
+  const light = (c) => c.slice(0, 3).map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0),
+    parts = (css) => { const m = css.match(/[\d.]+/g).map(Number); return m.length < 4 ? [...m, 1] : m; },
+    // Over a picture there is no one ground to compare with.
+    ground = (el) => { for (; el; el = el.parentElement) { const s = getComputedStyle(el), c = parts(s.backgroundColor); if (c[3] > 0.5) return c; if (s.backgroundImage !== 'none') return null; } return null; };
+  return [...document.querySelectorAll('#app .btn:not(:disabled)')].filter((el) => el.checkVisibility()).flatMap((el) => {
+    const under = ground(el);
+    if (!under) return [];
+    const [hi, lo] = [light(parts(getComputedStyle(el).color)), light(under)].sort((a, b) => b - a), ratio = (hi + 0.05) / (lo + 0.05);
+    return ratio < 4.5 ? [`${ratio.toFixed(2)} ${el.innerText.trim().slice(0, 30)}`] : [];
+  });
+}"""
+
+
 def check(value, label):
     assert value, label
     print('PASS', label, flush=True)
@@ -67,6 +82,28 @@ with sync_playwright() as pw:
             assert seen > 12, (theme, route, seen)
             problems += [f'{theme} {route}: {x}' for x in sorted(low)]
             print('LOW ' if low else 'PASS', theme, route, f'{seen} texts measured', *sorted(low), flush=True)
+        context.close()
+    # A chosen button keeps the pointer that chose it.
+    for theme in ('light', 'night'):
+        context = browser.new_context(viewport={'width': 1366, 'height': 844}, service_workers='block', bypass_csp=True, reduced_motion='reduce')
+        context.route(lambda url: not url.startswith(URL), lambda route: route.abort())
+        page = context.new_page()
+        page.goto(URL + '/#/settings')
+        page.locator('#theme-select').select_option(theme)
+        page.wait_for_function('(theme) => document.documentElement.dataset.theme === theme', arg=theme)
+        page.add_style_tag(content='* { transition: none !important }')
+        cdp = context.new_cdp_session(page)
+        cdp.send('DOM.enable')
+        cdp.send('CSS.enable')
+        for route in ('home', 'library/bridges', 'settings', 'workshop', 'lab', 'salon/duel', 'salon/regiongardens', 'salon/borough'):
+            page.evaluate('(route) => { location.hash = "#/" + route; }', route)
+            page.wait_for_timeout(700)
+            root = cdp.send('DOM.getDocument', {'depth': 0})['root']['nodeId']
+            for node in cdp.send('DOM.querySelectorAll', {'nodeId': root, 'selector': '#app .btn'})['nodeIds']:
+                cdp.send('CSS.forcePseudoState', {'nodeId': node, 'forcedPseudoClasses': ['hover']})
+            low = page.evaluate(HOVERED)
+            problems += [f'{theme} {route}, under the pointer: {x}' for x in low]
+            print('LOW ' if low else 'PASS', theme, route, 'under the pointer', *low, flush=True)
         context.close()
     check(not problems, 'every word on every page can be read ' + '; '.join(problems))
     check(not errors, 'no page errors ' + '; '.join(errors))

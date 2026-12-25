@@ -16,11 +16,15 @@ In Evening:
 In Paper, a little under 4.5 to 1: the painting's note, the O, the bed letters, the points on a Pocket Borough
 square, "After hours / preview" and the handwriting on the desk's note.
 
+In both, with the pointer on it: a chosen quiet button and the main button of the front page got a ground as
+dark or as light as their words (1.2 to 1). A hover now weighs nothing extra in the cascade, so a button that
+brings its own ground keeps it.
+
 ## Test
 
 `tests/browser_page_contrast.py`, a new step of `check.yml`: 19 pages at 390 px in both appearances, the text
 against the pixels behind it. It names what is drawn and says nothing (the colon of the wordmark, a cover's
-serial, an empty plot). On the previous source it reports 10 pages in Evening and 7 in Paper.
+serial, an empty plot). On eight pages at 1366 px it also reads every button with the pointer on it. On the previous source it reports 10 pages in Evening and 7 in Paper.
 
 ## Not verified
 
