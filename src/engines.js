@@ -598,6 +598,26 @@
     if (p.type === 'aquarium') {
       const rows = tankRows(p),
         levels = rows.map(() => 0);
+      // Cache each tank's bottom-to-top layers for a validated square layout.
+      // Keep the previous full-board path for malformed direct solver calls.
+      const incremental =
+          Number.isInteger(n) &&
+          n > 0 &&
+          Array.isArray(p.tanks) &&
+          p.tanks.length === n * n &&
+          range(n * n).every((i) => {
+            const t = p.tanks[i];
+            return Number.isInteger(t) && t >= 0 && t < rows.length;
+          }),
+        layers = incremental ? rows.map((tank) => tank.map(() => [])) : null,
+        counts = incremental ? { rows: Array(n).fill(0), cols: Array(n).fill(0) } : null;
+      if (layers) p.tanks.forEach((t, i) => layers[t][rows[t].indexOf(Math.floor(i / n))].push(i));
+      function adjust(layer, delta) {
+        for (const i of layer) {
+          counts.rows[Math.floor(i / n)] += delta;
+          counts.cols[i % n] += delta;
+        }
+      }
       function visit(k) {
         tick();
         if (solutions.length >= limit) return;
@@ -605,12 +625,16 @@
           if (R.aquarium.complete(p, { levels })) add(levels);
           return;
         }
+        // At entry, counts include exactly tanks [0,k). Each successive
+        // candidate adds one layer; child calls restore their own layers.
+        // Partial counts therefore match the former board with zero levels
+        // for tanks after k, and candidate order and ticks stay unchanged.
         for (let v = 0; v <= rows[k].length; v++) {
           levels[k] = v;
-          const ct = lineCounts(
-            p,
-            aquariumCells(p, { levels: levels.map((x, i) => (i <= k ? x : 0)) }),
-          );
+          if (layers && v) adjust(layers[k][v - 1], 1);
+          const ct =
+            counts ||
+            lineCounts(p, aquariumCells(p, { levels: levels.map((x, i) => (i <= k ? x : 0)) }));
           if (
             ct.rows.some((x, i) => x > p.rowTargets[i]) ||
             ct.cols.some((x, i) => x > p.colTargets[i])
@@ -618,6 +642,7 @@
             continue;
           visit(k + 1);
         }
+        if (layers) for (const layer of layers[k]) adjust(layer, -1);
       }
       visit(0);
     }
