@@ -191,6 +191,49 @@ def readable(browser):
             context.close()
 
 
+def bows(browser):
+    """What moves when a board is solved, and in which order. Every kind has its own way."""
+    for kind in KINDS:
+        if kind in ('dossier', 'witness'):
+            continue
+        context, page = open_puzzle(browser, kind)
+        page.evaluate("""() => {
+          const own = Element.prototype.animate; window.bow = [];
+          Element.prototype.animate = function (...a) {
+            const cell = this.closest('[data-cell]');
+            if (this.closest('#app')) window.bow.push({ cell: cell ? Number(cell.dataset.cell) : -1, says: parseInt(cell?.textContent, 10) || 0,
+              kind: (cell || this).getAttribute('class') || this.tagName, at: a[1].delay, ends: a[1].delay + a[1].duration });
+            return own.apply(this, a);
+          } }""")
+        p = solve(page)
+        settled(page)
+        bow = page.evaluate('window.bow')
+        n, late = p['size'], {}
+        for x in bow:
+            late.setdefault(x['cell'], x['at'])
+        check(bow and max(x['ends'] for x in bow) < 1400, f'{kind}: {len(bow)} parts bow, and are still again in time')
+        if kind in ('trail', 'sudoku', 'futoshiki'):
+            told = [x['at'] for x in sorted(bow, key=lambda x: x['says'])]
+            check(len(bow) == n * n and told == sorted(told), f'{kind}: the numbers go one after another')
+        elif kind == 'network':
+            first = min(late.values())
+            check(len(late) == n * n and [i for i, at in late.items() if at == first] == [p['source']], 'network: the signal starts at its source and reaches every tile')
+        elif kind == 'nonogram':
+            check(set(late) == {i for i, v in enumerate(p['solution']) if v == 1}, 'nonogram: the picture opens, and the empty squares keep still')
+        elif kind == 'aquarium':
+            check(all('wet' in x['kind'] for x in bow) and late[max(late)] < late[min(late)], 'aquarium: the water moves from the bottom up')
+        elif kind == 'lightup':
+            lamps = {x['cell'] for x in bow if 'lantern' in x['kind']}
+            check(lamps and all(late[i] == 0 for i in lamps) and max(late.values()) > 0, 'lightup: the light goes out from the lanterns')
+        elif kind == 'tents':
+            check(set(late) == set(p['trees']) | {i for i, v in enumerate(p['solution']) if v == 1}, 'tents: the tents and the trees, and not the grass')
+        elif kind == 'binary':
+            check(len(late) == n * n and len({x['kind'].split()[-1] for x in bow} & {'sun-cell', 'moon-cell'}) == 2, 'binary: suns and moons turn')
+        elif kind == 'bridges':
+            check(-1 in late and len(late) == len(p['islands']) + 1, 'bridges: the bridges are laid and the islands rise')
+        context.close()
+
+
 def edges(browser):
     for kind, width, height in (('bridges', 844, 390), ('nonogram', 667, 375), ('sudoku', 640, 360), ('nonogram', 844, 390)):
         context, page = open_puzzle(browser, kind, width, height)
@@ -312,6 +355,7 @@ def edges(browser):
     page.evaluate("""() => {
       const own = Element.prototype.animate; window.slip = [];
       Element.prototype.animate = function (...a) {
+        if (!this.matches('.island')) return own.apply(this, a);
         const x = own.apply(this, a), at = () => { const r = this.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
         x.pause(); x.currentTime = 0; const from = at();
         x.currentTime = a[1].delay + a[1].duration / 2; const to = at();
@@ -343,6 +387,7 @@ with sync_playwright() as playwright:
             for kind in KINDS:
                 ends(browser, kind, width, height)
         readable(browser)
+        bows(browser)
         edges(browser)
         check(not errors, f'no page errors {errors}')
     finally:
