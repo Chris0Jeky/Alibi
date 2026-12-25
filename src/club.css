@@ -2868,6 +2868,15 @@ body.club-experiment {
     font-size: 11px;
   }
 }
+@media (max-width: 359px) {
+  .club-stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px 2px;
+  }
+  .club-stats > div:nth-child(2) {
+    border: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .club-gamecard,
   .duel-cell,
