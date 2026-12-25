@@ -325,8 +325,8 @@ body.club-experiment {
   color: #d8dfd3;
 }
 .club-daily .chip {
-  background: rgba(238, 220, 179, 0.14);
-  color: #e3c985;
+  background: rgba(238, 220, 179, 0.1);
+  color: #ecd596;
   border-color: rgba(227, 201, 139, 0.2);
 }
 .daily-illustration {
@@ -613,6 +613,9 @@ html[data-reduced='true'] .club-experiment *:hover {
 [data-theme='night'] .collection-atmosphere {
   background: var(--paper);
   border-color: var(--line);
+}
+[data-theme='night'] .collection-atmosphere small {
+  color: var(--muted);
 }
 [data-theme='night'] .quiet-destinations a {
   background: var(--bg);

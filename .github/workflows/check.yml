@@ -189,6 +189,8 @@ jobs:
         run: python tests/browser_table.py
       - name: Keep words and pictures in their place on every page
         run: python tests/browser_card_layout.py
+      - name: Read the words of every page in Paper and Evening
+        run: python tests/browser_page_contrast.py
       - name: Read every puzzle in each of the three looks
         run: python tests/browser_looks.py
       - name: Send and open every kind of puzzle in its envelope

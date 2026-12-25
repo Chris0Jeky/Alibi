@@ -2037,7 +2037,7 @@ input[type='checkbox'] {
 }
 .accuse-options .btn.active {
   background: var(--green);
-  color: #fff;
+  color: var(--paper);
   border-color: var(--green);
 }
 .locked-question {
@@ -3126,11 +3126,18 @@ html[data-theme='night'] {
   --wall: #0f1a13;
   color-scheme: dark;
 }
-html[data-theme='night'] .btn {
+/* No stronger than a class, so that a button with a ground of its own keeps the words that go with it. */
+:where(html[data-theme='night']) .btn {
   color: #17251a;
 }
-html[data-theme='night'] .btn.secondary,
-html[data-theme='night'] .btn.ghost {
+html[data-theme='night'] .btn.danger {
+  color: #17251a;
+}
+:where(html[data-theme='night']) .btn.secondary,
+:where(html[data-theme='night']) .btn.ghost {
+  color: var(--ink);
+}
+html[data-theme='night'] :is(.workshop-step i, .club-note p) {
   color: var(--ink);
 }
 html[data-theme='night'] .person-btn.active {
