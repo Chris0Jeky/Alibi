@@ -575,7 +575,6 @@ small,
   background: var(--paper);
   text-align: left;
   padding: 0;
-  display: block;
   transition:
     transform 0.15s,
     box-shadow 0.15s;
@@ -831,7 +830,8 @@ input[type='checkbox'] {
 .card-open,
 .family-card,
 .club-gamecard,
-.club-category {
+.club-category,
+.book-card {
   display: flex;
   flex-direction: column;
 }
@@ -878,6 +878,7 @@ input[type='checkbox'] {
   margin-bottom: 6px;
 }
 .card-body h3 {
+  overflow-wrap: break-word;
   font-size: var(--text-h3);
   min-height: 32px;
   line-height: 1.4;
