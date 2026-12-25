@@ -21,7 +21,8 @@ Reduced motion and Zen still show the finished board at once. Rules, saves and t
 ## Where it is
 
 `bow()` in `src/ending.js`. The wires are read from the drawn tiles, so no rule is repeated there.
-`bows()` in `tests/browser_ending.py` checks for every kind what moves and in which order.
+`bows()` in `tests/browser_ending.py` checks for every kind what moves, and the order wherever the order
+means something: numbers, wires, water, lanterns, picture and bridges.
 
 ## Budget
 
@@ -31,7 +32,8 @@ not in startup and not in the precached shell; both are unchanged.
 ## Verified
 
 Chromium with simulated viewports: the film of each kind at 390 px in Lamplit and of the six largest boards
-of the starter catalogue at 1366 px in Case desk, `browser_ending.py`, the Node suites.
+of the starter catalogue at 1366 px in Case desk, an independent review that solved 183 boards from every
+pack (up to 15 × 15) without an error, `browser_ending.py`, the Node suites.
 
 ## Not verified
 

@@ -214,12 +214,24 @@ def bows(browser):
         check(bow and max(x['ends'] for x in bow) < 1400, f'{kind}: {len(bow)} parts bow, and are still again in time')
         if kind in ('trail', 'sudoku', 'futoshiki'):
             told = [x['at'] for x in sorted(bow, key=lambda x: x['says'])]
-            check(len(bow) == n * n and told == sorted(told), f'{kind}: the numbers go one after another')
+            check(len(bow) == n * n and told == sorted(told) and len(set(told)) == len({x['says'] for x in bow}), f'{kind}: the numbers go one after another')
         elif kind == 'network':
-            first = min(late.values())
-            check(len(late) == n * n and [i for i, at in late.items() if at == first] == [p['source']], 'network: the signal starts at its source and reaches every tile')
+            # As many steps as there are tiles on the way, read from the wires as they are drawn.
+            wires = page.evaluate('''() => [...document.querySelectorAll('#app [data-cell]')].map((el) =>
+              [...el.querySelectorAll('.pipe')].map((w) => w.getAttribute('d').split('L')[1].split(' ').map(Number)))''')
+            far, line = {p['source']: 0}, [p['source']]
+            for i in line:
+                for x, y in wires[i]:
+                    to = i + (x > 99) - (x < 0) + n * ((y > 99) - (y < 0))
+                    if to not in far:
+                        far[to] = far[i] + 1
+                        line.append(to)
+            pace = 620 / max(far.values())
+            check(len(far) == n * n and all(abs(late[i] - step * pace) < 1 for i, step in far.items()), 'network: the signal goes out from its source along the wires')
         elif kind == 'nonogram':
-            check(set(late) == {i for i, v in enumerate(p['solution']) if v == 1}, 'nonogram: the picture opens, and the empty squares keep still')
+            middle = min(late, key=lambda i: abs(i // n - (n - 1) / 2) + abs(i % n - (n - 1) / 2))
+            check(set(late) == {i for i, v in enumerate(p['solution']) if v == 1} and late[middle] == min(late.values()) < max(late.values()),
+                  'nonogram: the picture opens from its middle, and the empty squares keep still')
         elif kind == 'aquarium':
             check(all('wet' in x['kind'] for x in bow) and late[max(late)] < late[min(late)], 'aquarium: the water moves from the bottom up')
         elif kind == 'lightup':
@@ -230,7 +242,8 @@ def bows(browser):
         elif kind == 'binary':
             check(len(late) == n * n and len({x['kind'].split()[-1] for x in bow} & {'sun-cell', 'moon-cell'}) == 2, 'binary: suns and moons turn')
         elif kind == 'bridges':
-            check(-1 in late and len(late) == len(p['islands']) + 1, 'bridges: the bridges are laid and the islands rise')
+            laid = [x['at'] for x in bow if x['cell'] < 0]
+            check(laid and min(laid) == 0 < max(laid) and len(late) == len(p['islands']) + 1, 'bridges: the bridges are laid and the islands rise')
         context.close()
 
 

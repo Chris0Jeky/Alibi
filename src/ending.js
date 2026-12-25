@@ -104,7 +104,8 @@ table (src/table.js) has its own. It reads the puzzle and changes neither a rule
       const lines = [...doc.querySelectorAll('#app .bridge-lines line')];
       play(
         lines,
-        (el) => el.x1.baseVal.value + el.y1.baseVal.value - 200,
+        // A pair lies a little to both sides of its islands.
+        (el) => Math.round((el.x1.baseVal.value + el.y1.baseVal.value) / 100) - 2,
         // Longer than any bridge on a screen: the dash slides in from the first island.
         [
           { strokeDasharray: 700, strokeDashoffset: 700 },
