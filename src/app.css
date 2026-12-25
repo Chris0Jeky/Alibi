@@ -2495,6 +2495,16 @@ input[type='checkbox'] {
   margin-top: 3px;
   max-width: 300px;
 }
+.look-row {
+  display: grid;
+  gap: 12px;
+}
+.look-row:has(#looks-slot:empty) {
+  display: none;
+}
+.look-row small {
+  display: block;
+}
 .setting-row input[type='checkbox'] {
   appearance: none;
   -webkit-appearance: none;
@@ -3053,6 +3063,20 @@ dialog .dialog-actions {
 }
 .boot .busy {
   margin-top: 25px;
+}
+/* The ground of each look (src/looks.css) while the app opens. */
+html[data-look]:has(.boot) {
+  --bg: #1a1613;
+  --ink: #ece3cf;
+  --muted: #c9bda3;
+}
+html[data-look='desk']:has(.boot) {
+  --bg: #11191c;
+}
+html[data-look='book']:has(.boot) {
+  --bg: #e2d4b7;
+  --ink: #2a3231;
+  --muted: #5a5140;
 }
 .privacy-copy {
   max-width: 750px;

@@ -1,6 +1,7 @@
-/* The looks of the puzzle screens (src/looks.js): Lamplit, Case desk and Open book. Injected by their
-own chunk, so nothing here costs startup. A look only names colours, materials and type. The crime
-scene table takes them as --tb-* tokens, which src/table.css starts with; every other puzzle page takes
+/* The looks of the site (src/looks.js): Lamplit, Case desk and Open book, on every page but the games
+room, the Quiet Wing and the castle, which keep rooms of their own. Injected by their own chunk, so
+nothing here costs startup. A look only names colours, materials and type. The crime
+scene table takes them as --tb-* tokens, which src/table.css starts with; every other page takes
 the app's own tokens for its panels and the --lk-* tokens for the room around them. The app's
 Paper and Evening appearance still choose light or dark panels in each look. */
 @media screen {
@@ -219,7 +220,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   }
 
   /* Panels: light, then dark, for each look. */
-  html[data-look]:has(.playing) {
+  html[data-look]:has(.dressed) {
     --bg: #eadfc7;
     --paper: #f4ecdb;
     --cell: #fdf7ea;
@@ -239,7 +240,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --shadow: var(--lk-drop);
     --font-display: var(--lk-type);
   }
-  html[data-look][data-theme='night']:has(.playing) {
+  html[data-look][data-theme='night']:has(.dressed) {
     --bg: #2a3638;
     --paper: #1d282b;
     --cell: #273336;
@@ -258,7 +259,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --wall: #0a0f10;
     --lk-lit: #7a6126;
   }
-  html[data-look='desk'][data-look]:has(.playing) {
+  html[data-look='desk'][data-look]:has(.dressed) {
     --bg: #e3e9e4;
     --paper: #f3f4ee;
     --cell: #fcfdf9;
@@ -276,7 +277,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --water: #86bccf;
     --wall: #1d2e32;
   }
-  html[data-look='desk'][data-look][data-theme='night']:has(.playing) {
+  html[data-look='desk'][data-look][data-theme='night']:has(.dressed) {
     --bg: #1f363b;
     --paper: #14262a;
     --cell: #1b3237;
@@ -295,7 +296,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --wall: #070f11;
     --lk-lit: #2f7672;
   }
-  html[data-look='book'][data-look]:has(.playing) {
+  html[data-look='book'][data-look]:has(.dressed) {
     --bg: #efe4cb;
     --paper: #fbf4e5;
     --cell: #fffaf0;
@@ -313,7 +314,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --water: #93bfc6;
     --wall: #2a2c2c;
   }
-  html[data-look='book'][data-look][data-theme='night']:has(.playing) {
+  html[data-look='book'][data-look][data-theme='night']:has(.dressed) {
     --lk-room:
       linear-gradient(
         90deg,
@@ -355,7 +356,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --water: #37676f;
     --wall: #110c08;
   }
-  html[data-look][data-look][data-contrast='true']:has(.playing) {
+  html[data-look][data-look][data-contrast='true']:has(.dressed) {
     --muted: var(--ink);
     --board-border: var(--ink);
     --line: color-mix(in srgb, var(--ink) 55%, var(--paper));
@@ -364,13 +365,13 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   }
 
   /* The room around the panels. */
-  html[data-look] body:has(.playing):not(:has(.tb)) {
+  html[data-look] body:has(.dressed):not(:has(.tb)) {
     background: none;
   }
-  html[data-look]:has(.playing):not(:has(.tb)) {
+  html[data-look]:has(.dressed):not(:has(.tb)) {
     background: var(--lk-back);
   }
-  html[data-look] body:has(.playing):not(:has(.tb))::before {
+  html[data-look] body:has(.dressed):not(:has(.tb))::before {
     position: fixed;
     z-index: -1;
     inset: 0;
@@ -381,7 +382,11 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   html[data-look] .shell.playing {
     background: none;
   }
-  html[data-look] .playing :is(.topbar, .play-head, .play-secondary, .info-note, .footer, .looks) {
+  html[data-look]
+    :is(
+      .dressed :is(.topbar, .footer),
+      .playing :is(.play-head, .play-secondary, .info-note, .looks)
+    ) {
     --ink: var(--lk-on);
     --muted: var(--lk-on-2);
     --line: var(--lk-edge);
@@ -390,14 +395,153 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --green-soft: var(--lk-bar);
     color: var(--lk-on);
   }
-  html[data-look] .playing .topbar {
+  html[data-look] .dressed .topbar {
     background: var(--lk-bar);
   }
-  html[data-look] .playing .breadcrumb span {
+  html[data-look] .dressed .breadcrumb span {
     color: var(--muted);
   }
-  html[data-look] .playing .sidebar {
+  html[data-look] .dressed .sidebar {
     background: var(--lk-side);
+  }
+
+  /* The other pages lie straight in the room: words take the room's ink and links its light. What is
+     a sheet of paper keeps the colours of paper, whatever drew its ground before. */
+  html[data-look]:has(.dressed) {
+    --lk-ink: var(--ink);
+    --lk-muted: var(--muted);
+    --lk-line: var(--line);
+    --lk-green: var(--green);
+    --lk-soft: var(--green-soft);
+    --lk-red: var(--red);
+    --lk-link: #f7d79c;
+    /* Cards lie close together here: a shadow that stays under its own card. */
+    --lk-low: 0 1px 2px rgba(20, 12, 4, 0.3), 0 10px 14px -12px rgba(20, 12, 4, 0.7);
+  }
+  html[data-look='desk']:has(.dressed) {
+    --lk-link: #9adbd6;
+  }
+  html:is([data-look='book']:not([data-theme='night']), .tb-daylight[data-look='lamp']):has(
+      .dressed
+    ) {
+    --lk-link: #6b2a20;
+  }
+  html[data-look] .dressed:not(.playing) .main {
+    --ink: var(--lk-on);
+    --muted: color-mix(in srgb, var(--lk-on) 65%, var(--lk-on-2));
+    --line: var(--lk-edge);
+    --green: var(--lk-link);
+    --green-soft: var(--lk-bar);
+    --red: var(--lk-link);
+    color: var(--lk-on);
+  }
+  html[data-look]
+    .dressed:not(.playing)
+    .main
+    :is(
+      .panel,
+      .puzzle-card,
+      .book-card,
+      .family-card,
+      .stat-card,
+      .chapter-entry,
+      .collection-card,
+      .curation-collections,
+      .release-index a,
+      .news-features > button,
+      .club-note,
+      .family-intro,
+      .case-ending,
+      .cast-file,
+      .drop-zone,
+      .verification,
+      .club-letter,
+      .club-weather,
+      .club-underhero,
+      .club-gamecard,
+      .club-category,
+      .club-zen-card,
+      .club-stats,
+      .club-stamp,
+      .collection-atmosphere,
+      .quiet-invitation,
+      .theatre-room,
+      .badge,
+      .chip.active,
+      .btn:not(.ghost),
+      .search-field,
+      input,
+      select,
+      textarea
+    ) {
+    --ink: var(--lk-ink);
+    --muted: var(--lk-muted);
+    --line: var(--lk-line);
+    --green: var(--lk-green);
+    --green-soft: var(--lk-soft);
+    --red: var(--lk-red);
+  }
+  html[data-look]
+    .dressed:not(.playing)
+    .main
+    :is(
+      .panel,
+      .puzzle-card,
+      .book-card,
+      .family-card,
+      .stat-card,
+      .chapter-entry,
+      .collection-card,
+      .curation-collections,
+      .release-index a,
+      .news-features > button,
+      .club-note,
+      .family-intro,
+      .case-ending,
+      .cast-file,
+      .club-letter,
+      .club-weather,
+      .club-underhero,
+      .club-gamecard,
+      .club-category,
+      .club-zen-card,
+      .club-stats,
+      .club-stamp:not(.earned),
+      .collection-atmosphere,
+      .quiet-invitation,
+      .theatre-room
+    ) {
+    border-color: transparent;
+    background: var(--paper);
+    box-shadow: var(--lk-low);
+    color: var(--ink);
+  }
+  html[data-look]
+    .dressed:not(.playing)
+    .main
+    :is(.club-welcome h1, .club-gameheading h1, .theatre-heading h2, .theatre-note) {
+    color: inherit;
+  }
+  html[data-look] .dressed .club-new {
+    color: var(--muted);
+  }
+  html[data-look] .dressed .club-stamp.earned {
+    background: var(--green-soft);
+    color: var(--ink);
+  }
+  html[data-look] .dressed .letter-handwriting {
+    color: var(--green);
+  }
+  html[data-look] .dressed .museum-atmosphere figcaption,
+  html[data-look] .dressed .quiet-destinations a {
+    background: var(--bg);
+    color: var(--ink);
+  }
+  html[data-look] .dressed .museum-atmosphere a {
+    color: var(--green);
+  }
+  html[data-look] .dressed :is(h1, h2) {
+    font-family: var(--lk-type);
   }
   html[data-look] .playing :is(.board-card, .evidence-card, .play-context) {
     border-color: transparent;
@@ -421,7 +565,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   html[data-look] .playing .locked-question {
     color: var(--lk-on-2);
   }
-  html[data-look='book']:not([data-theme='night']) .playing .mobile-brand .wordmark i {
+  html[data-look='book']:not([data-theme='night']) .dressed .mobile-brand .wordmark i {
     color: #82362a;
   }
   /* A square that breaks a rule is striped, so it is not told from the chosen one by colour alone,

@@ -401,7 +401,7 @@ function build() {
       write(path.join(DIST, url), code);
       return [code, url];
     },
-    // The looks of every puzzle screen: styles and one choice, loaded when a puzzle opens.
+    // The looks of the site: styles and one choice. Precached, because every page asks for them first.
     [looksChunk, looksURL] = styledChunk('looks'),
     // How a puzzle ends: the finished board, a stamp and the way on, loaded when a puzzle opens.
     [endingChunk, endingURL] = styledChunk('ending'),
@@ -592,6 +592,7 @@ function build() {
     insightsURL,
     privacyURL,
     atlasURL,
+    looksURL,
     ...Object.values(curation.media),
     ...Object.values(media),
   ];
@@ -703,7 +704,6 @@ self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(
       workshopShelf.bytes -
       Buffer.byteLength(coversChunk) -
       Buffer.byteLength(tableChunk) -
-      Buffer.byteLength(looksChunk) -
       Buffer.byteLength(endingChunk) -
       sealedCaseBytes,
     houseBytes: house.bytes,
