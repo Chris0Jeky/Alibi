@@ -208,6 +208,7 @@ function build() {
     core = read(path.join(SRC, 'core.js')),
     engines = read(path.join(SRC, 'engines.js')),
     bridges = read(path.join(SRC, 'bridges.js')),
+<<<<<<< HEAD
     workerSource = (club) =>
       [
         core,
@@ -231,6 +232,27 @@ function build() {
         require('esbuild').transformSync(workerSource(club), { minify: true, target: 'es2022' })
           .code,
     ),
+=======
+    workerSource = [
+      core,
+      engines,
+      bridges,
+      read(path.join(SRC, 'backup-validation.js')),
+      read(path.join(SRC, 'club-engines.js')),
+      ...['calm.js', 'engine.js', 'storage.js'].map((f) => read(path.join(SRC, 'quiet-wing', f))),
+      `globalThis.ALIBI_CHALLENGE_DATA=${JSON.stringify(require('./challenge-catalogue.cjs').validation(require('./challenge-catalogue.cjs').load(ROOT)))};`,
+      read(path.join(SRC, 'challenges.js')),
+      castleValidation,
+      // Validated IDs cannot contain spaces or bars. Keep all collision identities in order, but
+      // write what neighbours share only once: "vault-sudoku- 01 02|aquarium- 01".
+      `globalThis.ALIBI_CATALOG={puzzles:${JSON.stringify(sharedPrefixes(catalog.puzzles.map((p) => p.id)))}.split('|').flatMap(run=>{const [head,...tails]=run.split(' ');return tails.map(tail=>({id:head+tail}))})};`,
+      read(path.join(SRC, 'validator-worker.js')),
+    ].join('\n'),
+    worker = require('esbuild').transformSync(workerSource, {
+      minify: true,
+      target: 'es2022',
+    }).code,
+>>>>>>> feat/phone-tools-in-reach
     css = require('esbuild').transformSync(
       read(path.join(SRC, 'app.css')) +
         '\n' +
