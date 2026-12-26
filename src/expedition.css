@@ -473,7 +473,7 @@
   .board-card:has(.board-scroll) {
     --tools: 2;
     --wide: min(64%, 560px);
-    --tall: max(310px, 100vh - 240px);
+    --tall: max(300px, 100vh - 240px);
   }
   .trail-pad {
     grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
