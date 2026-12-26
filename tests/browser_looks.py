@@ -65,6 +65,8 @@ COLLECT = """(where) => {
   while (walk.nextNode()) {
     const node = walk.currentNode, el = node.parentElement, words = node.data.trim();
     if (!words || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || el.closest(':disabled, [aria-disabled=true], .sr-only, [data-pulseboard-slot]')) continue;
+    // The keyboard notes of a touch screen are there for a screen reader, clipped to nothing.
+    if (el.closest('.kb') && getComputedStyle(el.closest('.kb')).clipPath !== 'none') continue;
     const range = document.createRange(); range.selectNodeContents(node);
     const r = range.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
     if (r.bottom < 1 || r.top > innerHeight - 1 || !r.width) continue;
