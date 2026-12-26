@@ -1,0 +1,874 @@
+{
+  "schemaVersion": 1,
+  "id": "case-thirteenth-stroke",
+  "version": 1,
+  "title": "The thirteenth stroke",
+  "author": "Alibi editorial team",
+  "puzzles": [
+    {
+      "id": "stroke-witness-key",
+      "revision": 1,
+      "type": "witness",
+      "title": "The key from the hook",
+      "subtitle": "Wool Street",
+      "size": 4,
+      "difficulty": "Gentle",
+      "people": [
+        "Posy",
+        "Bram",
+        "Nell",
+        "Hugh"
+      ],
+      "story": "The tower key hangs on a hook by the watchman’s stove, and somebody took it down at twenty to eleven. Nobody wrote it in the book. Four people in the warm room each say what they saw. Exactly two of the accounts are true.",
+      "solution": 2,
+      "statements": [
+        {
+          "speaker": "The watchman",
+          "kind": "oneof",
+          "suspects": [
+            1,
+            3
+          ]
+        },
+        {
+          "speaker": "The tea lady",
+          "kind": "is",
+          "suspects": [
+            3
+          ]
+        },
+        {
+          "speaker": "The bell-rope boy",
+          "kind": "not",
+          "suspects": [
+            0
+          ]
+        },
+        {
+          "speaker": "The baker",
+          "kind": "oneof",
+          "suspects": [
+            1,
+            2
+          ]
+        }
+      ],
+      "trueCount": 2,
+      "collection": "mystery",
+      "minutes": 3,
+      "action": "took down the tower key",
+      "question": "Who took down the tower key?",
+      "questionContext": "Use this record to answer the question. Having the key or the parcel is not yet a deed."
+    },
+    {
+      "id": "stroke-futoshiki-bells",
+      "revision": 1,
+      "type": "futoshiki",
+      "title": "The order of the bells",
+      "subtitle": "Wool Street",
+      "inequalities": [
+        {
+          "a": 17,
+          "b": 18,
+          "op": ">"
+        },
+        {
+          "a": 7,
+          "b": 12,
+          "op": ">"
+        },
+        {
+          "a": 12,
+          "b": 17,
+          "op": ">"
+        },
+        {
+          "a": 6,
+          "b": 7,
+          "op": "<"
+        },
+        {
+          "a": 6,
+          "b": 11,
+          "op": "<"
+        },
+        {
+          "a": 18,
+          "b": 19,
+          "op": "<"
+        },
+        {
+          "a": 5,
+          "b": 6,
+          "op": ">"
+        },
+        {
+          "a": 19,
+          "b": 24,
+          "op": "<"
+        }
+      ],
+      "difficulty": "Steady",
+      "size": 5,
+      "givens": [
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "solution": [
+        5,
+        2,
+        1,
+        4,
+        3,
+        3,
+        1,
+        5,
+        2,
+        4,
+        2,
+        3,
+        4,
+        5,
+        1,
+        4,
+        5,
+        3,
+        1,
+        2,
+        1,
+        4,
+        2,
+        3,
+        5
+      ],
+      "collection": "classic",
+      "minutes": 6,
+      "story": "Five bells, and a practice card of five changes. Every bell rings once in each change, and no bell takes the same place twice. Bell 1 is the lightest and bell 5 is the great tenor; a sign between two squares opens towards the heavier bell. Each row is a change. Fill in the card and see on which bell the practice ended."
+    },
+    {
+      "id": "stroke-scene-midnight",
+      "revision": 1,
+      "type": "scene",
+      "title": "Twelve strokes and one",
+      "subtitle": "Wool Street",
+      "story": "At midnight the clock struck twelve, and then once more. Ada Marrow was behind the dial with her oil can. She heard boots, she heard the bolt go home on the clock room door, and she saw nobody. Put all five people where they stood on the thirteenth stroke.",
+      "difficulty": "Steady",
+      "size": 5,
+      "roomNames": [
+        "Bell loft",
+        "Clock room",
+        "Stairs",
+        "Ringing room"
+      ],
+      "rooms": [
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        3,
+        2,
+        2,
+        3,
+        3,
+        3
+      ],
+      "people": [
+        {
+          "id": "ada",
+          "name": "Ada",
+          "role": "The clock keeper",
+          "color": 0
+        },
+        {
+          "id": "victor",
+          "name": "Victor",
+          "role": "The mill owner’s grandson",
+          "color": 1
+        },
+        {
+          "id": "bram",
+          "name": "Bram",
+          "role": "The captain of the ringers",
+          "color": 2
+        },
+        {
+          "id": "posy",
+          "name": "Posy",
+          "role": "The clockmaker’s apprentice",
+          "color": 3
+        },
+        {
+          "id": "hugh",
+          "name": "Hugh",
+          "role": "The photographer",
+          "color": 4
+        }
+      ],
+      "objects": [
+        {
+          "cell": 3,
+          "kind": "shelf",
+          "name": "clock weights"
+        },
+        {
+          "cell": 9,
+          "kind": "table",
+          "name": "iron box"
+        },
+        {
+          "cell": 15,
+          "kind": "lamp",
+          "name": "stair lamp"
+        },
+        {
+          "cell": 23,
+          "kind": "plant",
+          "name": "coil of rope"
+        },
+        {
+          "cell": 6,
+          "kind": "piano",
+          "name": "bell frame"
+        }
+      ],
+      "victim": "ada",
+      "clues": [
+        {
+          "kind": "above",
+          "who": "ada",
+          "other": "victor"
+        },
+        {
+          "kind": "row",
+          "who": "posy",
+          "value": 4
+        },
+        {
+          "kind": "notRoom",
+          "who": "hugh",
+          "value": 3
+        },
+        {
+          "kind": "left",
+          "who": "bram",
+          "other": "ada"
+        },
+        {
+          "kind": "near",
+          "who": "victor",
+          "value": 3
+        },
+        {
+          "kind": "notEdge",
+          "who": "hugh"
+        },
+        {
+          "kind": "differentRoom",
+          "who": "bram",
+          "other": "hugh"
+        }
+      ],
+      "solution": {
+        "ada": 4,
+        "victor": 8,
+        "hugh": 11,
+        "bram": 17,
+        "posy": 20
+      },
+      "collection": "mystery",
+      "minutes": 7,
+      "question": "Who was in the clock room with Ada?",
+      "questionContext": "Use this record to answer the question. Standing in a room is not yet a deed."
+    },
+    {
+      "id": "stroke-nonogram-dust",
+      "revision": 1,
+      "type": "nonogram",
+      "title": "The print in the dust",
+      "subtitle": "Wool Street",
+      "size": 10,
+      "difficulty": "Steady",
+      "rowClues": [
+        [
+          0
+        ],
+        [
+          2
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          6
+        ],
+        [
+          4
+        ],
+        [
+          3
+        ],
+        [
+          4
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          2
+        ]
+      ],
+      "colClues": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          5
+        ],
+        [
+          7
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          4
+        ],
+        [
+          3
+        ],
+        [
+          1
+        ]
+      ],
+      "solution": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "collection": "visual",
+      "minutes": 8,
+      "story": "The lid of the iron box is grey with a hundred years of dust, except where something small and sharp was pressed into it tonight. The constable has measured the mark, row by row and column by column. Draw it."
+    },
+    {
+      "id": "stroke-trail-frost",
+      "revision": 1,
+      "type": "trail",
+      "title": "Across the square",
+      "subtitle": "Wool Street",
+      "size": 6,
+      "difficulty": "Steady",
+      "solution": [
+        1,
+        22,
+        23,
+        24,
+        25,
+        26,
+        2,
+        21,
+        20,
+        19,
+        18,
+        27,
+        3,
+        8,
+        9,
+        16,
+        17,
+        28,
+        4,
+        7,
+        10,
+        15,
+        14,
+        29,
+        5,
+        6,
+        11,
+        12,
+        13,
+        30,
+        36,
+        35,
+        34,
+        33,
+        32,
+        31
+      ],
+      "givens": [
+        1,
+        0,
+        23,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        18,
+        0,
+        0,
+        0,
+        9,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        36,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "collection": "visual",
+      "minutes": 7,
+      "story": "The frost came down white at midnight, so the square holds one line of footprints and no other. Number 1 is at the tower door. The constable numbered a few of the rest before his fingers gave up. Each step goes to the next square, up, down, left or right. Follow them to the last one."
+    },
+    {
+      "id": "stroke-dossier-parcels",
+      "revision": 1,
+      "type": "dossier",
+      "title": "What went down the stairs",
+      "subtitle": "Wool Street",
+      "size": 4,
+      "difficulty": "Steady",
+      "people": [
+        "Nell",
+        "Bram",
+        "Posy",
+        "Hugh"
+      ],
+      "categories": [
+        {
+          "name": "Room",
+          "values": [
+            "schoolroom",
+            "inn",
+            "workshop",
+            "bakery"
+          ]
+        },
+        {
+          "name": "Carried",
+          "values": [
+            "handbells",
+            "brown paper parcel",
+            "oil can",
+            "camera"
+          ]
+        }
+      ],
+      "solution": [
+        0,
+        1,
+        3,
+        2,
+        1,
+        2,
+        0,
+        3
+      ],
+      "targetItem": 1,
+      "story": "Four of them had been up the tower that evening, and each came down with something in their arms. The constable knocked on four doors and wrote down what he saw. Match every person to a room and to what they carried.",
+      "clues": [
+        {
+          "kind": "eq",
+          "cat": 0,
+          "who": 1,
+          "value": 1
+        },
+        {
+          "kind": "ne",
+          "cat": 0,
+          "who": 0,
+          "value": 2
+        },
+        {
+          "kind": "link",
+          "a": 1,
+          "b": 2
+        },
+        {
+          "kind": "ne",
+          "cat": 0,
+          "who": 3,
+          "value": 3
+        },
+        {
+          "kind": "ne",
+          "cat": 0,
+          "who": 0,
+          "value": 3
+        },
+        {
+          "kind": "ne",
+          "cat": 1,
+          "who": 2,
+          "value": 1
+        },
+        {
+          "kind": "link",
+          "a": 2,
+          "b": 3
+        }
+      ],
+      "collection": "mystery",
+      "minutes": 5,
+      "question": "Who carried the brown paper parcel?",
+      "questionContext": "Use this record to answer the question. Having the key or the parcel is not yet a deed."
+    },
+    {
+      "id": "stroke-lightup-street",
+      "revision": 1,
+      "type": "lightup",
+      "title": "Windows on Wool Street",
+      "subtitle": "Wool Street",
+      "size": 7,
+      "difficulty": "Steady",
+      "walls": [
+        -1,
+        -1,
+        -2,
+        -2,
+        -1,
+        -1,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        3,
+        -1,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -1,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -1,
+        2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -2,
+        -1,
+        2,
+        -2,
+        -2,
+        -1,
+        -1
+      ],
+      "solution": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "collection": "visual",
+      "minutes": 7,
+      "story": "The lamplighter was still out at two in the morning, because of the frost. He says every yard of Wool Street was lit, and that no two lamps shone on each other. Put the lamps back where he left them."
+    },
+    {
+      "id": "stroke-witness-last",
+      "revision": 1,
+      "type": "witness",
+      "title": "Who pulled the tenor rope?",
+      "subtitle": "Wool Street",
+      "size": 5,
+      "difficulty": "Tricky",
+      "people": [
+        "Bram",
+        "Posy",
+        "Hugh",
+        "Victor",
+        "Nell"
+      ],
+      "story": "It is a quarter to twelve in the morning, and the box will be opened at noon. Six people have given the constable an account of the thirteenth stroke. Exactly three of the accounts are true. Test everybody, and then remember what the night has shown you.",
+      "solution": 3,
+      "statements": [
+        {
+          "speaker": "The watchman",
+          "kind": "oneof",
+          "suspects": [
+            2,
+            3
+          ]
+        },
+        {
+          "speaker": "The tea lady",
+          "kind": "not",
+          "suspects": [
+            0
+          ]
+        },
+        {
+          "speaker": "The lamplighter",
+          "kind": "oneof",
+          "suspects": [
+            1,
+            2
+          ]
+        },
+        {
+          "speaker": "The baker",
+          "kind": "is",
+          "suspects": [
+            4
+          ]
+        },
+        {
+          "speaker": "The constable’s wife",
+          "kind": "not",
+          "suspects": [
+            1
+          ]
+        },
+        {
+          "speaker": "The bell-rope boy",
+          "kind": "oneof",
+          "suspects": [
+            0,
+            4
+          ]
+        }
+      ],
+      "trueCount": 3,
+      "collection": "mystery",
+      "minutes": 6,
+      "action": "pulled the tenor rope",
+      "question": "Who rang the thirteenth stroke?",
+      "questionContext": "Use this record to answer the question. The earlier records say why."
+    }
+  ]
+}

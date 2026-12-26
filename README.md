@@ -25,7 +25,7 @@ Alibi started as a compact puzzle club and grew into one static site you can ins
 
 It is built as three layers that share that contract:
 
-1. **The cabinet.** Versioned logic puzzles and five illustrated casebooks, with lessons, notes, undo and redo, reasoning hints, a reopenable conclusion, favorites, and a JSON backup you control.
+1. **The cabinet.** Versioned logic puzzles and six illustrated casebooks, with lessons, notes, undo and redo, reasoning hints, a reopenable conclusion, favorites, and a JSON backup you control.
 2. **The house.** The Games Room, Quiet Wing, Wrenmere, eight atmospheric rooms, companions, and optional media that load beside the core instead of inflating it.
 3. **The workshop.** Local authoring and validation. A pack you install on your own device is not a public publication.
 
@@ -33,7 +33,7 @@ The point is a calm place to deduce something, leave, and come back to the same 
 
 ## Features
 
-Counts below are the trusted registry in `content/official-packs.json`: 33 packs, 612 puzzles. Ten packs listed in its `deferred` list (209 puzzles: the Vault packs, advanced Crime Scene variations, Interlock routes and gardens, Expert Families, Master/Grandmaster studies and Sunrise Studies) load after startup from a precached file; the other 403 are in the initial bundle. `build-info.json` `deferredPuzzles` reports the current split, and [docs/content/DELIVERY.md](docs/content/DELIVERY.md) shows how to defer a pack. `content/catalog.json` is the original 116. `content/legacy.json` holds 40 compatibility fixtures and is not extra playable catalogue. Casebook chapters point at catalogue ids; they are not second copies.
+Counts below are the trusted registry in `content/official-packs.json`: 34 packs, 620 puzzles. Ten packs listed in its `deferred` list (209 puzzles: the Vault packs, advanced Crime Scene variations, Interlock routes and gardens, Expert Families, Master/Grandmaster studies and Sunrise Studies) load after startup from a precached file; the other 411 are in the initial bundle. `build-info.json` `deferredPuzzles` reports the current split, and [docs/content/DELIVERY.md](docs/content/DELIVERY.md) shows how to defer a pack. `content/catalog.json` is the original 116. `content/legacy.json` holds 40 compatibility fixtures and is not extra playable catalogue. Casebook chapters point at catalogue ids; they are not second copies.
 
 ### Thirteen families
 
@@ -42,29 +42,30 @@ Player names come from `src/presentation.js`. Engines live in `src/core.js` (cri
 | Family | Id | Puzzles |
 | --- | --- | ---: |
 | Tidal bridges | `bridges` | 44 |
-| Crime scenes | `scene` | 43 |
-| Alibi files | `dossier` | 29 |
-| Witness statements | `witness` | 31 |
-| Picture logic | `nonogram` | 40 |
-| Lanterns | `lightup` | 52 |
+| Crime scenes | `scene` | 44 |
+| Alibi files | `dossier` | 30 |
+| Witness statements | `witness` | 33 |
+| Picture logic | `nonogram` | 41 |
+| Lanterns | `lightup` | 53 |
 | Tents & trees | `tents` | 44 |
 | Aquariums | `aquarium` | 44 |
 | Signal paths | `network` | 44 |
-| Number trails | `trail` | 44 |
+| Number trails | `trail` | 45 |
 | Sudoku | `sudoku` | 49 |
 | Sun & moon | `binary` | 85 |
-| Futoshiki | `futoshiki` | 63 |
-| **Total** | | **612** |
+| Futoshiki | `futoshiki` | 64 |
+| **Total** | | **620** |
 
 The 42 Sunrise Studies add thirty Sun & Moon boards across 6×6 and 8×8 grids and twelve 7×7 Futoshiki boards. They are deferred with the other optional official study packs. Difficulty labels are provisional until player ratings and solve data say otherwise ([calibration](docs/CALIBRATION.md)); the Sunrise set has not been human-playtested. Hints in `src/insights.js` reason from the clues and the current board. They do not read `solution`. An explicit reveal is a separate, labeled action.
 
 ### Casebooks
 
-`content/casebooks.json` has five books:
+`content/casebooks.json` has six books:
 
 - *The Last Light at Bellweather* — six continuous records.
 - *The unfinished invitation* — eight continuous records.
 - *The Briar House papers*, *The midnight departure*, and *Secrets under glass* — anthologies of existing puzzles, four chapters each.
+- **The thirteenth stroke:** one continuous case in eight chapters, on the night before a town clock's hundredth birthday.
 
 ### Games Room
 

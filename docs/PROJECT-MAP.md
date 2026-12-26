@@ -47,7 +47,7 @@ flowchart TD
 | `content/official-packs.json`, `content/curation/packs/` | Explicit trusted source registry: 612 puzzles across 33 bounded packs (23 initial, 10 deferred via its `deferred` list); the bundled total is `build-info.json` `puzzles` and the deferred count `deferredPuzzles` |
 | `content/curation/editorial/`, `src/curation.js` | Four standalone anthologies, provisional difficulty and completion-gated answer notes |
 | `content/legacy.json` | Forty compatibility fixtures, not more playable catalogue entries |
-| `content/casebooks.json` | Five casebooks: Bellweather, the invitation and three earlier anthologies |
+| `content/casebooks.json` | Six casebooks: Bellweather, the invitation, the thirteenth stroke and three earlier anthologies |
 | `schemas/`, `examples/` | Pack format and portable authoring examples |
 | `tools/` | Build, local server, pack validation, generation and bundling |
 | `tests/` | Pure contracts, worker simulation, isolated controls and real-origin acceptance |

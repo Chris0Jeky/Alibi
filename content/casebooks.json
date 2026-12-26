@@ -254,5 +254,101 @@
     ],
     "ending": "In 2022, Iona Reed left a signed authorship claim in the drying room after the shop fire, before she left the coast. On 9 September 2026, Orrin Pike commissioned a fresh run using her copper plate and its tide-mark on a fresh harbour commission run. He staged the gathering so former staff would repeat his founding story and hand over old samples before the harbour audit could connect the mark to Iona. Elias Bell's route and the floor plan explain access to the envelope; they do not make Elias the organizer. The stock ledger and final accounts identify Orrin, while the sealed claim restores Iona's authorship.",
     "artwork": "invitation"
+  },
+  {
+    "id": "the-thirteenth-stroke",
+    "title": "The thirteenth stroke",
+    "tagline": "The town clock struck one too many, and the centenary box was empty.",
+    "setting": "The clock tower in Wool Street, the night before its hundredth birthday",
+    "color": "blue",
+    "icon": "trail",
+    "format": "continuous",
+    "cast": [
+      {
+        "name": "Ada Marrow",
+        "role": "keeper of the clock"
+      },
+      {
+        "name": "Nell Ashby",
+        "role": "schoolteacher"
+      },
+      {
+        "name": "Bram Tolley",
+        "role": "captain of the bell ringers"
+      },
+      {
+        "name": "Posy Crane",
+        "role": "clockmaker’s apprentice"
+      },
+      {
+        "name": "Hugh Pell",
+        "role": "photographer"
+      },
+      {
+        "name": "Victor Lorne",
+        "role": "grandson of the mill owner"
+      }
+    ],
+    "intro": "Tomorrow the clock in Wool Street will be a hundred years old. At noon Ada Marrow will unlock the iron box that was set beneath it on the first day, and the town will see what is inside. Tonight, at midnight, the clock strikes thirteen. When Bram Tolley reaches the clock room the door is bolted from the outside, Ada is shouting behind it, and the box stands open with nothing in it. Eight records tell the night. Three questions are not the same question: who emptied the box, who shut Ada in, and who rang the thirteenth stroke?",
+    "chapters": [
+      {
+        "id": "stroke-witness-key",
+        "name": "The key from the hook",
+        "time": "22:40",
+        "brief": "22:40 · Somebody took the tower key down from its hook. Compare what four people saw.",
+        "revelation": "Nell Ashby is the only person who makes exactly two of the four accounts true. She took the tower key at twenty to eleven. She had asked twice that week what became of old papers when a box was opened."
+      },
+      {
+        "id": "stroke-futoshiki-bells",
+        "name": "The order of the bells",
+        "time": "23:15",
+        "brief": "23:15 · The ringers’ practice card is half rubbed out. Work out where the last change ended.",
+        "revelation": "The last change ends on bell 5, the great tenor. The ringers stopped there and went down without tying up its rope, which hangs through the clock room beside the iron box. Anyone who stumbled against it would ring one stroke."
+      },
+      {
+        "id": "stroke-scene-midnight",
+        "name": "Twelve strokes and one",
+        "time": "00:00",
+        "brief": "00:00 · Put five people where they stood when the clock struck one too many.",
+        "revelation": "Victor Lorne is the only person who was in the clock room with Ada. She was behind the dial and heard boots, not a voice. Nell Ashby was not in the tower at all. Being in the room is not yet a deed."
+      },
+      {
+        "id": "stroke-nonogram-dust",
+        "name": "The print in the dust",
+        "time": "00:20",
+        "brief": "00:20 · Something was pressed into the dust on the lid. Draw the mark.",
+        "revelation": "A swallow with a forked tail: the badge of the Lorne mill. One of those badges is still worn, on Victor’s coat. He leaned right over the open box. The dust cannot say whether there was anything left in it."
+      },
+      {
+        "id": "stroke-trail-frost",
+        "name": "Across the square",
+        "time": "00:35",
+        "brief": "00:35 · One line of footprints crosses the frost. Follow it to its end.",
+        "revelation": "One person left the tower after the frost came down, and walked by every corner of the square to stand at last at the gate of the Lorne mill. The prints are as light at the gate as at the door. Whoever made them carried nothing heavy home."
+      },
+      {
+        "id": "stroke-dossier-parcels",
+        "name": "What went down the stairs",
+        "time": "01:10",
+        "brief": "01:10 · Four people brought something down from the tower that night. Match each to a room and a burden.",
+        "revelation": "Nell Ashby was in the schoolroom with the brown paper parcel. She was not in the tower when the clock struck, so she had gone before that. The box was already empty at midnight."
+      },
+      {
+        "id": "stroke-lightup-street",
+        "name": "Lamps on Wool Street",
+        "time": "02:00",
+        "brief": "02:00 · Put the lamps back where the lamplighter left them.",
+        "revelation": "Ten lamps light the whole street. On his way back to put them out, the lamplighter passed the school and saw its windows still bright at three, and Nell Ashby at a desk with a pen. She was not hiding what she had taken. She was copying it out."
+      },
+      {
+        "id": "stroke-witness-last",
+        "name": "Who rang the thirteenth stroke?",
+        "time": "11:45",
+        "brief": "11:45 · Six accounts, a quarter of an hour before the box is opened. Three are true.",
+        "revelation": "Victor Lorne is the only person who makes exactly three of the six accounts true. He came up under cover of the twelve strokes, found the box already empty, and stepped back into the tenor rope. Then he shot the bolt behind him, so that Ada could not see who was on the stairs."
+      }
+    ],
+    "ending": "At noon the whole town watched Ada Marrow lift the lid, and the box was as empty as it had been in the night. Then Nell Ashby came up the steps with a parcel in brown paper. For a hundred years a brass plate had said that the Lorne family gave the town its clock. The book in the parcel said something else. Three hundred and twelve mill hands had paid for it, a penny a week for six years, and the first name on the first page was a Marrow. Victor had known since he found his grandfather’s letters. He wanted one more centenary before anybody read them. Nell had guessed as much, and got there first. She held the book out to him, and after a while he took it and read the last page aloud himself. The brass plate has been changed. And once a year, on the night before its birthday, Ada lets the clock strike thirteen.",
+    "artwork": "quiet-town"
   }
 ]
