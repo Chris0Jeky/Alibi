@@ -57,6 +57,11 @@ function node(tag, doc) {
       for (const fn of el.listeners[type] || []) fn({ type });
     },
     focus() {},
+    closest(selector) {
+      const names = selector.split(',').map((name) => name.trim().slice(1));
+      for (let at = el; at; at = at.parentElement) if (names.includes(at.className)) return at;
+      return null;
+    },
   };
   if (doc) doc.all.push(el);
   return el;
@@ -160,6 +165,12 @@ function page({
     ready() {
       document.readyState = 'interactive';
       for (const fn of docListeners.DOMContentLoaded || []) fn({ type: 'DOMContentLoaded' });
+    },
+    emit(type, event = {}) {
+      for (const fn of windowListeners[type] || []) fn({ type, ...event });
+    },
+    click(target) {
+      for (const fn of docListeners.click || []) fn({ type: 'click', target });
     },
     listeners: () => Object.keys(windowListeners).length + Object.keys(docListeners).length,
   };
@@ -425,8 +436,8 @@ test('application lifecycle calls the journey helper with fixed names and elapse
 });
 
 // The real pinned SDK and the real host glue together, on the registered origin at phone width.
-function integrated(local = storage()) {
-  const h = page({ hash: '#/settings', readyState: 'loading', local });
+function integrated(local = storage(), navigator = {}, readyState = 'loading') {
+  const h = page({ hash: '#/settings', readyState, local });
   const timers = [];
   const fetches = [];
   const store = () => {
@@ -439,7 +450,7 @@ function integrated(local = storage()) {
     };
   };
   Object.assign(h.context, {
-    navigator: {},
+    navigator,
     innerWidth: 390,
     innerHeight: 844,
     sessionStorage: store(),
@@ -460,7 +471,11 @@ function integrated(local = storage()) {
   vm.runInContext(sdkSource, h.context, { filename: 'observatory/pulseboard.js' });
   const panel = node('section', h.document);
   panel.id = 'usage-sharing-slot';
-  return { ...h, fetches, panel };
+  // Every timer the page has set so far fires, the SDK's delayed flush among them.
+  const flush = () => {
+    for (const { fn } of timers.splice(0)) fn();
+  };
+  return { ...h, fetches, panel, flush };
 }
 
 test('the real SDK renders its notice in flow and its Beta button inline in Settings, never fixed', () => {
@@ -583,6 +598,286 @@ test('the real SDK honours a migrated opt-out: no notice, every category off, no
     h.fetches.every((f) => f.url.includes('/v1/consent/')),
     'at most the region hint',
   );
+});
+
+// A browser runs both deferred scripts while readyState is 'interactive', so the SDK starts at once,
+// before DOMContentLoaded lets the host reach it (#401).
+const unwritable = () => {
+  const local = storage({ [OLD]: '{"allow":false}' });
+  local.setItem = () => {
+    throw new Error('QuotaExceededError');
+  };
+  return local;
+};
+
+test('an old opt-out that cannot be recorded is kept from the first script on: no request at all', () => {
+  const local = unwritable();
+  const stays = integrated(local, {}, 'interactive');
+  assert.deepEqual(stays.fetches, [], 'the SDK asks and counts nothing while it starts');
+  stays.ready();
+  stays.flush();
+  assert.deepEqual(stays.fetches, [], 'nor at its first flush');
+  const leaves = integrated(local, {}, 'interactive');
+  leaves.emit('pagehide');
+  assert.deepEqual(leaves.fetches, [], 'nor when the page is left before the host could answer');
+  assert.equal(local.map.has(OLD), true, 'the old opt-out stays for the next visit');
+});
+
+test('that player can still turn sharing on for the page', () => {
+  const local = unwritable();
+  const h = integrated(local, {}, 'interactive');
+  h.ready();
+  const before = h.context.Pulseboard.consent.get();
+  assert.equal(before.decided, true);
+  assert.equal(before.counts || before.diagnostics || before.journeys, false);
+  assert.equal(before.blocked, false, 'the switches in Settings are not locked');
+  assert.equal('globalPrivacyControl' in h.context.navigator, false, 'the browser is as it was');
+  assert.equal(h.context.Pulseboard.consent.set({ counts: true }).counts, true);
+  assert.equal(h.context.Pulseboard.count('page.view'), true);
+  h.flush();
+  assert.equal(h.fetches.length, 1);
+  assert.match(h.fetches[0].url, /\/v1\/collect-stat\/alibi$/);
+  assert.deepEqual(
+    h.fetches[0].body.counts.map((c) => c.route),
+    ['other'],
+    'under the page it happened on, not the front page',
+  );
+});
+
+test("a browser's own Global Privacy Control outlasts a failed opt-out", () => {
+  // Browsers answer from Navigator.prototype.
+  // An extension may set it on the navigator itself.
+  const extension = Object.defineProperty({}, 'globalPrivacyControl', {
+    value: true,
+    configurable: true,
+  });
+  for (const navigator of [Object.create({ globalPrivacyControl: true }), extension]) {
+    const h = integrated(unwritable(), navigator, 'interactive');
+    h.ready();
+    assert.equal(h.context.Pulseboard.consent.get().blocked, true);
+    assert.equal(h.context.Pulseboard.consent.set({ counts: true }).counts, false);
+    h.flush();
+    assert.deepEqual(h.fetches, []);
+  }
+});
+
+// A choice that the browser cannot keep, reported on 26 December 2026: "Turn all off" with full storage
+// held for that page, and the next visit counted again.
+const full = (seed = {}) => {
+  const local = storage(seed);
+  const write = local.setItem;
+  local.room = 0; // letters left
+  const used = () => [...local.map].reduce((n, [k, v]) => n + k.length + v.length, 0);
+  const limit = used();
+  local.setItem = (k, v) => {
+    const after = used() - (local.map.has(k) ? k.length + local.map.get(k).length : 0);
+    if (after + k.length + String(v).length > limit + local.room)
+      throw new Error('QuotaExceededError');
+    write(k, v);
+  };
+  return local;
+};
+const YES = JSON.stringify({
+  counts: true,
+  diagnostics: true,
+  journeys: true,
+  decided: true,
+  month: '2026-11',
+});
+const press = (h, name) => {
+  const target = walk(h.body).find((n) => n.className === name);
+  assert.ok(target, name + ' is on the page');
+  target.emit('click');
+  h.click(target); // and on to the document, as a browser does
+};
+const visit = (local) => {
+  const h = integrated(local, {}, 'interactive');
+  h.notices = [];
+  h.context.AlibiNotice = (text) => h.notices.push(text);
+  h.ready();
+  return h;
+};
+const sentCounts = (h) => h.fetches.filter((f) => !f.url.includes('/v1/consent/'));
+
+test('a browser that cannot keep a choice is not counted, and its switches still work', () => {
+  for (const local of [full(), storage({}, { throws: true })]) {
+    const h = visit(local);
+    h.flush();
+    h.emit('pagehide');
+    assert.deepEqual(h.fetches, [], 'nothing leaves the page');
+    const choice = h.context.Pulseboard.consent.get();
+    assert.equal(choice.counts || choice.diagnostics || choice.journeys, false);
+    assert.equal(choice.blocked, false, 'the switches in Settings are not locked');
+    assert.equal('globalPrivacyControl' in h.context.navigator, false, 'the browser is as it was');
+    assert.equal(local.map.size, 0, 'and no answer is made up for the visitor');
+  }
+});
+
+test('with room to spare the visitor is asked as before, and the trial leaves nothing behind', () => {
+  const local = storage();
+  const h = visit(local);
+  assert.equal(h.bar.children[0]?.className, 'pb-bar');
+  assert.equal(h.context.Pulseboard.consent.get().decided, false);
+  assert.deepEqual([...local.map.keys()], []);
+  h.flush();
+  assert.equal(sentCounts(h).length, 1);
+});
+
+test('"Turn all off" that cannot be saved is said, and the next visit counts nothing', () => {
+  // Storage fills up after the page has opened.
+  const local = full();
+  local.room = 200;
+  const h = visit(local);
+  assert.equal(h.bar.children[0]?.className, 'pb-bar');
+  local.room = 0;
+  press(h, 'pb-choose');
+  press(h, 'pb-off');
+  assert.equal(h.notices.length, 1);
+  assert.match(h.notices[0], /could not save that choice\. Nothing more is counted/);
+  assert.equal(h.context.Pulseboard.count('page.view'), false);
+  h.emit('pagehide');
+  const next = visit(local);
+  next.flush();
+  assert.deepEqual(next.fetches, []);
+});
+
+test('a "no" never leaves an older "yes" behind when storage is full', () => {
+  // The record of a "no" is three letters longer than that of a "yes", so it does not fit in its place.
+  const local = full({ [V3]: YES });
+  const h = visit(local);
+  h.body.append(h.panel);
+  h.context.AlibiUsageSlot();
+  press(h, 'pb-pill');
+  press(h, 'pb-off');
+  assert.notEqual(local.map.get(V3), YES, 'the old "yes" is gone');
+  const next = visit(local);
+  next.flush();
+  assert.deepEqual(next.fetches, [], 'and the next visit counts nothing');
+});
+
+test('an unsaved choice is saved as soon as there is room', () => {
+  for (const event of ['pagehide', 'hashchange']) {
+    const local = full();
+    local.room = 200;
+    const h = visit(local);
+    local.room = 0;
+    press(h, 'pb-choose');
+    press(h, 'pb-off');
+    assert.equal(local.map.has(V3), false);
+    local.room = 200;
+    if (event === 'pagehide') h.emit('pagehide');
+    else h.hashchange('#/home');
+    offRecord(local.map.get(V3));
+  }
+});
+
+test('"OK" that cannot be saved holds for the visit and says so; a saved choice says nothing', () => {
+  const local = full();
+  local.room = 200;
+  const h = visit(local);
+  local.room = 0;
+  press(h, 'pb-ok');
+  assert.match(h.notices[0], /holds for this visit only/);
+  assert.equal(h.context.Pulseboard.count('page.view'), true);
+  const roomy = visit(storage());
+  press(roomy, 'pb-ok');
+  assert.deepEqual(roomy.notices, []);
+});
+
+test('a page whose choice is stored never writes it again over something newer', () => {
+  const NO = YES.replaceAll('true', 'false').replace('"decided":false', '"decided":true');
+  const cases = {
+    'another tab said no while this page slept': (local) => local.map.set(V3, NO),
+    'the site data were erased': (local) => local.map.clear(),
+  };
+  for (const [name, act] of Object.entries(cases)) {
+    const local = storage();
+    const h = visit(local);
+    press(h, 'pb-ok');
+    assert.equal(JSON.parse(local.map.get(V3)).counts, true);
+    act(local);
+    const left = local.map.get(V3);
+    h.emit('pageshow', { persisted: true });
+    h.hashchange('#/home');
+    h.emit('pagehide');
+    assert.equal(local.map.get(V3), left, name);
+  }
+});
+
+test('with full storage and two tabs, a "no" in one is not undone by the "yes" of the other', () => {
+  const local = full();
+  local.room = 200;
+  const a = visit(local);
+  press(a, 'pb-ok');
+  const b = visit(local);
+  local.room = 0;
+  local.map.set('filler', 'x'.repeat(200 - V3.length - local.map.get(V3).length - 6));
+  b.body.append(b.panel);
+  b.context.AlibiUsageSlot();
+  press(b, 'pb-pill');
+  press(b, 'pb-off');
+  a.emit('storage', { key: V3, newValue: null });
+  a.hashchange('#/home');
+  a.emit('pagehide');
+  assert.notEqual(JSON.parse(local.map.get(V3) ?? '{}').counts, true);
+  assert.equal(b.context.Pulseboard.consent.get().counts, false);
+});
+
+test('an answer still waiting for room gives way to a newer one from another tab', () => {
+  const local = full();
+  local.room = 200;
+  const h = visit(local);
+  local.room = 0;
+  press(h, 'pb-ok');
+  local.room = 200;
+  const newer = YES.replace('"counts":true', '"counts":false');
+  local.setItem(V3, newer);
+  h.emit('storage', { key: V3, newValue: newer });
+  h.emit('pagehide');
+  assert.equal(local.map.get(V3), newer);
+});
+
+test('a press on the translated words inside a button counts as a press on the button', () => {
+  const local = full({ [V3]: YES });
+  const h = visit(local);
+  h.body.append(h.panel);
+  h.context.AlibiUsageSlot();
+  press(h, 'pb-pill');
+  const off = walk(h.body).find((n) => n.className === 'pb-off');
+  const words = node('font');
+  off.append(words);
+  off.emit('click');
+  h.click(words);
+  assert.notEqual(local.map.get(V3), YES);
+});
+
+test('"Turn all off" under Global Privacy Control replaces an older "yes"', () => {
+  const local = storage({ [V3]: YES });
+  const h = integrated(local, { globalPrivacyControl: true }, 'interactive');
+  h.ready();
+  h.body.append(h.panel);
+  h.context.AlibiUsageSlot();
+  press(h, 'pb-pill');
+  assert.equal(local.map.get(V3), YES, 'the signal alone leaves the stored choice');
+  press(h, 'pb-off');
+  offRecord(local.map.get(V3));
+});
+
+test('a press before the app is ready is still answered', () => {
+  const local = full();
+  local.room = 200;
+  const h = visit(local);
+  delete h.context.AlibiNotice;
+  local.room = 0;
+  press(h, 'pb-ok');
+  h.flush();
+  h.context.AlibiNotice = (text) => h.notices.push(text);
+  h.flush();
+  assert.equal(h.notices.length, 1);
+});
+
+test("the notice line is the app's own", () => {
+  assert.match(appSource, /globalThis\.AlibiNotice = toast;/);
 });
 
 test('the Settings panel and its notice hint show only while the SDK shows something', () => {

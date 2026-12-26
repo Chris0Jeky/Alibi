@@ -590,20 +590,76 @@
       starter = 'nonogram-01',
       // The first screen of a phone offers one short case; everything else is further down.
       firstCase = root.ALIBI_CASEBOOKS[0],
+      done = (r) => r.firstCompletedAt || r.completedAt,
+      // Chapters of a continuous story only: standalone records are ordinary puzzles as well.
+      bookOf = (id) =>
+        root.ALIBI_CASEBOOKS.find(
+          (b) => b.format === 'continuous' && b.chapters.some((c) => c.id === id),
+        ),
+      // The casebook read last, at its next open chapter.
+      onward = runs
+        .filter(done)
+        .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+        .map((r) => {
+          const book = bookOf(r.puzzle?.id);
+          if (!book) return null;
+          const isOpen = (c) =>
+              puzzles.some((p) => p.id === c.id) &&
+              !runs.some((x) => x.puzzle?.id === c.id && done(x)),
+            i = book.chapters.findIndex((c) => c.id === r.puzzle.id),
+            next = book.chapters.slice(i + 1).find(isOpen) || book.chapters.find(isOpen);
+          return (
+            next && {
+              book,
+              next,
+              at: r.updatedAt || '',
+              puzzle: puzzles.find((p) => p.id === next.id),
+            }
+          );
+        })
+        .find(Boolean),
+      // A story that nobody has begun, for the player who has finished what there was.
+      fresh = root.ALIBI_CASEBOOKS.find(
+        (b) =>
+          b.format === 'continuous' &&
+          b.chapters.every((c) => puzzles.some((p) => p.id === c.id)) &&
+          !runs.some((r) => b.chapters.some((c) => c.id === r.puzzle?.id)),
+      ),
+      // A chapter in progress opens inside its casebook, so that its end leads to the next one.
+      open = active && {
+        place: esc(active.puzzle.title),
+        button: active.clubId
+          ? go('Continue your game →', 'salon', active.clubId)
+          : `<button class="btn" data-action="story-play" data-id="${esc(active.key)}" data-book="${esc(bookOf(active.puzzle.id)?.id || '')}">Continue your puzzle →</button>`,
+      },
+      story = onward
+        ? {
+            place: `${esc(onward.book.title)}, chapter ${onward.book.chapters.indexOf(onward.next) + 1} of ${onward.book.chapters.length}: ${esc(onward.next.name)}`,
+            button: `<button class="btn" data-action="open" data-id="${esc(onward.puzzle.id)}@${onward.puzzle.revision}" data-book="${esc(onward.book.id)}">Read on →</button>`,
+          }
+        : !active &&
+          solved &&
+          fresh && {
+            place: `${esc(fresh.title)}. ${esc(fresh.tagline)}`,
+            button: go('Open the casebook →', 'casebooks', fresh.id),
+          },
+      // First what was played last. The letter on the desk keeps the open puzzle either way.
+      first = open && !(story && onward.at > (active.updatedAt || '')) ? open : story,
+      letter = open || (onward && story),
       t = stories[hero],
       media = root.ALIBI_MEDIA || {};
     let target = t.target;
     if (t.id === 'glasshouse' || t.id === 'night-train')
       target = root.ALIBI_CASEBOOKS.find((b) => b.artwork === t.id)?.id || target;
     return `${status()}<section class="club-welcome"><div><span class="eyebrow">THE ALIBI PUZZLE CLUB <span class="club-new">AFTER HOURS / PREVIEW</span></span><h1>Make yourself at home.</h1>${
-      active || solved || !puzzles.some((p) => p.id === firstCase.chapters[0].id)
-        ? ''
-        : `<p class="club-start">Small cases and puzzles to solve by thinking. Free, no account.<button class="btn" data-action="story-play" data-id="${firstCase.chapters[0].id}" data-book="${firstCase.id}">Solve your first case →</button></p>`
-    }</div><div class="club-weather"><span class="weather-dot"></span>${esc(t.weather)}<small>A fictional forecast. A real place to think.</small></div></section><div class="club-opening"><article class="club-hero palette-${t.palette}" data-theatre-story="${t.id}"><img data-adaptive-image="hero-${t.id}-photo" src="${esc(media[t.id])}" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"><a data-adaptive-credit hidden href="${esc(root.ALIBI_DELIVERY?.['hero-' + t.id + '-photo']?.source)}" target="_blank" rel="noopener noreferrer">${esc(root.ALIBI_DELIVERY?.['hero-' + t.id + '-photo']?.credit)}</a><div class="hero-vignette"></div><div class="hero-topline"><span>TONIGHT’S EDITION <b>${String(hero + 1).padStart(2, '0')}</b></span><span class="hero-seal">A<br>CLUB</span></div><div class="hero-copy"><div class="eyebrow">${t.tag}</div><h2>${t.title.replace('\n', '<br>')}</h2><p>${t.copy}</p>${go(t.cta + ' <span>↗</span>', t.page, target, 'hero-cta')}</div><div class="hero-foot"><span>${esc(t.note)}</span><div>${B(state.settings.pinned === hero ? 'Unpin' : 'Pin this desk', 'pin', '', 'small quiet')}${B('Next edition →', 'rotate', '', 'small quiet')}</div></div></article><aside class="club-letter ${active ? 'has-run' : ''}"><div class="paperclip"></div><span class="eyebrow">LEFT ON YOUR DESK</span><div class="club-letter-art">${active ? emblem(active.puzzle.type) : emblem('desk', 0, true)}</div><h2>${active ? 'Right where you left it.' : 'A note from the club.'}</h2><p>${active ? esc(active.puzzle.title) : 'You don’t have to solve everything. Just find something worth wondering about.'}</p><span class="letter-handwriting">${active ? 'The evidence can wait.' : 'The kettle is on.'}</span>${
-      active
-        ? active.clubId
-          ? go('Continue your game →', 'salon', active.clubId)
-          : `<button class="btn" data-action="open" data-id="${esc(active.key)}">Continue your puzzle →</button>`
+      first
+        ? `<p class="club-start ${first === letter ? 'club-again' : ''}">${first.place}${first.button}</p>`
+        : solved || !puzzles.some((p) => p.id === firstCase.chapters[0].id)
+          ? ''
+          : `<p class="club-start">Small cases and puzzles to solve by thinking. Free, no account.<button class="btn" data-action="story-play" data-id="${firstCase.chapters[0].id}" data-book="${firstCase.id}">Solve your first case →</button></p>`
+    }</div><div class="club-weather"><span class="weather-dot"></span>${esc(t.weather)}<small>A fictional forecast. A real place to think.</small></div></section><div class="club-opening"><article class="club-hero palette-${t.palette}" data-theatre-story="${t.id}"><img data-adaptive-image="hero-${t.id}-photo" src="${esc(media[t.id])}" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"><a data-adaptive-credit hidden href="${esc(root.ALIBI_DELIVERY?.['hero-' + t.id + '-photo']?.source)}" target="_blank" rel="noopener noreferrer">${esc(root.ALIBI_DELIVERY?.['hero-' + t.id + '-photo']?.credit)}</a><div class="hero-vignette"></div><div class="hero-topline"><span>TONIGHT’S EDITION <b>${String(hero + 1).padStart(2, '0')}</b></span><span class="hero-seal">A<br>CLUB</span></div><div class="hero-copy"><div class="eyebrow">${t.tag}</div><h2>${t.title.replace('\n', '<br>')}</h2><p>${t.copy}</p>${go(t.cta + ' <span>↗</span>', t.page, target, 'hero-cta')}</div><div class="hero-foot"><span>${esc(t.note)}</span><div>${B(state.settings.pinned === hero ? 'Unpin' : 'Pin this desk', 'pin', '', 'small quiet')}${B('Next edition →', 'rotate', '', 'small quiet')}</div></div></article><aside class="club-letter ${active ? 'has-run' : ''}"><div class="paperclip"></div><span class="eyebrow">LEFT ON YOUR DESK</span><div class="club-letter-art">${active ? emblem(active.puzzle.type) : emblem('desk', 0, true)}</div><h2>${active ? 'Right where you left it.' : onward ? 'The story goes on.' : 'A note from the club.'}</h2><p>${letter?.place || 'You don’t have to solve everything. Just find something worth wondering about.'}</p><span class="letter-handwriting">${active ? 'The evidence can wait.' : 'The kettle is on.'}</span>${
+      letter
+        ? letter.button
         : solved
           ? go('Find another puzzle →', 'library')
           : puzzles.some((p) => p.id === starter)
@@ -734,7 +790,7 @@
         (!online || room.joined) &&
         (online || r.mode === 'local' || s.turn === 1),
       capture = previewCell !== null ? E().reversi.flips(s, previewCell) : [];
-    return `${heading('Lantern Duel.', 'THE GAMES ROOM', 'Keep the corners. Read the room. Leave fewer choices.')}${status()}<div class="club-playlayout"><section class="club-boardpanel"><div class="duel-modes">${B('Against the keeper', 'duel-mode', 'data-value="bot"', !online && r.mode === 'bot' ? 'active' : 'secondary')}${B('Two at the table', 'duel-mode', 'data-value="local"', !online && r.mode === 'local' ? 'active' : 'secondary')}${online || state.settings.api || cfg().apiBase ? B(online ? 'Private room ' + esc(room.code) : 'Private online room', 'online-settings', '', online ? 'active' : 'secondary') : ''}</div>${
+    return `${heading('Lantern Duel.', 'THE GAMES ROOM', 'Keep the corners. Read the room. Leave fewer choices.')}${status()}<div class="club-playlayout club-fit"><section class="club-boardpanel"><div class="duel-modes">${B('Against the keeper', 'duel-mode', 'data-value="bot"', !online && r.mode === 'bot' ? 'active' : 'secondary')}${B('Two at the table', 'duel-mode', 'data-value="local"', !online && r.mode === 'local' ? 'active' : 'secondary')}${online || state.settings.api || cfg().apiBase ? B(online ? 'Private room ' + esc(room.code) : 'Private online room', 'online-settings', '', online ? 'active' : 'secondary') : ''}</div>${
       !online && r.mode === 'bot'
         ? `<fieldset class="duel-strengths"><legend class="eyebrow">Opponent strength</legend>${Object.entries(
             E().reversi.strengths,
@@ -770,7 +826,7 @@
         : s.turn === 1
           ? 'X to move.'
           : 'O to move.';
-    return `${heading('Tic-Tac-Toe.', 'THE GAMES ROOM', 'Make a line. Block the next idea.')}${status()}<div class="club-playlayout"><section class="club-boardpanel tic-panel"><div class="duel-modes tic-modes">${B('Against the keeper', 'tictactoe-mode', `data-value="bot" aria-pressed="${r.mode === 'bot'}"`, r.mode === 'bot' ? 'active' : 'secondary')}${B('Two at the table', 'tictactoe-mode', `data-value="local" aria-pressed="${r.mode === 'local'}"`, r.mode === 'local' ? 'active' : 'secondary')}</div><div class="duel-scores"><div class="${s.turn === 1 ? 'turn' : ''}"><span class="tic-player-mark tic-x">X</span><span>X <small>${r.mode === 'bot' ? 'You' : 'First player'}</small></span></div><span class="versus">VS</span><div class="${s.turn === -1 ? 'turn' : ''}"><span class="tic-player-mark tic-o">O</span><span>O <small>${r.mode === 'bot' ? 'The keeper' : 'Second player'}</small></span></div></div><div class="duel-grid tic-grid tictactoe-grid" role="group" aria-label="Tic-Tac-Toe board, three rows and columns">${s.board.map((v, i) => `<button id="tictactoe-${i}" class="duel-cell tic-cell tictactoe-cell ${v === 1 ? 'tic-x' : v === -1 ? 'tic-o' : ''} ${winning?.includes(i) ? 'winning' : ''}" data-action="club-tictactoe-cell" data-cell="${i}" ${canMove && !v ? '' : 'disabled'} aria-label="Row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}: ${v === 1 ? 'X' : v === -1 ? 'O' : canMove ? 'empty, available' : 'empty, unavailable'}">${v ? `<span class="tic-mark">${v === 1 ? 'X' : 'O'}</span>` : ''}</button>`).join('')}</div><div id="tictactoe-status" class="club-turn-status tic-status" role="status" tabindex="-1"><strong>${label}</strong>${s.done ? (r.mode === 'bot' ? ' The keeper cannot be beaten; a draw is the best result.' : ' The match is complete.') : botFailed ? ' The offline opponent is paused. Retry or undo.' : botPending ? ' The keeper is thinking…' : ` ${r.mode === 'bot' && s.turn === -1 ? 'The keeper is thinking…' : 'Choose an empty square.'}`}</div>${toolbar('tictactoe', r, s.done && r.mode === 'bot' ? B('Play two at the table', 'tictactoe-mode', 'data-id="again" data-value="local"', 'secondary') : '')}</section><aside class="club-gameaside"><div class="desk-note"><span class="eyebrow">THE CLUB CARD</span><h2>Three makes a pattern.</h2><p>X moves first. Claim a row, column or diagonal before O can close it.</p>${emblem('tictactoe')}</div>${ruleDetails('<p>Choose an empty square to place X. Three in a row, column or diagonal wins.</p><p>Against the keeper, O searches every continuation, so it cannot be beaten. Two at the table passes the same device between players.</p>', true)}<div class="club-local-note">This game has its own Club save, replay, undo and redo. No network or cabinet record is involved.</div></aside></div>`;
+    return `${heading('Tic-Tac-Toe.', 'THE GAMES ROOM', 'Make a line. Block the next idea.')}${status()}<div class="club-playlayout club-fit"><section class="club-boardpanel tic-panel"><div class="duel-modes tic-modes">${B('Against the keeper', 'tictactoe-mode', `data-value="bot" aria-pressed="${r.mode === 'bot'}"`, r.mode === 'bot' ? 'active' : 'secondary')}${B('Two at the table', 'tictactoe-mode', `data-value="local" aria-pressed="${r.mode === 'local'}"`, r.mode === 'local' ? 'active' : 'secondary')}</div><div class="duel-scores"><div class="${s.turn === 1 ? 'turn' : ''}"><span class="tic-player-mark tic-x">X</span><span>X <small>${r.mode === 'bot' ? 'You' : 'First player'}</small></span></div><span class="versus">VS</span><div class="${s.turn === -1 ? 'turn' : ''}"><span class="tic-player-mark tic-o">O</span><span>O <small>${r.mode === 'bot' ? 'The keeper' : 'Second player'}</small></span></div></div><div class="duel-grid tic-grid tictactoe-grid" role="group" aria-label="Tic-Tac-Toe board, three rows and columns">${s.board.map((v, i) => `<button id="tictactoe-${i}" class="duel-cell tic-cell tictactoe-cell ${v === 1 ? 'tic-x' : v === -1 ? 'tic-o' : ''} ${winning?.includes(i) ? 'winning' : ''}" data-action="club-tictactoe-cell" data-cell="${i}" ${canMove && !v ? '' : 'disabled'} aria-label="Row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}: ${v === 1 ? 'X' : v === -1 ? 'O' : canMove ? 'empty, available' : 'empty, unavailable'}">${v ? `<span class="tic-mark">${v === 1 ? 'X' : 'O'}</span>` : ''}</button>`).join('')}</div><div id="tictactoe-status" class="club-turn-status tic-status" role="status" tabindex="-1"><strong>${label}</strong>${s.done ? (r.mode === 'bot' ? ' The keeper cannot be beaten; a draw is the best result.' : ' The match is complete.') : botFailed ? ' The offline opponent is paused. Retry or undo.' : botPending ? ' The keeper is thinking…' : ` ${r.mode === 'bot' && s.turn === -1 ? 'The keeper is thinking…' : 'Choose an empty square.'}`}</div>${toolbar('tictactoe', r, s.done && r.mode === 'bot' ? B('Play two at the table', 'tictactoe-mode', 'data-id="again" data-value="local"', 'secondary') : '')}</section><aside class="club-gameaside"><div class="desk-note"><span class="eyebrow">THE CLUB CARD</span><h2>Three makes a pattern.</h2><p>X moves first. Claim a row, column or diagonal before O can close it.</p>${emblem('tictactoe')}</div>${ruleDetails('<p>Choose an empty square to place X. Three in a row, column or diagonal wins.</p><p>Against the keeper, O searches every continuation, so it cannot be beaten. Two at the table passes the same device between players.</p>', true)}<div class="club-local-note">This game has its own Club save, replay, undo and redo. No network or cabinet record is involved.</div></aside></div>`;
   }
   function regionGardensPage() {
     ensureRun('regiongardens');
@@ -778,7 +834,7 @@
       s = currentGame('regiongardens'),
       p = E().regionGardens.layouts[r.level],
       bad = new Set(E().regionGardens.conflicts(s));
-    return `${heading('Lantern Gardens.', 'THE GAMES ROOM', 'A place for each light. Room between neighbours.')}${status()}<div class="club-playlayout"><section class="club-boardpanel"><h2>${esc(p.title)}</h2><div class="region-board" data-scroll-key="region-garden-${r.level}" style="--garden-size:${p.size}" role="group" aria-label="Lantern Gardens board">${s.marks.map((v, i) => `<button id="garden-cell-${i}" class="region-cell ${bad.has(i) ? 'conflict' : ''}" style="--garden-color:var(--garden-${p.regions[i]})" data-action="club-garden-cell" data-cell="${i}" aria-pressed="${v === 1}" aria-label="Row ${Math.floor(i / p.size) + 1}, column ${(i % p.size) + 1}, garden ${String.fromCharCode(65 + p.regions[i])}: ${v === 1 ? 'lantern' : v === 2 ? 'excluded' : 'empty'}${bad.has(i) ? ', conflicts with another lantern' : ''}" ${s.done ? 'disabled' : ''}><small>${String.fromCharCode(65 + p.regions[i])}</small><span aria-hidden="true">${v === 1 ? '●' : v === 2 ? '×' : ''}</span></button>`).join('')}</div><p id="garden-status" tabindex="-1" role="status">${s.done ? 'All lanterns have a place. Garden complete.' : `${s.marks.filter((v) => v === 1).length} / ${p.size} lanterns placed. ${bad.size ? 'Outlined lanterns share a row, column or garden, or touch.' : 'Tap a square: lantern → exclusion → empty.'}`}</p>${toolbar('regiongardens', r, s.done && r.level < E().regionGardens.layouts.length - 1 ? B('Next garden →', 'garden-level', `data-value="${r.level + 1}"`) : '')}</section><aside class="club-gameaside">${ruleDetails('<p>Place exactly one lantern in every row, column and lettered colour region. Lanterns must not touch, even at a corner. All squares belong to a region; most squares stay empty.</p><p>Tap a square to cycle lantern, exclusion cross and empty. Mistakes remain editable. Every garden has exactly one solution. Undo reopens a completed board.</p>', true)}<section class="panel"><h2>Choose a garden</h2><div class="row actions">${E()
+    return `${heading('Lantern Gardens.', 'THE GAMES ROOM', 'A place for each light. Room between neighbours.')}${status()}<div class="club-playlayout club-fit"><section class="club-boardpanel"><h2>${esc(p.title)}</h2><div class="region-board" data-scroll-key="region-garden-${r.level}" style="--garden-size:${p.size}" role="group" aria-label="Lantern Gardens board">${s.marks.map((v, i) => `<button id="garden-cell-${i}" class="region-cell ${bad.has(i) ? 'conflict' : ''}" style="--garden-color:var(--garden-${p.regions[i]})" data-action="club-garden-cell" data-cell="${i}" aria-pressed="${v === 1}" aria-label="Row ${Math.floor(i / p.size) + 1}, column ${(i % p.size) + 1}, garden ${String.fromCharCode(65 + p.regions[i])}: ${v === 1 ? 'lantern' : v === 2 ? 'excluded' : 'empty'}${bad.has(i) ? ', conflicts with another lantern' : ''}" ${s.done ? 'disabled' : ''}><small>${String.fromCharCode(65 + p.regions[i])}</small><span aria-hidden="true">${v === 1 ? '●' : v === 2 ? '×' : ''}</span></button>`).join('')}</div><p id="garden-status" tabindex="-1" role="status">${s.done ? 'All lanterns have a place. Garden complete.' : `${s.marks.filter((v) => v === 1).length} / ${p.size} lanterns placed. ${bad.size ? 'Outlined lanterns share a row, column or garden, or touch.' : 'Tap a square: lantern → exclusion → empty.'}`}</p>${toolbar('regiongardens', r, s.done && r.level < E().regionGardens.layouts.length - 1 ? B('Next garden →', 'garden-level', `data-value="${r.level + 1}"`) : '')}</section><aside class="club-gameaside">${ruleDetails('<p>Place exactly one lantern in every row, column and lettered colour region. Lanterns must not touch, even at a corner. All squares belong to a region; most squares stay empty.</p><p>Tap a square to cycle lantern, exclusion cross and empty. Mistakes remain editable. Every garden has exactly one solution. Undo reopens a completed board.</p>', true)}<section class="panel"><h2>Choose a garden</h2><div class="row actions">${E()
       .regionGardens.layouts.map((g, i) =>
         B(
           `${esc(g.title)} · ${g.size}×${g.size}${cleared(`regiongardens:${i}:`) ? ' · Solved' : ''}`,
@@ -875,7 +931,7 @@
           ? E().borough.move(s, selectedPlan, selectedPlot)
           : null,
       gain = preview ? E().borough.score(preview) - score : 0;
-    return `${heading('Pocket Borough.', 'THE GAMES ROOM / 02', 'Small plans. Good neighbours. Eighteen decisions.')}${status()}<div class="club-playlayout"><section class="club-boardpanel borough-panel"><div class="borough-meta"><span class="seed-label">SEED / ${esc(s.seed)}</span><span>Plan <strong>${Math.min(s.turn + 1, 18)}</strong> of 18</span><span class="score-value"><strong>${score}</strong> points</span></div><div class="borough-grid" role="group" aria-label="Town planning grid">${s.board.map((v, i) => `<button id="borough-${i}" class="borough-cell ${v ? 'built' : ''} ${selectedPlot === i ? 'plot-selected' : ''} ${s.fixed.includes(i) ? 'fixed-plot' : ''}" data-action="club-plot" data-cell="${i}" ${s.done ? 'disabled' : ''} aria-label="Row ${Math.floor(i / 5) + 1}, column ${(i % 5) + 1}: ${v ? E().borough.typeInfo[v].name + ', ' + detail[i] + ' points' + (s.fixed.includes(i) ? ', existing canal' : '') : selectedPlot === i ? 'empty, selected plot' : s.done ? 'empty, unavailable' : 'empty, available plot'}">${v ? building(v) : selectedPlot === i ? `<span class="ghost-building">${building(tile)}</span>` : '<span class="empty-plot">+</span>'}${v ? `<small>${detail[i]}</small>` : ''}</button>`).join('')}</div>${s.done ? `<div class="town-finished"><h2>A little place of your own.</h2><p>${score} points. Same seed, different decisions, another possible town.</p>${B('Share this challenge', 'share-seed', '', '')}${go('Your records', 'club', '', 'secondary')}</div>` : `<div class="plan-tray"><span class="eyebrow">1. CHOOSE A PLAN <span>2. CHOOSE A PLOT</span></span><div class="plan-offers">${s.offers.map((v, i) => `<button class="plan ${i === selectedPlan ? 'chosen' : ''}" data-action="club-plan" data-value="${i}" aria-pressed="${i === selectedPlan}">${building(v)}<strong>${E().borough.typeInfo[v].name}</strong></button>`).join('')}</div><p class="plan-rule">${E().borough.typeInfo[tile].rule}</p>${B(preview ? `Build here · +${gain} points` : 'Select an empty plot', 'build', preview ? '' : 'disabled', 'build-confirm')}</div>`}${toolbar('borough', r, B('Share seed ↗', 'share-seed', '', 'ghost') + contracts('12 planning contracts ↗', 'secondary'))}</section><aside class="club-gameaside"><div class="desk-note"><span class="eyebrow">THE TOWN PLANNER’S NOTE</span><h2>Good company adds up.</h2><p>Every building scores its own neighbours. One garden can improve several cottages. Leave room for the plans you haven’t seen.</p><div class="rule-pair">${building('home')}${building('garden')}</div></div>${ruleDetails(
+    return `${heading('Pocket Borough.', 'THE GAMES ROOM / 02', 'Small plans. Good neighbours. Eighteen decisions.')}${status()}<div class="club-playlayout club-fit"><section class="club-boardpanel borough-panel"><div class="borough-meta"><span class="seed-label">SEED / ${esc(s.seed)}</span><span>Plan <strong>${Math.min(s.turn + 1, 18)}</strong> of 18</span><span class="score-value"><strong>${score}</strong> points</span></div><div class="borough-grid" role="group" aria-label="Town planning grid">${s.board.map((v, i) => `<button id="borough-${i}" class="borough-cell ${v ? 'built' : ''} ${selectedPlot === i ? 'plot-selected' : ''} ${s.fixed.includes(i) ? 'fixed-plot' : ''}" data-action="club-plot" data-cell="${i}" ${s.done ? 'disabled' : ''} aria-label="Row ${Math.floor(i / 5) + 1}, column ${(i % 5) + 1}: ${v ? E().borough.typeInfo[v].name + ', ' + detail[i] + ' points' + (s.fixed.includes(i) ? ', existing canal' : '') : selectedPlot === i ? 'empty, selected plot' : s.done ? 'empty, unavailable' : 'empty, available plot'}">${v ? building(v) : selectedPlot === i ? `<span class="ghost-building">${building(tile)}</span>` : '<span class="empty-plot">+</span>'}${v ? `<small>${detail[i]}</small>` : ''}</button>`).join('')}</div>${s.done ? `<div class="town-finished"><h2>A little place of your own.</h2><p>${score} points. Same seed, different decisions, another possible town.</p>${B('Share this challenge', 'share-seed', '', '')}${go('Your records', 'club', '', 'secondary')}</div>` : `<div class="plan-tray"><span class="eyebrow">1. CHOOSE A PLAN <span>2. CHOOSE A PLOT</span></span><div class="plan-offers">${s.offers.map((v, i) => `<button class="plan ${i === selectedPlan ? 'chosen' : ''}" data-action="club-plan" data-value="${i}" aria-pressed="${i === selectedPlan}">${building(v)}<strong>${E().borough.typeInfo[v].name}</strong></button>`).join('')}</div><p class="plan-rule">${E().borough.typeInfo[tile].rule}</p>${B(preview ? `Build here · +${gain} points` : 'Select an empty plot', 'build', preview ? '' : 'disabled', 'build-confirm')}</div>`}${toolbar('borough', r, B('Share seed ↗', 'share-seed', '', 'ghost') + contracts('12 planning contracts ↗', 'secondary'))}</section><aside class="club-gameaside"><div class="desk-note"><span class="eyebrow">THE TOWN PLANNER’S NOTE</span><h2>Good company adds up.</h2><p>Every building scores its own neighbours. One garden can improve several cottages. Leave room for the plans you haven’t seen.</p><div class="rule-pair">${building('home')}${building('garden')}</div></div>${ruleDetails(
       '<p>Choose one of three plans, then an empty plot. Confirm to build. The selected plan is replaced with the next tile from the seeded deck. The other two plans stay.</p><p>Only orthogonal neighbours count, not diagonals. Points update across the whole town after every placement. The three original canals also score. Finish after eighteen buildings.</p>' +
         Object.entries(E().borough.typeInfo)
           .map(([k, v]) => `<p><strong>${v.name}:</strong> ${v.rule}</p>`)
@@ -946,7 +1002,7 @@
               'archive-level',
               `data-value="${next}"`,
             );
-    return `${heading('Archive Heist.', 'THE GAMES ROOM / 03', 'Get every record onto a brass plate. Keep a way out.')}${status()}<div class="club-playlayout"><section class="club-boardpanel archive-panel"><div class="archive-header"><div><span class="eyebrow">ROOM ${pad(r.level)} / ${maps.length}</span><h2>${level.name}</h2></div><span>${s.pushes} pushes</span></div><div class="archive-grid" style="--cols:${s.w}" role="group" aria-label="Archive warehouse board">${Array.from(
+    return `${heading('Archive Heist.', 'THE GAMES ROOM / 03', 'Get every record onto a brass plate. Keep a way out.')}${status()}<div class="club-playlayout club-fit"><section class="club-boardpanel archive-panel"><div class="archive-header"><div><span class="eyebrow">ROOM ${pad(r.level)} / ${maps.length}</span><h2>${level.name}</h2></div><span>${s.pushes} pushes</span></div><div class="archive-grid" style="--cols:${s.w};--rows:${s.h}" role="group" aria-label="Archive warehouse board">${Array.from(
       { length: s.w * s.h },
       (_, i) => {
         const wall = s.walls.includes(i),
@@ -1286,7 +1342,7 @@
         if (!run) return;
         const reasoning = await bridge.insights();
         if (!reasoning) return;
-        const d = reasoning.deduction(run.puzzle, run.state);
+        const d = reasoning.hint(run.puzzle, run.state, performance.now() + 2500);
         if (!d || d.value === undefined || d.cells?.length !== 1) {
           notify(
             d?.message || 'No supported forced step found. Your board may need another technique.',
