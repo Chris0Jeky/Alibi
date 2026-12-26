@@ -12,6 +12,9 @@ Branch `fix/rooms-and-dialogs`. The Quiet Wing, the castle, the two labs and the
   keeps the paper palette for what stands on it; every other surface follows the page. A new token, `--on-green`, is
   the ink of the main button, and `--gold-ink` is gold that is read rather than looked at.
 - **Quiet Wing in Paper:** its secondary words were 3.7 to 4 to 1, the notes of unearned stamps 1.7.
+- **Boards of the wing:** the visits of the knight were white on pale green (2.5), and the walls of Archive Heist were
+  the lightest squares in Evening, while its legend calls them dark. "Stronger contrast" in Evening made pale surfaces
+  lighter under light words; it no longer does.
 - **Matching pairs:** the board shrank to its content, so on a phone a card was 38 px and its number fell out of it.
 - **Escape rooms:** objects and actions stood in one loose row, with bullets beside buttons that touched. Each object
   is a card now. An empty answer line no longer shows as a green bar, and buttons in the castle do not touch.
@@ -25,8 +28,8 @@ The other dialogs, the castle's own rooms and the labs' text were clean in both 
 ## Test
 
 `tests/browser_quiet_contrast.py`, a new step of `check.yml`: 26 rooms and boards at 390 px in both appearances,
-every word against the pixels behind it, through the shadow roots; the pair cards; the escape-room controls; the
-film window. The previous source fails it.
+with and without stronger contrast, every word against the pixels behind it, through the shadow roots; the pair cards; the escape-room controls and
+windows down to 320 px; the film window. The previous source fails it.
 
 ## Not verified
 

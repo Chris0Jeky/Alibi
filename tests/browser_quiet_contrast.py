@@ -35,12 +35,13 @@ COLLECT = """() => { %s
     while (walk.nextNode()) {
       const node = walk.currentNode, el = node.parentElement, words = node.data.trim();
       // The colon of the wordmark, drawn words of a picture and the dot of an empty cell say nothing.
-      if (!words || !el || el.closest('style, script, option, svg, :disabled, .live, .sr-only, .logo b, .empty') ||
+      if (!words || !el || el.closest('style, script, option, svg, .live, .sr-only, .logo b, .empty') ||
+          (el.closest(':disabled') && !el.closest('.challenge-grid')) ||
           !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       if (open) { let at = el; while (at && at !== open) at = up(at); if (!at) continue; }
       const range = document.createRange(); range.selectNodeContents(node);
       const r = range.getBoundingClientRect();
-      if (r.top < 0 || r.bottom > innerHeight || !r.width) continue;
+      if (r.bottom < 1 || r.top > innerHeight - 1 || !r.width) continue;
       const top = tree.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
       if (!top || !(el.contains(top) || top.contains(el))) continue;
       let alpha = 1;
@@ -78,7 +79,7 @@ def measure(page):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(args=['--no-sandbox'])
     problems, errors = [], []
-    for theme in ('light', 'night'):
+    for theme, contrast in (('light', False), ('night', False), ('light', True), ('night', True)):
         context = browser.new_context(
             viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True,
             service_workers='block', bypass_csp=True, reduced_motion='reduce',
@@ -90,6 +91,10 @@ with sync_playwright() as pw:
         page.goto(URL + '/#/settings')
         page.locator('#theme-select').select_option(theme)
         page.wait_for_function('(theme) => document.documentElement.dataset.theme === theme', arg=theme)
+        if contrast:
+            page.evaluate("document.querySelector('[data-setting=\"contrast\"]').click()")
+            page.wait_for_function("() => document.documentElement.dataset.contrast === 'true'")
+            theme += ' with stronger contrast'
         for route in ROOMS:
             page.evaluate('(route) => { location.hash = "#/quiet/" + route; }', route)
             # Playwright's locators look into the shadow root that a room is drawn in.
@@ -97,6 +102,9 @@ with sync_playwright() as pw:
             page.wait_for_function("() => window.AlibiActivities?.diagnostics().active")
             page.wait_for_timeout(500)
             page.evaluate(STYLE, ['still', STILL])
+            if route == 'classics/knight':
+                for _ in range(4):
+                    page.locator('.chess .legal').first.click()
             seen, low = 0, set()
             for top in range(0, page.evaluate('document.documentElement.scrollHeight'), 760):
                 page.evaluate("(top) => scrollTo({ top, behavior: 'instant' })", top)
@@ -110,7 +118,7 @@ with sync_playwright() as pw:
             if route == 'classics/pairs-meadow':
                 over = page.locator('.pair-card').evaluate_all(
                     "(cards) => cards.filter((card) => card.lastElementChild.getBoundingClientRect().bottom > card.getBoundingClientRect().bottom).length")
-                check(not over, f'{theme}: every pair card holds its own number')
+                check(page.locator('.pair-card').count() == 16 and not over, f'{theme}: every pair card holds its own number')
             if route.endswith('tidekeeper-workshop'):
                 near = page.locator('.escape-room').evaluate("""(room) => {
                   const all = [...room.querySelectorAll('button, input')].map((el) => [el, el.getBoundingClientRect()]), near = [];
@@ -122,11 +130,15 @@ with sync_playwright() as pw:
                   return near;
                 }""")
                 check(not near, f'{theme}: escape-room controls stand apart ' + '; '.join(near))
-                for width in (1366, 390):
+                for width in (320, 1366, 390):
                     page.set_viewport_size({'width': width, 'height': 844})
                     out = page.locator('.escape-room .card').evaluate_all(
                         "(cards) => cards.filter((card) => card.scrollWidth > card.clientWidth).length")
                     check(not out, f'{theme}: every escape-room object keeps to its card at {width} px')
+                    page.get_by_role('button', name='Gauge bench').click()
+                    room = page.locator('#castle-dialog')
+                    check(room.evaluate('(d) => d.open && d.scrollWidth <= d.clientWidth'), f'{theme}: the object window fits {width} px')
+                    page.keyboard.press('Escape')
         page.goto(URL + '/#/play/lightup-01')
         page.locator('#dialog[open] .dialog-actions button').first.click()
         page.get_by_role('button', name='Square 1 target').click()

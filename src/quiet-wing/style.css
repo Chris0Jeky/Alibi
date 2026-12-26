@@ -51,7 +51,7 @@
   --line: #8da398;
   --green: #c0ead1;
   --gold: #f4d58a;
-  --pale: #526960;
+  --pale: #41534b;
 }
 /* Scenes and pressed flowers stay daylit in Evening, so everything on them keeps the paper colours. */
 .qw-body.night
@@ -1290,7 +1290,7 @@ svg {
 }
 .chess button.visited {
   background: #8aab92;
-  color: #fff;
+  color: #16302e;
 }
 .chess button.legal {
   background: #d3c491;
@@ -2237,7 +2237,7 @@ dialog select {
 .challenge-pegs i {
   height: 18px;
   border-radius: var(--radius-pill);
-  background: var(--gold);
+  background: #c89f5f;
   color: #16302e;
   font: 11px/18px sans-serif;
 }
@@ -2249,8 +2249,14 @@ dialog select {
 .challenge-grid > .wall:disabled {
   background: var(--ink);
 }
+.night .challenge-grid > .wall:disabled {
+  background: #0d1513;
+}
 .challenge-grid > button.crate {
   color: var(--red);
+}
+.night .challenge-grid > button.crate {
+  color: #ffbfae;
 }
 .challenge-grid > button.plate,
 .challenge-grid > button.gold {
