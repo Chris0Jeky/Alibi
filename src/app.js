@@ -2214,7 +2214,7 @@
         ? 'Uses public clues only; waterlines stay your choice. The tank and clues stay marked until you close the hint.'
         : hint
           ? 'Uses clues and your board, not the stored answer. If an entry is wrong, revisit it first.'
-          : 'This is a general strategy, not a check against the hidden answer.';
+          : 'Hint can prove nothing more in short steps from here. Reveal one step, and it usually goes on. The advice above is a general strategy, not a check against the hidden answer.';
     dialog(
       hint ? 'Follow the reasoning.' : 'A small nudge.',
       `<div class="hint-box">${hint ? `<div class="deduction-title">${esc(hint.rule)}</div>${/^Revisit/.test(hint.rule) ? esc(hint.message) : `<details class="hint-step"><summary>Show the step</summary>${esc(hint.message)}</details>`}` : esc(M[current.puzzle.type].tip)}</div><p>${explanation}</p><p class="fine">Reveals place one answer-based step and count without penalty.</p>`,

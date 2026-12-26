@@ -17,3 +17,10 @@ value different.
 
 In a browser slowed six times the slowest board, vault-sudoku-04, went from 2.5 seconds to 1.3, and the others to
 between a third and a half of what they took. Not measured on a real phone.
+
+## Where Hint stops
+
+On 21 of the 377 number and grid boards no step and no short supposition settles a square. Hint showed a general tip
+there and left the player with it. `tools/hint-reach.cjs` now counts on: with one revealed step Hint finishes 16 of the
+21, with two to four the other five. The sheet says so: "Hint can prove nothing more in short steps from here. Reveal
+one step, and it usually goes on."

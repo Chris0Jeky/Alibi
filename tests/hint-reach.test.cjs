@@ -56,6 +56,17 @@ for (const [type, least] of Object.entries(SOLVED_AT_LEAST))
     assert.ok(families[type].solvedByHints >= least, String(families[type].solvedByHints));
   });
 
+// Where hints stop on a number or grid board, Hint says that one revealed step usually gets it going.
+test('one revealed step is enough on most boards where hints stop, and four on all', () => {
+  const stopped = Object.keys(SOLVED_AT_LEAST).flatMap((type) => families[type].reveals);
+  assert.ok(stopped.length <= 21, String(stopped.length));
+  assert.ok(
+    stopped.every((n) => n >= 1 && n <= 4),
+    String(stopped),
+  );
+  assert.ok(stopped.filter((n) => n === 1).length > stopped.length / 2, String(stopped));
+});
+
 test('no hint on the way contradicts the answer', () => {
   assert.deepEqual(
     Object.values(families).flatMap((f) => f.wrong),
