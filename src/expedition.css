@@ -237,7 +237,8 @@
 }
 .bridge-map {
   position: relative;
-  width: max(100%, calc(var(--islands-size) * 29px));
+  width: max(100% - 12px, var(--islands-size) * 29px - 12px);
+  margin: 6px;
   aspect-ratio: 1;
   background:
     radial-gradient(circle, #9eafb04a 1px, transparent 1.5px) 0 0 / calc(100% / var(--islands-size))
@@ -262,9 +263,9 @@
   transform: translate(-50%, -50%);
   width: 44px;
   height: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 2px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
   border: 2px solid var(--green);
   background: var(--paper);
   color: var(--ink);
@@ -314,6 +315,50 @@
   width: 16px;
   height: 16px;
   line-height: 15px;
+}
+/* On the largest boards islands can lie next to each other. They leave room for the bridge
+   between them. Their rings stay close, and a tap beside an island counts too, almost up to halfway to the next. */
+.close .island {
+  width: min(56px, 84% / var(--islands-size));
+  height: min(56px, 84% / var(--islands-size));
+}
+.close .island::before {
+  content: '';
+  position: absolute;
+  inset: calc(-8% - 2px);
+}
+.close .island.anchored,
+.close .island:focus-visible {
+  outline-width: 3px;
+  outline-offset: -2px;
+}
+.close .island.reachable {
+  border-color: var(--paper);
+  box-shadow: 0 0 0 2px var(--green);
+}
+.close .island:is(.hint-at, .hint-if) {
+  box-shadow: inset 0 0 0 1px #fff6df;
+}
+.close .island-check {
+  transform: translate(3px, -3px) scale(0.7);
+}
+/* There is room for a name only while something speaks of the island, or when the board is enlarged. */
+.board-scroll:not(.zoomed) > .close .island small {
+  display: none;
+}
+.board-scroll:not(.zoomed) > .close .island:is(.hint-at, .hint-if, .over, .anchored) {
+  z-index: 1;
+}
+.board-scroll:not(.zoomed) > .close .island:is(.hint-at, .hint-if, .over, .anchored) small {
+  display: block;
+  position: absolute;
+  left: -5px;
+  bottom: -6px;
+  padding: 0 1px;
+  font-size: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 3px;
 }
 .bridge-prompt {
   min-height: 25px;
@@ -398,47 +443,147 @@
     width: 80px;
   }
 }
-/* On short landscape screens, controls sit beside Bridges instead of pushing it
-   below the fold. Dense and enlarged maps keep the existing scroll/zoom route. */
-@media (min-width: 600px) and (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
-  /* The play header is static here; do not scroll focused islands away from
-     the board to reserve the desktop sticky-header inset. */
-  html:has(.shell.playing .bridge-map) {
-    scroll-padding-top: 8px;
+/* On a phone the keys and brushes come straight after the board; messages and advice follow them. */
+@media (max-width: 650px),
+  (max-width: 1000px) and (max-height: 500px) and (orientation: landscape),
+  screen and (min-width: 801px) and (min-height: 501px) and (max-height: 1100px) {
+  .board-card:has(.board-scroll) :is([inert], .controls) {
+    display: contents;
   }
-  .shell.playing:has(.bridge-map) {
+  .board-card:has(.board-scroll)
+    :is(.board-key, .feedback, .board-instruction, .controls > .control-note) {
+    order: 1;
+  }
+}
+@media (max-width: 650px) {
+  .board-card:has(.board-scroll) {
+    display: flex;
+    flex-direction: column;
+    padding-top: 8px;
+  }
+  .board-card:has(.board-scroll) .board-wrap {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  .board-card:has(.board-scroll) .board-heading {
+    margin-bottom: 4px;
+  }
+  .controls > .toolrow + .control-note + .toolrow {
+    margin-top: 8px;
+  }
+  .playing .main:has(.board-scroll) {
+    padding-top: 8px;
+  }
+  .play-head:has(+ .player-grid .board-scroll) {
+    margin-bottom: 6px;
+  }
+}
+/* A phone on its side, or a laptop: the whole board on the left, its keys and tools beside it.
+   Enlarged boards keep scrolling inside their own frame. */
+@media (min-width: 600px) and (max-width: 1000px) and (max-height: 500px) and (orientation: landscape),
+  screen and (min-width: 801px) and (min-height: 501px) and (max-height: 1100px) {
+  .board-card:has(.board-scroll) {
+    display: grid;
+    grid-template: repeat(11, auto) 1fr / minmax(0, min(var(--wide), var(--tall))) minmax(0, 1fr);
+    gap: 0 16px;
+  }
+  .board-card:has(.zoomed) {
+    grid-template-columns: minmax(0, var(--wide)) minmax(0, 1fr);
+  }
+  .board-card:has(.board-scroll) > :not(.board-wrap, .paused-cover),
+  .board-card:has(.board-scroll) :is([inert], .controls) > :not(.board-wrap, .paused-cover) {
+    grid-column: 2;
+    margin: 0 0 8px;
+  }
+  .board-card:has(.board-scroll) .board-wrap {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: start;
+    width: 100%;
+    max-width: none;
+  }
+  .board-card .board-scroll {
+    max-height: calc(var(--tall) + 9px);
+  }
+  /* The tools stay in the card: a dock or a bar would cover the board. */
+  .board-card:has(.board-scroll) .main-tools {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(var(--tools), minmax(0, 1fr));
+    padding: 0;
+    border: 0;
+  }
+}
+@media screen and (min-width: 801px) and (min-height: 501px) and (max-height: 1100px) {
+  .board-card:has(.board-scroll) {
+    --tools: 2;
+    --wide: min(64%, 560px);
+    --tall: max(300px, 100vh - 240px);
+  }
+  .trail-pad {
+    grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+    max-height: max(120px, min(240px, 100vh - 450px));
+  }
+  /* A large picture, or an enlarged board, takes the evidence's column too. The evidence goes below. */
+  .player-grid:has(.large-grid, .zoomed) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .shell.playing:has(.bridge-map) > .sidebar {
+  .board-card:has(.large-grid, .zoomed) {
+    --wide: min(75%, 720px);
+    --tall: max(560px, 100vh - 240px);
+  }
+  .board-card .board-scroll {
+    max-height: none;
+  }
+  .board-card .large-grid.zoomed {
+    max-height: var(--tall);
+  }
+}
+/* So does any board where three columns would squeeze it and its keys. The clues of a scene stay. */
+@media screen and (min-width: 801px) and (max-width: 1250px) and (min-height: 501px) and (max-height: 1100px) {
+  .player-grid:has(.board-scroll):not(:has(.scene-shell)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* The phone also gives its bars to the board. */
+@media (min-width: 600px) and (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  html:has(.playing .board-scroll) {
+    scroll-padding-block: 8px;
+  }
+  .shell.playing:has(.board-scroll) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shell.playing:has(.board-scroll) :is(.sidebar, .topbar) {
     display: none;
   }
-  .player-grid:has(.bridge-map) {
+  .playing .main:has(.board-scroll) {
+    padding: 8px calc(12px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom))
+      calc(12px + env(safe-area-inset-left));
+  }
+  .main:has(.board-scroll) > .play-head {
+    margin-bottom: 6px;
+  }
+  .player-grid:has(.board-scroll) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .board-card:has(.bridge-map) {
-    display: grid;
-    grid-template-columns: minmax(0, min(45vw, calc(100dvh - 120px))) minmax(0, 1fr);
-    gap: 8px 16px;
-    align-items: start;
+  .board-card:has(.board-scroll) {
+    --tools: 3;
+    --wide: 50vw;
+    --tall: calc(100dvh - 106px);
+    max-width: none;
+    padding: 8px;
   }
-  .board-card:has(.bridge-map) > .board-wrap {
-    grid-column: 1;
-    grid-row: 1 / span 5;
-    min-width: 0;
+  .board-card .cell {
+    font-size: 20px;
   }
-  .board-card:has(.bridge-map) > .board-heading,
-  .board-card:has(.bridge-map) > .board-instruction,
-  .board-card:has(.bridge-map) > .toolrow,
-  .board-card:has(.bridge-map) > .control-note,
-  .board-card:has(.bridge-map) > .main-tools,
-  .board-card:has(.bridge-map) > .feedback {
-    grid-column: 2;
-    margin: 0;
+  /* The evidence is below the card here. */
+  .board-card:has(.board-scroll) .main-tools {
+    height: auto;
+    background: none;
+    box-shadow: none;
   }
-  .board-card:has(.bridge-map) .board-scroll {
-    max-height: calc(100dvh - 120px);
-    overflow: auto;
-    overscroll-behavior: contain;
+  .board-card:has(.board-scroll) .main-tools [data-action='quick-panel'] {
+    display: inline-flex;
   }
   .board-card:has(.bridge-map) .bridge-prompt {
     text-align: left;

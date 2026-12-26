@@ -669,7 +669,7 @@ html[data-reduced='true'] .club-experiment *:hover {
   margin-top: 0;
 }
 .board-scroll.zoomed .bridge-map {
-  width: max(125%, calc((var(--islands-size) + 1) * 60px));
+  width: max(125%, var(--islands-size) * 66px);
 }
 .board-scroll.zoomed .bridge-map .island {
   width: 56px;
@@ -786,8 +786,15 @@ html[data-reduced='true'] .club-experiment *:hover {
 .club-start {
   margin: 10px 0 0;
   max-width: 30em;
+  overflow-wrap: anywhere;
 }
 .club-start .btn {
   display: flex;
   margin-top: 14px;
+}
+/* Where the letter on the desk stands beside the opening, it says the same. */
+@media (min-width: 901px) {
+  .club-again {
+    display: none;
+  }
 }

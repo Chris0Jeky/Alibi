@@ -459,6 +459,33 @@ with sync_playwright() as pw:
     check(True, 'legacy opt-out: the Beta button can turn collection back on')
     context.close()
 
+    # ---- The same opt-out when the browser refuses to store the new choice (#401) ----
+    unwritable = Collector('other')
+    context, page = open_context(
+        browser, unwritable, errors,
+        init="if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); "
+        "localStorage.setItem('pulseboard:statistics:v1:alibi', JSON.stringify({allow: false})); } "
+        "const set = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { "
+        "if (this === localStorage && key.startsWith('pulseboard:')) throw new DOMException('full', 'QuotaExceededError'); "
+        "return set.call(this, key, value); };",
+    )
+    page.goto(PUBLIC_URL)
+    ready(page)
+    page.goto(PUBLIC_URL + '?again')  # leave before the first flush, then stay past it
+    ready(page)
+    page.wait_for_timeout(2500)
+    check(not unwritable.requests, 'unwritable opt-out: no request of any kind, not even for the region')
+    check(page.locator('.pb-bar').count() == 0, 'unwritable opt-out: no notice')
+    check(page.evaluate('() => navigator.globalPrivacyControl !== true'), 'unwritable opt-out: the browser setting is put back')
+    page.evaluate("location.hash='/settings'")
+    page.locator('#usage-sharing-slot .pb-pill').wait_for(state='visible')
+    page.locator('#usage-sharing-slot .pb-pill').click()
+    check(page.locator('#usage-sharing-slot .pb-check:enabled').count() == 3, 'unwritable opt-out: the switches still work')
+    check(page.locator('#usage-sharing-slot .pb-check:checked').count() == 0, 'unwritable opt-out: every switch is off')
+    page.evaluate('() => { Pulseboard.consent.set({counts: true}); Pulseboard.count("page.view"); }')
+    wait_until(page, lambda: unwritable.counts, 'unwritable opt-out: a later choice to share is honoured')
+    context.close()
+
     # ---- SDK blocked or offline: the game is unchanged and the reserved space is released ----
     blocked = Collector('other')
     context, page = open_context(browser, blocked, errors, block_sdk=True)
