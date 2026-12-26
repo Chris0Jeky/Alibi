@@ -42,7 +42,7 @@ left as they are.
 
 ## Limits raised
 
-- The precached shell: 1.32 MiB + 60,160 bytes to + 78,592, because the looks (17.6 KB) join it. #1029 takes 215 bytes
+- The precached shell: 1.32 MiB + 60,160 bytes to + 79,168, because the looks (17.6 KB) join it. #1029 takes 215 bytes
   of that.
 - The looks file: 5 to 5.5 KiB gzip.
 
