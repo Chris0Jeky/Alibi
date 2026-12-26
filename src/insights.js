@@ -675,7 +675,7 @@
                 : `\nSuppose ${who} stands at ${squares(gone)}. ${tell(trial, new Map(seen).set(id, gone))} So ${who} is not at ${squares(gone)}. `
               : steps[i - 1]?.text === text
                 ? ''
-                : text + ' ';
+                : `\n${text} `;
           played ||= !!trial;
           seen.set(id, now);
           if (now.length < 5)
@@ -696,18 +696,18 @@
     };
     const answer = (step) => {
       const steps = chain(step),
-        first = 'Start with the squares that each person’s own clues leave open. ',
+        first = 'Start with the squares that each person’s own clues leave open.\n',
         whole = first + tell(steps),
         // A reason that fills the screen helps nobody.
         story = whole.length < 1200 ? whole : first + tell(steps, undefined, true);
       if (!step.after.length)
         return conflict(
-          `With your placements, ${name(step.id)} ${open.includes(step.id) ? 'has no square left' : 'cannot stand there'}. ${story} Revisit an earlier placement.`,
+          `With your placements, ${name(step.id)} ${open.includes(step.id) ? 'has no square left' : 'cannot stand there'}. ${story}\nRevisit an earlier placement.`,
           [],
         );
       return {
         rule: steps.some((x) => x.trial) ? 'Try it and see' : 'One thing leads to another',
-        message: `${story}${steps.some((x) => x.trial) ? '\n' : ' '}So ${name(step.id)} stands at ${squares(step.after)}.`,
+        message: `${story}\nSo ${name(step.id)} stands at ${squares(step.after)}.`,
         cells: step.after.slice(),
         person: step.id,
       };

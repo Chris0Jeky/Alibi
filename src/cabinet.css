@@ -292,7 +292,7 @@ dialog {
   margin-bottom: 8px;
 }
 /* The technique name is the nudge; the exact step waits behind one tap (#823). */
-.hint-step {
+.hint-box {
   white-space: pre-line;
 }
 .hint-step summary {
