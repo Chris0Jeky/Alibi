@@ -101,3 +101,35 @@ test('codec preserves empty dictionaries and deeply nested repeated record runs'
   for (let i = 0; i < 32; i++) nested = [nested];
   assert.deepEqual(decode(encode(nested)), nested);
 });
+
+test('column rows remain independent writable data records, including reserved-looking keys', () => {
+  const { encode, decode } = codec();
+  const input = Array.from({ length: 9 }, (_, i) =>
+    JSON.parse(`{"3":${i},"__proto__":{"nested":[${i}]},"toString":"literal","constructor":${i}}`),
+  );
+  const [dictionary, data] = encode(input);
+  assert.equal(data[0], 2, 'exercise the column path rather than singleton records');
+  const rows = decode([dictionary, data]);
+  assert.deepEqual(rows, input);
+  for (const [i, row] of rows.entries()) {
+    assert.equal(Object.getPrototypeOf(row), Object.prototype);
+    assert.deepEqual(Object.keys(row), Object.keys(input[i]));
+    for (const key of Object.keys(input[i])) {
+      const descriptor = Object.getOwnPropertyDescriptor(row, key);
+      assert.ok(descriptor.enumerable && descriptor.writable && descriptor.configurable);
+    }
+  }
+  rows[0].__proto__.nested.push(99);
+  assert.deepEqual(rows[1].__proto__.nested, [1]);
+  assert.deepEqual(input[0].__proto__.nested, [0]);
+});
+
+test('every packed cell decodes to its original integer in a dense row', () => {
+  const { encode, decode } = codec();
+  const row = Array.from({ length: 4096 }, (_, i) => (i % 92) - 2);
+  const [dictionary, data] = encode(row);
+  assert.equal(data[0], 3);
+  const restored = decode([dictionary, data]);
+  assert.deepEqual(restored, row);
+  assert.ok(restored.every((_, i) => Object.hasOwn(restored, i)));
+});
