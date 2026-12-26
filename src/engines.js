@@ -598,25 +598,21 @@
     if (p.type === 'aquarium') {
       const rows = tankRows(p),
         levels = rows.map(() => 0);
-      // Cache each tank's bottom-to-top layers for a validated square layout.
-      // Keep the previous full-board path for malformed direct solver calls.
-      const incremental =
-          Number.isInteger(n) &&
-          n > 0 &&
-          Array.isArray(p.tanks) &&
-          p.tanks.length === n * n &&
-          range(n * n).every((i) => {
-            const t = p.tanks[i];
-            return Number.isInteger(t) && t >= 0 && t < rows.length;
-          }),
-        layers = incremental ? rows.map((tank) => tank.map(() => [])) : null,
-        counts = incremental ? { rows: Array(n).fill(0), cols: Array(n).fill(0) } : null;
-      if (layers) p.tanks.forEach((t, i) => layers[t][rows[t].indexOf(Math.floor(i / n))].push(i));
-      function adjust(layer, delta) {
-        for (const i of layer) {
-          counts.rows[Math.floor(i / n)] += delta;
-          counts.cols[i % n] += delta;
-        }
+      // Row and column counts of the tanks poured so far, kept up to date layer by layer.
+      // Malformed direct solver calls keep the full-board path below.
+      const counts =
+        range(n).length === n &&
+        p.tanks.length === n * n &&
+        p.tanks.every((t) => Number.isInteger(t) && t in rows) &&
+        lineCounts(p, []);
+      function pour(k, v, delta) {
+        p.tanks.forEach((t, i) => {
+          const r = Math.floor(i / n);
+          if (t === k && r === rows[k][v]) {
+            counts.rows[r] += delta;
+            counts.cols[i % n] += delta;
+          }
+        });
       }
       function visit(k) {
         tick();
@@ -631,7 +627,7 @@
         // for tanks after k, and candidate order and ticks stay unchanged.
         for (let v = 0; v <= rows[k].length; v++) {
           levels[k] = v;
-          if (layers && v) adjust(layers[k][v - 1], 1);
+          if (counts && v) pour(k, v - 1, 1);
           const ct =
             counts ||
             lineCounts(p, aquariumCells(p, { levels: levels.map((x, i) => (i <= k ? x : 0)) }));
@@ -642,7 +638,7 @@
             continue;
           visit(k + 1);
         }
-        if (layers) for (const layer of layers[k]) adjust(layer, -1);
+        if (counts) rows[k].forEach((_, v) => pour(k, v, -1));
       }
       visit(0);
     }
