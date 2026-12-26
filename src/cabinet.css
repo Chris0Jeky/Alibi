@@ -119,11 +119,9 @@ body {
 }
 
 .book-card {
-  border-radius: var(--radius-md);
   overflow: hidden;
 }
 .book-cover {
-  height: 172px;
   padding: 0;
   position: relative;
   background: #122d35;

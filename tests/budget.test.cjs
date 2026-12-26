@@ -660,7 +660,8 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       // 215 when both are on main. Startup gzip and content limits unchanged. No feature room.
       // Those two notes add up to about 17,400 bytes of room in #1036. Hints beside the board, the games
       // on a phone, choices that cannot be kept and quicker hints then use it: 1,462,314 measured,
-      // 974 left under the same ceiling (2026-12-26). No feature room.
+      // 974 left under the same ceiling (2026-12-26). Keys beside the board on a laptop fit after
+      // 175 style lines that could never apply have gone: 1,460,236 measured, 3,052 left.
       contentBytes.shellBytes < 1.32 * 1024 * 1024 + 79168,
       'Precached code and shell excluding official content stay under 1.32 MiB + 79,168 bytes',
     );

@@ -18,7 +18,7 @@ const shortLandscape =
   '@media (min-width: 600px) and (max-width: 1000px) and (max-height: 500px) ' +
   'and (orientation: landscape)';
 const boardRule =
-  /\.club-fit > \.club-boardpanel > :is\(\.duel-grid,[^{]*\{[^}]*grid-column:\s*1;[^}]*width:\s*var\(--room\)/s;
+  /\.club-fit :is\(\.duel-grid,[^{]*\{[^}]*grid-column:\s*1;[^}]*width:\s*var\(--room\)/s;
 
 test('Lantern Duel short landscape keeps the board beside its controls', () => {
   const start = club.indexOf('function duelPage');

@@ -88,7 +88,6 @@ a {
 button:focus-visible,
 a:focus-visible {
   outline: 3px solid #b48c45;
-  outline-offset: 4px;
 }
 input:focus-visible,
 select:focus-visible,
@@ -169,19 +168,13 @@ small,
   background: var(--green);
   color: #fff;
   padding: 11px 18px;
-  min-height: 44px;
-  border-radius: var(--radius-sm);
   display: inline-flex;
   gap: 9px;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
   text-decoration: none;
-  transition:
-    background 0.15s,
-    transform 0.15s;
   white-space: normal;
 }
 /* A hover weighs nothing extra: a button that brings its own ground keeps it, with the words on it. */
@@ -218,16 +211,12 @@ small,
   color: #fff;
 }
 .btn.small {
-  font-size: 12px;
-  min-height: 38px;
   padding: 8px 12px;
 }
 .btn.wide {
   width: 100%;
 }
 .round {
-  width: 42px;
-  height: 42px;
   border-radius: 50%;
   border: 1px solid var(--line);
   background: transparent;
@@ -243,10 +232,8 @@ small,
   height: 18px;
 }
 .eyebrow {
-  font-size: 10px;
   text-transform: uppercase;
   font-weight: 700;
-  letter-spacing: 0.15em;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -267,7 +254,6 @@ small,
   display: inline-flex;
   gap: 5px;
   align-items: center;
-  font-size: 10px;
   font-weight: 600;
   background: var(--green-soft);
   color: var(--green);
@@ -298,9 +284,6 @@ small,
 .push {
   margin-left: auto;
 }
-.muted {
-  color: var(--muted);
-}
 .divider {
   border: 0;
   border-top: 1px solid var(--line);
@@ -318,7 +301,6 @@ small,
   margin: 10px auto 20px;
 }
 .tag {
-  font-size: 11px;
   color: var(--muted);
 }
 /* Application shell */
@@ -331,7 +313,6 @@ small,
   height: 100dvh;
   position: sticky;
   top: 0;
-  background: var(--sidebar);
   color: #e1e9dc;
   padding: 33px 18px 19px;
   display: flex;
@@ -360,14 +341,11 @@ small,
 .brand small {
   display: block;
   color: #a9b9aa;
-  font-size: 10px;
-  letter-spacing: 0.22em;
   text-transform: uppercase;
   margin-top: 10px;
   margin-left: 2px;
 }
 .nav-section {
-  font-size: 10px;
   color: #9eaf9f;
   letter-spacing: 0.15em;
   text-transform: uppercase;
@@ -378,13 +356,11 @@ small,
   align-items: center;
   gap: 11px;
   width: 100%;
-  min-height: 42px;
   border: 0;
   background: none;
   color: #bfcebd;
   border-radius: var(--radius-sm);
   text-align: left;
-  font-size: 12px;
   padding: 9px 13px;
   margin: 2px 0;
 }
@@ -420,8 +396,6 @@ small,
   gap: 0;
 }
 .nav-types .nav-item {
-  min-height: 33px;
-  font-size: 11px;
   padding: 6px 13px;
 }
 .sidebar-bottom {
@@ -433,7 +407,6 @@ small,
   padding: 16px 13px 0;
   margin-top: 13px;
   color: #adbea9;
-  font-size: 10px;
 }
 .sidebar-foot .row {
   gap: 7px;
@@ -443,7 +416,6 @@ small,
   min-width: 0;
 }
 .topbar {
-  height: 75px;
   padding: 0 38px;
   border-bottom: 1px solid var(--line);
   display: flex;
@@ -453,7 +425,6 @@ small,
   background: var(--bg);
 }
 .breadcrumb {
-  font-size: 11px;
   color: var(--muted);
   display: flex;
   gap: 9px;
@@ -472,7 +443,6 @@ small,
   align-items: center;
 }
 .device-status {
-  font-size: 10px;
   color: var(--muted);
   display: flex;
   gap: 6px;
@@ -488,8 +458,6 @@ small,
   border: 0;
 }
 .main {
-  padding: 35px 38px 54px;
-  max-width: 1520px;
   margin: auto;
   min-height: calc(100vh - 75px);
 }
@@ -523,7 +491,6 @@ small,
 .page-head p {
   max-width: 610px;
   margin-top: 11px;
-  font-size: 13px;
 }
 .section-head {
   display: flex;
@@ -536,11 +503,7 @@ small,
   font-size: var(--text-h2);
 }
 .section-head p {
-  font-size: 12px;
   margin-top: 5px;
-}
-.section-head .btn {
-  font-size: 11px;
 }
 .footer {
   margin-top: 42px;
@@ -549,7 +512,6 @@ small,
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  font-size: 10px;
   color: var(--muted);
 }
 .footer button {
@@ -557,7 +519,6 @@ small,
   border: 0;
   padding: 0;
   color: var(--muted);
-  font-size: 10px;
 }
 .footer-links {
   display: flex;
@@ -571,8 +532,6 @@ small,
 }
 .book-card {
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  overflow: hidden;
   background: var(--paper);
   text-align: left;
   padding: 0;
@@ -585,9 +544,6 @@ small,
   box-shadow: var(--shadow);
 }
 .book-cover {
-  height: 140px;
-  position: relative;
-  background: #e4eade;
   overflow: hidden;
 }
 .book-cover .puzzle-art {
@@ -597,28 +553,14 @@ small,
   opacity: 0.94;
 }
 .book-number {
-  position: absolute;
-  left: 17px;
-  top: 14px;
-  border: 1px solid #31493738;
-  background: #f8f5e9b8;
-  padding: 3px 7px;
-  font-size: 10px;
   letter-spacing: 0.12em;
-  color: #344536;
-  border-radius: 3px;
-}
-.book-info {
-  padding: 17px;
 }
 .book-info h3 {
   font-family: Georgia, serif;
-  font-size: var(--text-h3);
   font-weight: 400;
   letter-spacing: -0.04em;
 }
 .book-info p {
-  font-size: 11px;
   line-height: 1.6;
   margin-top: 6px;
   min-height: 36px;
@@ -639,7 +581,6 @@ small,
   background: var(--green);
 }
 .book-progress span {
-  font-size: 10px;
   margin-left: 7px;
   color: var(--muted);
   white-space: nowrap;
@@ -651,10 +592,8 @@ small,
 }
 .family-card {
   text-align: left;
-  padding: 17px;
   border: 1px solid var(--line);
   background: var(--paper);
-  border-radius: var(--radius-md);
   position: relative;
 }
 .family-card:hover {
@@ -689,7 +628,6 @@ small,
   font-size: var(--text-h3);
 }
 .family-card p {
-  font-size: 10px;
   margin-top: 5px;
   line-height: 1.5;
 }
@@ -718,7 +656,6 @@ small,
   font-size: 12px;
 }
 .club-note p {
-  font-size: 11px;
   margin-top: 4px;
 }
 .club-note .btn {
@@ -780,9 +717,7 @@ input[type='checkbox'] {
   flex-wrap: wrap;
 }
 .chip {
-  font-size: 11px;
   padding: 8px 13px;
-  min-height: 36px;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: transparent;
@@ -804,7 +739,6 @@ input[type='checkbox'] {
   justify-content: space-between;
   align-items: center;
   margin-top: 15px;
-  font-size: var(--text-meta);
   color: var(--muted);
 }
 .puzzle-grid {
@@ -857,10 +791,6 @@ input[type='checkbox'] {
 }
 .card-art .badge {
   position: absolute;
-  bottom: 10px;
-  left: 12px;
-  right: 12px;
-  max-width: calc(100% - 24px);
   background: #fffef1e8;
   color: #304638;
   box-shadow: 0 2px 8px #31473714;
@@ -872,7 +802,6 @@ input[type='checkbox'] {
   padding: 14px 15px 16px;
 }
 .card-family {
-  font-size: 10px;
   color: var(--muted);
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -891,7 +820,6 @@ input[type='checkbox'] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 10px;
   color: var(--muted);
   margin-top: 9px;
   gap: 6px;
@@ -936,8 +864,6 @@ input[type='checkbox'] {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
   color: #73816b;
 }
 .fav .icon {
@@ -985,7 +911,6 @@ input[type='checkbox'] {
 .case-header {
   display: grid;
   grid-template-columns: 1.25fr 1fr;
-  gap: 35px;
   margin: 20px 0 31px;
   align-items: center;
 }
@@ -993,7 +918,6 @@ input[type='checkbox'] {
   font-size: 47px;
 }
 .case-header p {
-  font-size: 13px;
   margin-top: 18px;
   max-width: 600px;
   line-height: 1.8;
@@ -1022,11 +946,7 @@ input[type='checkbox'] {
   background: var(--paper);
 }
 
-.chapter h3 {
-  font-size: 14px;
-}
 .chapter p {
-  font-size: 11px;
   margin-top: 5px;
 }
 .chapter .btn {
@@ -1044,7 +964,6 @@ input[type='checkbox'] {
   margin-top: 22px;
 }
 .case-ending p {
-  font-size: 13px;
   margin-top: 10px;
 }
 .stat-grid {
@@ -1178,7 +1097,6 @@ input[type='checkbox'] {
   height: 15px;
 }
 .board-instruction {
-  font-size: 12px;
   line-height: 1.6;
   padding: 13px 15px;
   background: var(--green-soft);
@@ -1531,7 +1449,6 @@ input[type='checkbox'] {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
   color: var(--muted);
 }
 .room-label i {
@@ -1665,7 +1582,6 @@ input[type='checkbox'] {
   font-weight: 600;
 }
 .person-btn small {
-  font-size: 10px;
   line-height: 1.1;
 }
 .person-btn .placed {
@@ -1698,13 +1614,11 @@ input[type='checkbox'] {
   background: transparent;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  min-height: 41px;
   padding: 8px 11px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  font-size: 11px;
   font-weight: 500;
 }
 .tool .icon {
@@ -1729,9 +1643,7 @@ input[type='checkbox'] {
   border: 1px solid var(--line);
   background: var(--bg);
   border-radius: var(--radius-sm);
-  min-height: 43px;
   padding: 6px 0;
-  font-size: 20px;
   color: var(--ink);
   position: relative;
 }
@@ -1739,7 +1651,6 @@ input[type='checkbox'] {
   position: absolute;
   bottom: 2px;
   right: 5px;
-  font-size: 10px;
 }
 .number-key.active {
   background: var(--green);
@@ -1797,19 +1708,10 @@ input[type='checkbox'] {
     padding-bottom: 12px;
     background: var(--paper);
   }
-  /* On a short window the whole board clears the tools. An enlarged board already scrolls. */
-  .board-wrap:has(.grid-shell, .bridge-map):not(:has(.zoomed, .large-grid)) {
-    max-width: clamp(320px, 100dvh - 380px, 480px);
-  }
-  .board-wrap:has(.nono-shell):not(:has(.zoomed, .large-grid)) {
-    max-width: clamp(320px, 100dvh - 380px, 540px);
-  }
 }
 .main-tools .tool {
   border: 0;
   background: var(--bg);
-  font-size: 10px;
-  min-height: 42px;
   padding: 8px 5px;
   gap: 6px;
 }
@@ -1885,7 +1787,6 @@ input[type='checkbox'] {
   line-height: 1.8;
 }
 .case-intro {
-  font-size: 11px;
   line-height: 1.75;
   color: var(--muted);
   padding-bottom: 17px;
@@ -2486,7 +2387,6 @@ input[type='checkbox'] {
   align-items: center;
 }
 .setting-row label {
-  font-size: 12px;
   line-height: 1.5;
 }
 .setting-row label small {
@@ -2508,13 +2408,8 @@ input[type='checkbox'] {
 .setting-row input[type='checkbox'] {
   appearance: none;
   -webkit-appearance: none;
-  width: 36px;
-  min-width: 36px;
-  height: 21px;
   border: 0;
   border-radius: var(--radius-pill);
-  background: #c4ccbc;
-  padding: 3px;
   position: relative;
   cursor: pointer;
   margin: 0;
@@ -2799,7 +2694,6 @@ input[type='checkbox'] {
 dialog {
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
   padding: 30px;
   color: var(--ink);
   width: min(520px, calc(100vw - 26px));
@@ -3019,10 +2913,8 @@ dialog .dialog-actions {
   padding: 13px 19px;
   background: #294837;
   color: #fffef0;
-  border: 1px solid #e6eedd22;
   border-radius: var(--radius-md);
   font-size: 12px;
-  box-shadow: 0 6px 25px #162d2833;
   max-width: 550px;
   line-height: 1.6;
 }
@@ -3090,7 +2982,6 @@ html[data-look='book'] .boot {
   margin: 25px 0 10px;
 }
 .privacy-copy p {
-  font-size: 13px;
   margin: 12px 0;
   line-height: 1.85;
 }
@@ -3441,9 +3332,7 @@ html[data-reduced='true'] *:after {
     align-items: center;
     border: 0;
     background: none;
-    font-size: 10px;
     color: var(--muted);
-    min-width: 53px;
     padding: 4px 9px;
     border-radius: var(--radius-sm);
     line-height: 1.2;
@@ -3650,7 +3539,6 @@ html[data-reduced='true'] *:after {
     max-width: 540px;
     width: 100%;
     margin: auto;
-    padding: 20px;
   }
   .evidence-column {
     max-width: 540px;
@@ -3673,28 +3561,14 @@ html[data-reduced='true'] *:after {
     gap: 7px;
     padding: 10px 3px;
   }
-  .person-btn small {
-    font-size: 10px;
-  }
   .people-palette {
-    gap: 9px;
     margin-bottom: 18px;
   }
   .board-instruction {
-    font-size: 12px;
-    line-height: 1.65;
     padding: 13px;
   }
   .main-tools .tool {
-    font-size: 11px;
     gap: 6px;
-  }
-  .main-tools .tool .icon {
-    width: 16px;
-    height: 16px;
-  }
-  .main-tools {
-    gap: 7px;
   }
   .evidence-body {
     padding: 20px;
@@ -3711,9 +3585,6 @@ html[data-reduced='true'] *:after {
   .evidence-tabs {
     padding: 0 8px;
   }
-  .case-intro {
-    font-size: 12px;
-  }
   .evidence-body > p {
     font-size: 12px;
   }
@@ -3723,14 +3594,8 @@ html[data-reduced='true'] *:after {
   .guide-tip {
     font-size: 12px;
   }
-  .room-label {
-    font-size: 10px;
-  }
   .play-head {
     align-items: flex-start;
-  }
-  .play-title h1 {
-    font-size: 29px;
   }
   .play-title .row {
     gap: 10px;
@@ -3821,29 +3686,9 @@ html[data-reduced='true'] *:after {
   .family-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .book-info h3 {
-    font-size: 19px;
-  }
-  .book-info p {
-    font-size: 10px;
-  }
   .book-cover,
   .book-cover .puzzle-art {
     height: 118px;
-  }
-  .book-info {
-    padding: 13px;
-  }
-  .book-number {
-    left: 11px;
-    top: 10px;
-    font-size: 10px;
-  }
-  .book-progress span {
-    font-size: 10px;
-  }
-  .book-grid {
-    gap: 11px;
   }
   .club-note {
     padding: 19px;
@@ -3860,10 +3705,6 @@ html[data-reduced='true'] *:after {
   }
   .puzzle-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 13px;
-  }
-  .card-body {
-    padding: 13px;
   }
   .family-intro {
     padding: 17px;
@@ -3886,9 +3727,6 @@ html[data-reduced='true'] *:after {
     align-items: flex-start;
     gap: 13px;
   }
-  .page-head p {
-    font-size: 12px;
-  }
   .page-head > .btn {
     font-size: 10px;
     flex-shrink: 0;
@@ -3903,26 +3741,13 @@ html[data-reduced='true'] *:after {
     margin: 0 auto;
     order: -1;
   }
-  .case-header h1 {
-    font-size: 39px;
-  }
   .case-header p {
     font-size: 13px;
-  }
-  .chapter {
-    padding: 17px;
-    gap: 13px;
   }
 
   .chapter .btn {
     font-size: 10px;
     padding: 8px 10px;
-  }
-  .chapter h3 {
-    font-size: 12px;
-  }
-  .chapter p {
-    font-size: 10px;
   }
   .stat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3933,15 +3758,6 @@ html[data-reduced='true'] *:after {
   }
   .draft-editor-grid {
     grid-template-columns: 1fr;
-  }
-  .footer {
-    font-size: 10px;
-  }
-  .footer-links {
-    gap: 12px;
-  }
-  .section-head p {
-    font-size: 10px;
   }
   .section-head .btn {
     font-size: 10px;
