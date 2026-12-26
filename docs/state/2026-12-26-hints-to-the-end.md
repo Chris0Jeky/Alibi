@@ -57,5 +57,5 @@ The standalone file still carries both in one text.
 
 ## Left
 
-21 boards still end at the general tip: 9 of the hardest number boards need a trial inside a trial. The
+21 boards still end at the general tip, because one trial does not settle them: 3 Sudoku, 8 Futoshiki, 5 Sun & moon and 5 trails. The
 other six families explain steps without placing them, so this measure does not cover them.
