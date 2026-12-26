@@ -12,7 +12,7 @@ FAMILIES = {
     'network-01': '.controls .tool', 'bridges-01': '.board-card [data-action="erase"]',
 }
 SIZES = [(390, 763), (844, 390), (667, 375), (640, 360)]
-LAPTOPS = [(1280, 800), (1366, 650), (1920, 950), (1051, 800), (900, 700), (820, 1066), (1093, 520)]
+LAPTOPS = [(1280, 800), (1366, 650), (1920, 950), (1051, 800), (900, 700), (820, 1066), (1280, 609), (1093, 520)]
 MEASURE = """(tools) => {
   const box = (e) => e.getBoundingClientRect(), frame = document.querySelector('[data-scroll-key]'), board = box(frame);
   const dock = document.querySelector('.main-tools'), fixed = getComputedStyle(dock).position === 'fixed';
@@ -124,6 +124,10 @@ with sync_playwright() as pw:
             page.locator('dialog[open]').wait_for(state='detached')
             clues = page.locator('.evidence-list > *')
             check(clues.count() == 9, f'{width}x{height}: nine clues')
+            # As it opens: the last row clear of the bar with Undo, Hint and Check, and the clues inside the window.
+            found = page.evaluate("""() => { scrollTo({ top: 0, behavior: 'instant' }); const y = (q, side) => document.querySelector(q).getBoundingClientRect()[side];
+              return { table: y('.logic-table', 'bottom'), tools: y('.main-tools', 'top'), clues: y('.evidence-column', 'bottom') }; }""")
+            check(height < 600 or (found['table'] <= min(found['tools'], height) + 1 and found['clues'] <= height + 1), f'{width}x{height}: an Alibi file opens with its whole table and the edge of its clues', found)
             for i in range(9):
                 found = clues.nth(i).evaluate("""(clue) => {
                   scrollTo({ top: 0, behavior: 'instant' });

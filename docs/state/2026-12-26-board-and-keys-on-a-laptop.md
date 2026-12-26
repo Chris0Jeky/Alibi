@@ -32,7 +32,7 @@ because tests of the type and corner scales read them.
 - Style sheet: 34,136 bytes compressed, 34,784 allowed.
 - Offline shell: 1,460,236 bytes, 1,463,288 allowed.
 
-`tests/browser_phone_tools.py` also opens its eleven puzzles, an enlarged sudoku and a 15 by 15 picture in seven laptop
+`tests/browser_phone_tools.py` also opens its eleven puzzles, an enlarged sudoku and a 15 by 15 picture in eight laptop
 and tablet windows, from 820 by 1066 to 1920 by 950. It fails where two keys share a spot.
 
 Not checked: Safari, a screen reader.

@@ -545,20 +545,30 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* The clues of an Alibi file scroll on their own, so its table stays beside them. */
+/* The clues of an Alibi file scroll on their own, so its table stays beside them. Both end above the
+   window's edge as the page opens, and a clue fades out at either end while there is more. */
 @media screen and (min-width: 801px) and (min-height: 501px) {
   .player-grid:has(.logic-table) > .evidence-column {
     position: sticky;
-    top: 12px;
-    max-height: calc(100vh - 24px);
+    top: -2px;
+    max-height: max(300px, 100vh - 187px);
+    margin-block: -14px;
+    padding-block: 14px;
     overflow-y: auto;
+    mask-image: linear-gradient(transparent, #000 14px calc(100% - 14px), transparent);
+  }
+  .board-card:has(.logic-table) .board-heading {
+    margin-bottom: 4px;
+  }
+  .dossier-tabs {
+    margin-bottom: 6px;
   }
   .logic-table {
-    grid-template-rows: minmax(44px, auto);
+    grid-template-rows: minmax(32px, auto);
   }
   .logic-cell {
     aspect-ratio: auto;
-    height: clamp(48px, 9vh, 88px);
+    height: clamp(44px, (100vh - 432px) / 4, 88px);
   }
 }
 /* The phone also gives its bars to the board. */
