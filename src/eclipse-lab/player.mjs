@@ -11,9 +11,22 @@ const esc = (v) =>
   );
 const idOf = (p) => `${p.id}@${p.revision}`;
 const valueName = (v) => (v === 1 ? 'Sun' : v === 0 ? 'Moon' : 'Empty');
+function dirtyDrafts() {
+  return PUZZLES.filter((x) => drafts.get(idOf(x))?.dirty);
+}
+function draftNotice() {
+  const dirty = dirtyDrafts();
+  return dirty.length
+    ? `<p class="notice draft-notice" role="status">Unsaved feedback draft: ${dirty.map((x) => `<a href="#/quiet/eclipse/${esc(x.id)}">${esc(x.title)}</a>`).join(', ')}. Save or discard before updating or exporting.</p>`
+    : '';
+}
 export function flushDrafts() {
-  if ([...drafts.values()].some((d) => d.dirty))
-    throw Error('Save or discard your Eclipse Lab feedback draft before updating.');
+  if ([...drafts.values()].some((d) => d.dirty)) {
+    const dirty = dirtyDrafts();
+    throw Error(
+      `Save or discard your Eclipse Lab feedback draft before updating or exporting${dirty.length ? ` (${dirty.map((x) => x.title).join(', ')})` : ''}.`,
+    );
+  }
 }
 function download(name, contents) {
   const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
@@ -109,7 +122,7 @@ export function mount({ root, css, preferences, store, offline }) {
   const shell = (content) =>
     `<style>${css}</style><main tabindex="-1"${busy ? ' aria-busy="true"' : ''}><header><a class="back" href="#/quiet">← Quiet Wing</a><span class="eyebrow">A room for trying things</span><h1>Eclipse Lab</h1><p class="intro">Five little experiments in suns, moons and the space between.</p></header>${status()}${content}${backupPanel()}</main>`;
   function backupPanel() {
-    return `<section class="backup"><h2>Your lab notebook</h2><p>Export a Lab backup to keep your progress and saved feedback elsewhere. The regular Cabinet combined backup does not include it.</p><div class="actions"><button data-action="export">Export lab backup</button><label class="filebutton">Review lab backup<input type="file" data-file accept="application/json,.json"></label><button data-action="recovery">Download recovery copy</button></div>${restoring ? '<p class="notice" role="status">Restoring backup…</p>' : preview ? `<div class="notice"><p>Backup contains ${preview.count} experiment runs. Restoring replaces the current lab shelf and keeps a recovery copy.</p><button data-action="restore">Confirm restore</button><button data-action="cancel-restore">Cancel</button></div>` : ''}</section>`;
+    return `<section class="backup"><h2>Your lab notebook</h2>${p ? `<div data-draft-notices>${draftNotice()}</div>` : ''}<p>Export a Lab backup to keep your progress and saved feedback elsewhere. The regular Cabinet combined backup does not include it.</p><div class="actions"><button data-action="export">Export lab backup</button><label class="filebutton">Review lab backup<input type="file" data-file accept="application/json,.json"></label><button data-action="recovery">Download recovery copy</button></div>${restoring ? '<p class="notice" role="status">Restoring backup…</p>' : preview ? `<div class="notice"><p>Backup contains ${preview.count} experiment runs. Restoring replaces the current lab shelf and keeps a recovery copy.</p><button data-action="restore">Confirm restore</button><button data-action="cancel-restore">Cancel</button></div>` : ''}</section>`;
   }
   function lobby() {
     const runs = store.snapshot().runs;
@@ -120,7 +133,7 @@ export function mount({ root, css, preferences, store, offline }) {
     };
     const levelList = (label, levels) =>
       `<div class="level-list" role="group" aria-label="${esc(label)}">${levels.map(level).join('')}</div>`;
-    return `<section class="lobby"><div class="section-head"><span class="eyebrow">The experiments</span><h2>Choose a table</h2><p>Each collection has eight provisional levels. Try a larger sky, or connect two boards in Mirror Ledger.</p></div><div class="cards">${Object.entries(
+    return `<section class="lobby">${draftNotice()}<div class="section-head"><span class="eyebrow">The experiments</span><h2>Choose a table</h2><p>Each collection has eight provisional levels. Try a larger sky, or connect two boards in Mirror Ledger.</p></div><div class="cards">${Object.entries(
       MODES,
     )
       .map(([key, m], i) => {
@@ -374,9 +387,14 @@ export function mount({ root, css, preferences, store, offline }) {
     else if (e.target.matches('[data-feedback]')) [field, value] = ['feedback', e.target.value];
     else return;
     const d = draftFor();
+    const wasDirty = d.dirty;
     d[field] = value;
     d.edited.add(field);
     d.dirty = true;
+    if (!wasDirty) {
+      const notices = root.querySelector('[data-draft-notices]');
+      if (notices) notices.innerHTML = draftNotice();
+    }
     feedbackMessage = '';
     const feedbackStatus = root.querySelector('.feedback-message');
     if (feedbackStatus) feedbackStatus.textContent = '';

@@ -11,6 +11,73 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CHROMIUM = os.environ.get('CHROMIUM_PATH')
 PUZZLES = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "import {PUZZLES} from './src/eclipse-lab/puzzles.mjs';console.log(JSON.stringify(PUZZLES))"], cwd=ROOT))
 
+def verify_dirty_drafts(browser, url, width, out):
+    """A draft on an earlier experiment remains discoverable and actionable."""
+    with browser.new_context(viewport={'width': width, 'height': 900}, accept_downloads=True) as context:
+        page = context.new_page()
+        errors, alerts, downloads = [], [], []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.on('dialog', lambda dialog: (alerts.append(dialog.message), dialog.accept()))
+        page.on('download', lambda download: downloads.append(download.suggested_filename))
+        page.goto(url + '#/quiet/eclipse', wait_until='domcontentloaded')
+        page.get_by_role('heading', name='Eclipse Lab', exact=True).wait_for(timeout=30000)
+        assert page.locator('.draft-notice').count() == 0
+
+        page.locator('a[href="#/quiet/eclipse/constellation-02"]').click()
+        page.get_by_role('heading', name='Constellation 2', exact=True).wait_for()
+        page.locator('[data-feedback]').fill('A draft on Constellation 2')
+        page.get_by_role('link', name='← All experiments').click()
+        notice = page.locator('.lobby .draft-notice')
+        notice.get_by_role('link', name='Constellation 2', exact=True).wait_for(timeout=3000)
+        assert not notice.get_by_text('A draft on Constellation 2').count()
+
+        # Navigate to another experiment using the normal picker. The earlier
+        # draft remains discoverable in the notebook/export area.
+        page.locator('.level-list a[href="#/quiet/eclipse/mirror-02"]').click()
+        page.get_by_role('heading', name='Mirror 2', exact=True).wait_for()
+        option = page.locator('.backup .draft-notice')
+        assert option.get_by_role('link', name='Constellation 2', exact=True).is_visible()
+        page.locator('[data-feedback]').fill('A separate Mirror draft')
+        assert option.get_by_role('link', name='Mirror 2', exact=True).is_visible()
+        page.get_by_role('button', name='Export lab backup', exact=True).click()
+        option.get_by_role('link', name='Mirror 2', exact=True).wait_for()
+        assert len(alerts) == 1 and 'Constellation 2' in alerts[0] and 'Mirror 2' in alerts[0]
+        assert not downloads
+        reason = page.evaluate("""async () => {
+            try { await AlibiEclipse.flush(); return null; } catch (error) { return error.message; }
+        }""")
+        assert 'Constellation 2' in reason and 'Mirror 2' in reason
+
+        # Both links survive moving to the lobby; keyboard activation returns
+        # to the precise draft, which is not silently sent or discarded.
+        page.get_by_role('link', name='← All experiments').click()
+        notice.get_by_role('link', name='Mirror 2', exact=True).wait_for()
+        assert notice.get_by_role('link').count() == 2
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        page.screenshot(path=str(out / f'feedback-drafts-{width}.png'), full_page=True)
+        notice.get_by_role('link', name='Constellation 2', exact=True).focus()
+        page.keyboard.press('Enter')
+        page.get_by_role('heading', name='Constellation 2', exact=True).wait_for()
+        assert page.locator('[data-feedback]').input_value() == 'A draft on Constellation 2'
+        page.get_by_role('button', name='Save feedback', exact=True).click()
+        page.get_by_text('Feedback saved locally.', exact=True).wait_for()
+        assert not option.get_by_role('link', name='Constellation 2', exact=True).count()
+        option.get_by_role('link', name='Mirror 2', exact=True).click()
+        page.get_by_role('heading', name='Mirror 2', exact=True).wait_for()
+        assert page.locator('[data-feedback]').input_value() == 'A separate Mirror draft'
+        page.get_by_role('button', name='Discard draft', exact=True).click()
+        page.get_by_text('Feedback draft discarded.', exact=True).wait_for()
+        assert page.locator('.draft-notice').count() == 0
+        assert page.evaluate('async () => { await AlibiEclipse.flush(); return true; }')
+        with page.expect_download() as receipt:
+            page.get_by_role('button', name='Export lab backup', exact=True).click()
+        backup = json.loads(pathlib.Path(receipt.value.path()).read_text(encoding='utf-8'))
+        runs = backup['save']['runs']
+        assert runs['constellation-02@1']['feedback'] == 'A draft on Constellation 2'
+        assert all(run['feedback'] != 'A separate Mirror draft' for run in runs.values())
+        assert not errors, errors
+
+
 def run():
     server = None
     url = os.environ.get('ALIBI_URL')
@@ -68,6 +135,8 @@ def run():
     try:
       with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=CHROMIUM, headless=True, args=['--no-sandbox'])
+        for width in (320, 1280):
+          verify_dirty_drafts(browser, url, width, out)
         for width in (320, 390, 1280):
           context = browser.new_context(viewport={'width': width, 'height': 900}, accept_downloads=True)
           page = context.new_page(); errors=[]; page.on('pageerror', lambda e: errors.append(str(e)))
