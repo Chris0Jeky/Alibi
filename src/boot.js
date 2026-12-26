@@ -51,10 +51,7 @@
   normalize();
   addEventListener('hashchange', normalize);
   // The waiting screen already has the ground of the look that follows it (src/looks.js).
-  if (
-    globalThis.ALIBI_BUILD_TARGET !== 'standalone' &&
-    !/^#\/(salon|lab|quiet)\b/.test(location.hash)
-  )
+  if (!globalThis.ALIBI_BUILD_TARGET && !/^#\/(salon|lab|quiet)\b/.test(location.hash))
     try {
       const look = localStorage.getItem('alibi:look:v1');
       document.documentElement.dataset.look = /^(desk|book)$/.test(look) ? look : 'lamp';

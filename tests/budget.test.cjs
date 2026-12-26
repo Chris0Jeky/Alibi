@@ -461,7 +461,7 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       read('alibi-deluxe-play.html').includes('"looks":null'),
       'The standalone file keeps the ordinary colours',
     );
-    // Measured 5,356 gzip: two palettes of the table, three of every other page, the sheets that lie
+    // Measured 5,299 gzip: two palettes of the table, three of every other page, the sheets that lie
     // in the room, and the choice.
     assert.ok(info.looksChunkGzipBytes < 5.5 * 1024, 'The looks stay under 5.5 KiB gzip');
   });
@@ -651,12 +651,12 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       // #884 Club controls refuse after a save conflict, merged with main after #889: 1,443,942
       // -> 1,444,194 (+252; 1.32 MiB + 60,073.68). Excess 233.68; 939 x 64 would leave 22.32, so
       // 1.32 MiB + 60,160 (940 x 64) leaves 86.32. No feature room.
-      // The looks cover every page (owner decision, 25 December 2026), so their file (17,724 bytes
+      // The looks cover every page (owner decision, 25 December 2026), so their file (17,600 bytes
       // before this composition) joins the precached shell: a page opened offline after an update
-      // stands in the same room. Measured 1,462,450 (1.32 MiB + 78,329.68); ceiling 1.32 MiB +
-      // 78,400 (1225 x 64) leaves 70.32. Startup gzip and content limits unchanged. No feature room.
-      contentBytes.shellBytes < 1.32 * 1024 * 1024 + 78400,
-      'Precached code and shell excluding official content stay under 1.32 MiB + 78,400 bytes',
+      // stands in the same room. Measured 1,462,424 (1.32 MiB + 78,303.68); ceiling 1.32 MiB +
+      // 78,336 (1224 x 64) leaves 32.32. Startup gzip and content limits unchanged. No feature room.
+      contentBytes.shellBytes < 1.32 * 1024 * 1024 + 78336,
+      'Precached code and shell excluding official content stay under 1.32 MiB + 78,336 bytes',
     );
   });
   await t.test('official definitions and editorial data stay within their byte budget', () => {

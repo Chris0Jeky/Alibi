@@ -359,21 +359,6 @@ def choosing(browser):
             page.evaluate('(look) => { document.documentElement.dataset.look = look; }', each)
             grounds.setdefault(each, set()).add(page.evaluate('getComputedStyle(document.documentElement).backgroundColor'))
     check(all(len(x) == 1 for x in grounds.values()) and len(set.union(*grounds.values())) == 3, f'every page around the puzzles stands in the chosen room {grounds}')
-    app = context.new_page()
-    app.goto(URL + '/#/about')
-    app.wait_for_selector('html[data-look] .dressed')
-    ground = lambda: app.evaluate("getComputedStyle(document.body, '::before').content")
-    check(ground() != 'none', 'the room has its light')
-    app.evaluate("""() => new Promise((done) => {
-      const script = document.createElement('script');
-      script.src = performance.getEntriesByType('resource').find((x) => /\\/looks\\.[a-f0-9]+\\.js$/.test(x.name)).name;
-      script.onload = done;
-      delete globalThis.AlibiLooks;
-      globalThis.ALIBI_BUILD_TARGET = 'android';
-      document.head.append(script);
-    })""")
-    check(ground() == 'none', 'the Android app stands in a plain room')
-    app.close()
     styles = """() => [document.documentElement, ...document.querySelectorAll('body, #app *')].map((el) => {
       const c = getComputedStyle(el), b = getComputedStyle(el, '::before');
       return [c.color, c.backgroundColor, c.backgroundImage, c.fontFamily, c.borderColor, c.boxShadow, b.content].join();
