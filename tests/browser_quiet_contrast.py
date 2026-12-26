@@ -122,6 +122,15 @@ with sync_playwright() as pw:
                   return near;
                 }""")
                 check(not near, f'{theme}: escape-room controls stand apart ' + '; '.join(near))
+                for width in (1366, 390):
+                    page.set_viewport_size({'width': width, 'height': 844})
+                    out = page.locator('.escape-room .card').evaluate_all(
+                        "(cards) => cards.filter((card) => card.scrollWidth > card.clientWidth).length")
+                    check(not out, f'{theme}: every escape-room object keeps to its card at {width} px')
+        page.goto(URL + '/#/play/lightup-01')
+        page.locator('#dialog[open] .dialog-actions button').first.click()
+        page.get_by_role('button', name='Square 1, try here').click()
+        check(page.get_by_role('button', name='Square 1, marked').count() == 1, f'{theme}: the squares of a lesson have names')
         page.evaluate("location.hash = '#/home'")
         page.locator('.theatre-screenings summary').click()
         page.locator('[data-theatre-film]').first.click()

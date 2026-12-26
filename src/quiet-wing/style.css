@@ -349,6 +349,10 @@ svg {
   gap: 8px;
   flex-wrap: wrap;
 }
+.row + .row,
+#challenge-host + .row {
+  margin-top: 8px;
+}
 .spacer {
   flex: 1;
 }
