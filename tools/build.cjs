@@ -99,58 +99,15 @@ function files(dir) {
     .flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : [path.join(dir, e.name)]))
     .sort();
 }
-const crcTable = Array.from({ length: 256 }, (_, n) => {
-  for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
-  return n >>> 0;
-});
-function crc32(b) {
-  let c = 0xffffffff;
-  for (const x of b) c = crcTable[(c ^ x) & 255] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-function zip(entries, out) {
-  let offset = 0;
-  const chunks = [],
-    central = [];
-  for (const [name, data] of entries) {
-    const n = Buffer.from(name),
-      b = Buffer.isBuffer(data) ? data : Buffer.from(data),
-      compressed = zlib.deflateRawSync(b, { level: 9 }),
-      crc = crc32(b),
-      local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04034b50);
-    local.writeUInt16LE(20, 4);
-    local.writeUInt16LE(0x800, 6);
-    local.writeUInt16LE(8, 8);
-    local.writeUInt16LE(0x2121, 12);
-    local.writeUInt32LE(crc, 14);
-    local.writeUInt32LE(compressed.length, 18);
-    local.writeUInt32LE(b.length, 22);
-    local.writeUInt16LE(n.length, 26);
-    chunks.push(local, n, compressed);
-    const ce = Buffer.alloc(46);
-    ce.writeUInt32LE(0x02014b50);
-    ce.writeUInt16LE(20, 4);
-    ce.writeUInt16LE(20, 6);
-    ce.writeUInt16LE(0x800, 8);
-    ce.writeUInt16LE(8, 10);
-    ce.writeUInt16LE(0x2121, 14);
-    ce.writeUInt32LE(crc, 16);
-    ce.writeUInt32LE(compressed.length, 20);
-    ce.writeUInt32LE(b.length, 24);
-    ce.writeUInt16LE(n.length, 28);
-    ce.writeUInt32LE(offset, 42);
-    central.push(ce, n);
-    offset += local.length + n.length + compressed.length;
+const { zip } = require('./build-zip.cjs');
+
+function zipDirectory(directory, out) {
+  function* members() {
+    for (const file of files(directory)) {
+      yield [path.relative(directory, file).split(path.sep).join('/'), fs.readFileSync(file)];
+    }
   }
-  const cd = Buffer.concat(central),
-    end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(cd.length, 12);
-  end.writeUInt32LE(offset, 16);
-  write(out, Buffer.concat([...chunks, cd, end]));
+  return zip(members(), out);
 }
 function build() {
   const source = sourceIdentity(ROOT);
@@ -664,18 +621,15 @@ self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(
           '</script>',
       ),
   );
-  zip(
-    files(DIST).map((p) => [path.relative(DIST, p).split(path.sep).join('/'), fs.readFileSync(p)]),
-    path.join(ROOT, 'alibi-deluxe-cloudflare.zip'),
-  );
+  const archive = zipDirectory(DIST, path.join(ROOT, 'alibi-deluxe-cloudflare.zip'));
   const info = {
     version: VERSION,
     build: release,
     puzzles: catalog.puzzles.length,
     types: new Set(catalog.puzzles.map((p) => p.type)).size,
     casebooks: books.length,
-    files: files(DIST).length,
-    uncompressedBytes: files(DIST).reduce((n, p) => n + fs.statSync(p).size, 0),
+    files: archive.files,
+    uncompressedBytes: archive.uncompressedBytes,
     quietWingBytes: quiet.bytes,
     castleBytes: quiet.castleBytes,
     eclipseLabBytes: quiet.eclipseBytes,
@@ -763,6 +717,7 @@ function contentManifestRevision(contentSource, deferredSource) {
 if (require.main === module) build();
 module.exports = {
   build,
+  zipDirectory,
   zip,
   files,
   PATH_ROUTE_ALIASES,
