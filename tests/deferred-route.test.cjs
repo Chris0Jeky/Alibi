@@ -96,7 +96,9 @@ function fixture(saved = false) {
     toast: (text) => messages.push(text),
     dialog: (title, body, actions) => dialogs.push({ title, body, actions }),
     revealPlayBoard() {},
-    // The optional files of a puzzle page are already there.
+    // The optional files of a puzzle page, the look among them, are already there.
+    dressed: () => true,
+    firstLook: null,
     cfg: {},
     chunk() {},
     setTimeout,

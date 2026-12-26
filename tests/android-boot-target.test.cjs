@@ -8,7 +8,7 @@ const vm = require('node:vm');
 
 const BOOT = fs.readFileSync(path.join(__dirname, '..', 'src', 'boot.js'), 'utf8');
 
-function boot(target) {
+function boot(target, page = {}) {
   let timer;
   let recovery = null;
   const app = {
@@ -70,8 +70,10 @@ function boot(target) {
     MutationObserver: class {
       observe() {}
     },
+    localStorage: { getItem: () => 'desk' },
     document: {
       title: '',
+      documentElement: (page.root = { dataset: {} }),
       getElementById(id) {
         if (id === 'app') return app;
         if (id === 'main') return main;
@@ -103,4 +105,22 @@ test('web recovery retains explicit service-worker shell repair', () => {
   const recovery = boot(undefined);
   assert.deepEqual(labels(recovery), ['Retry opening', 'Refresh app files']);
   assert.match(recovery.html, /Refresh app files/);
+});
+
+test('the looks cover every page of the site, and in the Android preview the puzzles only', () => {
+  const site = {},
+    preview = {};
+  boot(undefined, site);
+  boot('android', preview);
+  assert.equal(site.root.dataset.look, 'desk', 'the waiting screen of the site has the look');
+  assert.equal(preview.root.dataset.look, undefined);
+  const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.js'), 'utf8'),
+    source = app.match(/ {2}const android = [\s\S]*?;\n/)[0],
+    covered = (target) =>
+      ['home', 'library', 'settings', 'play', 'salon', 'lab', 'quiet'].filter((page) =>
+        vm.runInNewContext(`${source} dressed()`, { ALIBI_BUILD_TARGET: target, route: { page } }),
+      );
+  assert.deepEqual(covered(undefined), ['home', 'library', 'settings', 'play']);
+  assert.deepEqual(covered('android'), ['play']);
+  assert.match(app, /\$\{dressed\(\) \? 'dressed' : ''\}/, 'the shell asks the same question');
 });

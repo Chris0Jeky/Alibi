@@ -50,6 +50,12 @@
   normalizePath();
   normalize();
   addEventListener('hashchange', normalize);
+  // The waiting screen already has the ground of the look that follows it (src/looks.js).
+  if (!globalThis.ALIBI_BUILD_TARGET && !/^#\/(salon|lab|quiet)\b/.test(location.hash))
+    try {
+      const look = localStorage.getItem('alibi:look:v1');
+      document.documentElement.dataset.look = /^(desk|book)$/.test(look) ? look : 'lamp';
+    } catch {}
   // The Sites fallback is retired (owner decision 2026-09-27). It keeps serving the full app because saves
   // belong to each address: players back up here and restore on the primary site. Nothing redirects or deletes.
   try {
