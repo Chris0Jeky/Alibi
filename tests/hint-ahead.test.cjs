@@ -161,7 +161,10 @@ test('Hint gives up on a trial when the player has waited long enough', () => {
   assert.ok(I.hint(p, s, performance.now() + 60000));
   // The page asks for that limit.
   const app = require('node:fs').readFileSync(require.resolve('../src/app.js'), 'utf8');
-  assert.match(app, /reasoning\.hint\([^)]*, performance\.now\(\) \+ 2500\)/);
+  assert.match(
+    app,
+    /until = performance\.now\(\) \+ 2500,\s*hint = reasoning\.hint\([^)]*, until\)/,
+  );
 });
 
 test('a square no lantern can reach any more is a conflict', () => {

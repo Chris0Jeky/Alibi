@@ -160,6 +160,20 @@ with sync_playwright() as pw:
         shoot(page, f'revisit-{width}')
         check('Revisit' in page.locator('dialog[open] .deduction-title').inner_text(), f'{width}x{height}: a wrong entry is named')
         check(seen['focus'] and seen['marks'] and not seen['hidden'] and seen['buttons'], f'{width}x{height}: and marked on the board', seen)
+        # A device too slow for this board is told so, and not that nothing can be proved.
+        if width == 390:
+            page.keyboard.press('Escape')
+            page.evaluate('() => { location.hash = "#/play/vault-futoshiki-13@1"; }')
+            page.wait_for_function('() => AlibiDiagnostics.getCurrent()?.puzzle.id === "vault-futoshiki-13"')
+            page.wait_for_timeout(300)
+            if page.locator('dialog[open]').count():
+                page.keyboard.press('Escape')
+            page.evaluate('''() => { const real = performance.now.bind(performance); let calls = 0;
+              performance.now = () => real() + (calls++ ? 3000 : 0); }''')
+            page.locator('[data-action="hint"]:visible').first.click()
+            page.get_by_role('button', name='Reveal one step', exact=True).wait_for()
+            said = page.locator('dialog[open]').inner_text()
+            check('takes Hint too long' in said and 'prove nothing' not in said, 'a hint cut short says so', said)
         context.close()
     check(not errors, 'no page errors ' + '; '.join(errors))
     browser.close()

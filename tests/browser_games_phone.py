@@ -11,11 +11,12 @@ GAMES = {
     'archive': ('.archive-cell', '.archive-grid', ['.archive-status', '.direction-pad']),
     'regiongardens': ('.region-cell', '.region-board', ['#garden-status']),
 }
-# Pocket Borough needs 740px for its plans. On a shorter phone choosing a plot brings "Build" into view.
+# Pocket Borough needs 740px for its plans on a phone and 650 on a laptop. In a lower window choosing a plot brings
+# "Build" into view.
 PHONES = {
     (390, 763): list(GAMES), (412, 800): list(GAMES), (390, 664): ['duel', 'tictactoe', 'archive', 'regiongardens'],
     (844, 390): list(GAMES), (915, 412): list(GAMES), (844, 340): list(GAMES), (667, 375): list(GAMES), (320, 568): [],
-    (768, 1024): list(GAMES), (1280, 800): list(GAMES), (1366, 650): ['duel', 'tictactoe', 'regiongardens'],
+    (768, 1024): list(GAMES), (1280, 800): list(GAMES), (1366, 650): list(GAMES), (1280, 609): ['duel', 'tictactoe', 'archive', 'regiongardens'],
 }
 MEASURE = """([board, keys]) => {
   const panel = document.querySelector('.club-boardpanel'), b = panel.querySelector(':scope > ' + board), nav = document.querySelector('.mobile-nav');

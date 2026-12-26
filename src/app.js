@@ -2195,7 +2195,8 @@
     if (current.completedAt && blocked()) return;
     const reasoning = await loadReasoning();
     if (!reasoning) return;
-    const hint = reasoning.hint(current.puzzle, current.state, performance.now() + 2500);
+    const until = performance.now() + 2500,
+      hint = reasoning.hint(current.puzzle, current.state, until);
     if (current.puzzle.type === 'dossier' && hint?.cells.length) {
       dossierTab = Math.floor(hint.cells[0] / current.puzzle.size ** 2);
       render();
@@ -2215,7 +2216,10 @@
         ? 'Uses public clues only; waterlines stay your choice. The tank and clues stay marked until you close the hint.'
         : hint
           ? 'Uses clues and your board, not the stored answer. If an entry is wrong, revisit it first.'
-          : 'Hint can prove nothing more in short steps. Reveal one step, and it usually goes on. Above is a general strategy, not a check against the hidden answer.';
+          : (performance.now() > until
+              ? 'This board takes Hint too long.'
+              : 'If every entry is right, Hint can prove nothing more in short steps.') +
+            ' Reveal one step, and it usually goes on. Above is a general strategy, not a check against the hidden answer.';
     dialog(
       hint ? 'Follow the reasoning.' : 'A small nudge.',
       `<div class="hint-box">${hint ? `<div class="deduction-title">${esc(hint.rule)}</div>${/^Revisit/.test(hint.rule) ? esc(hint.message) : `<details class="hint-step"><summary>Show the step</summary>${esc(hint.message)}</details>`}` : esc(M[current.puzzle.type].tip)}</div><p>${explanation}</p>${reveal ? '<p class="fine">Reveals place one answer-based step and count without penalty.</p>' : ''}`,
