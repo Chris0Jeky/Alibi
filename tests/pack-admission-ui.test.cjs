@@ -185,3 +185,72 @@ test('restore preview omits pack policy when the backup has no custom packs', as
   const preview = await previewBackup([]);
   assert.doesNotMatch(preview.body, /pack-limit/);
 });
+
+function syncFixture(starter, validatePack = (pack) => pack) {
+  const db = { rows: [] };
+  const messages = [];
+  const context = vm.createContext({
+    C: { validatePack },
+    starter,
+    store: { mode: 'indexeddb', getAll: async () => db.rows },
+    $: () => null,
+    toast: (text) => messages.push(text),
+  });
+  vm.runInContext(
+    `let packs = [starter], packReady = true, packSync = false, packDirty = false;
+    ${syncSource}
+    this.sync = async () => { packDirty = true; await syncPacks(); return packs; };`,
+    context,
+  );
+  return async (rows) => {
+    db.rows = rows;
+    messages.length = 0;
+    const result = await context.sync();
+    return {
+      ids: Array.from(result, (p) => p.id),
+      damaged: messages.some((s) => s.includes('needs attention')),
+    };
+  };
+}
+
+test('one refresh reads official IDs at most once, not once per incoming puzzle', async () => {
+  let reads = 0;
+  const starter = {
+    id: 'starter',
+    puzzles: Array.from({ length: 612 }, (_, i) => ({
+      get id() {
+        reads++;
+        return 'official-' + i;
+      },
+    })),
+  };
+  const sync = syncFixture(starter);
+  const result = await sync(packsFor(600));
+  assert.equal(result.ids.length, 5);
+  assert.equal(result.damaged, false);
+  assert.ok(reads <= 612, `official IDs read ${reads} times`);
+});
+
+test('collisions quarantine whole packs without retaining rejected or removed IDs', async () => {
+  const pack = (id, ...ids) => ({ id, puzzles: ids.map((id) => ({ id })) });
+  const starter = pack('starter', 'official');
+  const sync = syncFixture(starter, (p) => {
+    if (typeof p?.id !== 'string' || !Array.isArray(p.puzzles)) throw Error('bad pack');
+    return p;
+  });
+  const rows = [
+    pack('first', 'accepted'),
+    pack('starter', 'free-a'),
+    pack('bad', 'free-b', 'official'),
+    null,
+    pack('first', 'free-c'),
+    pack('bad-2', 'free-d', 'accepted'),
+    pack('bad', 'free-a', 'free-b', 'free-c', 'free-d'),
+  ];
+  assert.deepEqual(await sync(rows), { ids: ['starter', 'first', 'bad'], damaged: true });
+  assert.deepEqual(await sync([pack('replacement', 'accepted')]), {
+    ids: ['starter', 'replacement'],
+    damaged: false,
+  });
+  assert.deepEqual(await sync([]), { ids: ['starter'], damaged: false });
+});
