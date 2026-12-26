@@ -16,7 +16,7 @@ const artifact = (prefix) => {
 const boot = artifact('boot');
 const app = artifact('alibi');
 function context() {
-  let reads = 0;
+  const reads = [];
   const c = {
     URL,
     setTimeout: () => 1,
@@ -26,15 +26,21 @@ function context() {
     history: { state: null },
     document: { getElementById: () => null },
   };
-  Object.defineProperty(c, 'localStorage', {
-    get() {
-      reads++;
-      throw Error('storage denied');
+  // Every use is refused, and named by the key it asked for.
+  c.localStorage = new Proxy(
+    {},
+    {
+      get: (_, method) => (key) => {
+        reads.push(key ?? method);
+        throw Error('storage denied');
+      },
     },
-  });
+  );
   vm.runInNewContext(boot, c);
-  return { c, reads: () => reads };
+  return { c, reads };
 }
+// The waiting screen asks which look to wear; nothing else is read before the application starts.
+const LOOK = ['alibi:look:v1'];
 
 test('the bootstrap defines storage exactly once and the application does not duplicate it', () => {
   assert.equal((boot.match(/\.AlibiStorage=/g) || []).length, 1);
@@ -44,7 +50,7 @@ test('storage bootstrap has no persistence or core dependency before application
   const { c, reads } = context();
   assert.equal(typeof c.AlibiStorage?.Store, 'function');
   assert.equal(c.AlibiCore, undefined);
-  assert.equal(reads(), 0, 'merely defining the save owner must not read storage');
+  assert.deepEqual(reads, LOOK, 'merely defining the save owner must not read storage');
 });
 test('the emitted storage owner uses the real core and preserves session CAS and input ownership', async () => {
   const { c, reads } = context();
@@ -58,7 +64,7 @@ test('the emitted storage owner uses the real core and preserves session CAS and
   await assert.rejects(store.saveRun(record, 0), { name: 'ConflictError' });
   const exported = await store.export();
   assert.equal(exported.runs[0].note, 'first');
-  assert.equal(reads(), 0, 'session writes never access denied local storage');
+  assert.deepEqual(reads, LOOK, 'session writes never access denied local storage');
 });
 test('startup accounting includes the complete storage-bearing bootstrap once', () => {
   const info = JSON.parse(fs.readFileSync(path.join(root, 'build-info.json'), 'utf8'));
