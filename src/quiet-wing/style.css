@@ -392,7 +392,7 @@ svg {
   right: 16px;
   bottom: 14px;
   text-align: right;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   pointer-events: none;
@@ -921,7 +921,7 @@ svg {
     gap: 6px;
   }
   .pair-caption {
-    font-size: 9px;
+    font-size: 10px;
   }
   .tideglasses {
     gap: 20px 8px;
@@ -1061,7 +1061,7 @@ svg {
   margin: 0 0 10px;
 }
 .activity-card .tag {
-  font-size: 9px;
+  font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: var(--green);
@@ -1379,7 +1379,7 @@ svg {
   margin-bottom: 8px;
 }
 .badge .date {
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--gold);
@@ -1759,7 +1759,7 @@ dialog select {
   .rail button {
     flex: auto;
     min-height: 48px;
-    font-size: 9px;
+    font-size: 10px;
     padding: 4px 1px;
     gap: 3px;
   }
@@ -1809,7 +1809,7 @@ dialog select {
     min-width: 87px;
     width: 87px;
     min-height: 94px;
-    font-size: 9px;
+    font-size: 10px;
     padding: 0 3px 5px;
   }
   .model svg {
@@ -1893,7 +1893,7 @@ dialog select {
     font-size: 15px;
   }
   .pot small {
-    font-size: 9px;
+    font-size: 10px;
   }
   .garden-stage {
     padding: 15px 10px;
@@ -1913,10 +1913,10 @@ dialog select {
     font-size: 16px;
   }
   .badge p {
-    font-size: 9px;
+    font-size: 10px;
   }
   .badge .date {
-    font-size: 8px;
+    font-size: 10px;
   }
   .world-top {
     left: 10px;
@@ -1939,7 +1939,7 @@ dialog select {
     min-height: 35px;
   }
   .world-caption {
-    font-size: 8px;
+    font-size: 10px;
     bottom: 14px;
     right: 12px;
   }
@@ -1976,7 +1976,7 @@ dialog select {
     padding: 9px;
   }
   .artifact-footer {
-    font-size: 9px;
+    font-size: 10px;
   }
   .zen .world-canvas {
     height: calc(100dvh - 163px);
@@ -1993,7 +1993,7 @@ dialog select {
     min-height: 35px;
   }
   .art-credit {
-    font-size: 9px;
+    font-size: 10px;
   }
 }
 @media (max-width: 400px) {
@@ -2040,7 +2040,7 @@ dialog select {
     gap: 7px;
   }
   .card-grid .tag {
-    font-size: 8px;
+    font-size: 10px;
   }
   .export-grid {
     grid-template-columns: 1fr;
