@@ -1,6 +1,6 @@
 # Hint carries a Signal path to its last tile
 
-Branch `feat/signal-hints`, on top of #1035.
+Branch `feat/signal-hints`, on top of #1035, together with [Tidal Bridges](2026-12-26-hints-for-tidal-bridges.md).
 
 Hint found the tiles that the edges and their neighbours force, and stopped there. On 21 of the 44 boards tiles were
 left over, and from then on it said "Revisit a conflict: 4 tiles have at least one open connection", although

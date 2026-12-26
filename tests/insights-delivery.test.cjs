@@ -28,7 +28,8 @@ test('reasoning ships once as a bounded hashed chunk in the offline shell, outsi
   // offline shell as a whole gets smaller, because the validation worker lost its second engine copy.
   // Crime scenes to their last person (2026-12-26): 11,825. Raised to 11.75 KiB, 207 left.
   // Signal paths to their last tile (2026-12-26): 13,174. Raised to 13 KiB, 138 left.
-  assert.ok(info.insightsChunkGzipBytes < 13 * 1024);
+  // Tidal Bridges to their last bridge (2026-12-26): 14,303. Raised to 14.25 KiB, 289 left.
+  assert.ok(info.insightsChunkGzipBytes < 14.25 * 1024);
   assert.ok(read('dist/sw.js').includes(`"./assets/${chunks[0]}"`));
   assert.ok(!read('dist/index.html').includes(chunks[0]));
   const app = read(

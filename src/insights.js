@@ -915,6 +915,167 @@
         ]);
     }
   }
+  // Tidal Bridges once counting one island forces nothing more: what the counts, the crossings and
+  // the one network leave open for every route, and then a supposition that breaks one of them.
+  function bridgesAhead(p, s, until) {
+    const g = C.bridges.graph(p),
+      isle = (i) => C.bridges.coordinate(p, i),
+      route = (e) => `${isle(g.edges[e].a)} to ${isle(g.edges[e].b)}`,
+      routes = C.range(g.edges.length),
+      // The fewest and the most bridges that each route can still have, and the step behind each.
+      start = {
+        min: s.cells.slice(),
+        max: routes.map(() => 2),
+        why: { min: [], max: [] },
+      },
+      copy = (b) => ({
+        min: b.min.slice(),
+        max: b.max.slice(),
+        why: { min: b.why.min.slice(), max: b.why.max.slice() },
+      });
+    let order = 0;
+    // `from` lists the [end, route] pairs that a step stands on.
+    const note = (b, text, from) => ({
+        text,
+        order: (order += 1),
+        from: from.map(([end, e]) => b.why[end][e]).filter(Boolean),
+      }),
+      move = (b, end, e, value, text, from) => {
+        const step = note(b, text, from);
+        b[end][e] = value;
+        b.why[end][e] = step;
+        return step;
+      };
+    // Runs the rules until one breaks (that step comes back) or `enough` likes a step.
+    const run = (b, enough = () => false) => {
+      for (let again = true; again;) {
+        again = false;
+        for (const e of routes)
+          for (const k of b.min[e] ? g.crosses[e] : []) {
+            if (!b.max[k]) continue;
+            if (b.min[k])
+              return note(b, `The routes ${route(e)} and ${route(k)} would cross`, [
+                ['min', e],
+                ['min', k],
+              ]);
+            const step = move(b, 'max', k, 0, `A bridge from ${route(e)} blocks ${route(k)}`, [
+              ['min', e],
+            ]);
+            again = true;
+            if (enough(step, k)) return null;
+          }
+        for (const [i, { count }] of p.islands.entries()) {
+          const mine = g.incident[i],
+            total = (end, but) => mine.reduce((sum, k) => sum + (k === but ? 0 : b[end][k]), 0),
+            others = (end, but) => mine.filter((k) => k !== but).map((k) => [end, k]);
+          if (total('max') < count)
+            return note(b, `${isle(i)} cannot reach its ${count}`, others('max'));
+          if (total('min') > count)
+            return note(b, `${isle(i)} gets more than its ${count}`, others('min'));
+          for (const e of mine) {
+            const least = count - total('max', e),
+              most = count - total('min', e),
+              steps = [];
+            if (least > b.min[e])
+              steps.push(
+                move(
+                  b,
+                  'min',
+                  e,
+                  least,
+                  `${isle(i)} needs ${least > 1 ? '2 bridges' : 'a bridge'} on ${route(e)} to reach its ${count}`,
+                  others('max', e),
+                ),
+              );
+            if (most < b.max[e])
+              steps.push(
+                move(
+                  b,
+                  'max',
+                  e,
+                  most,
+                  `${isle(i)} has ${most ? 'room for only 1 bridge' : 'no room for a bridge'} on ${route(e)}`,
+                  others('min', e),
+                ),
+              );
+            again ||= steps.length > 0;
+            if (steps.some((step) => enough(step, e))) return null;
+          }
+        }
+      }
+      const reached = new Set([0]);
+      for (const i of reached)
+        for (const e of g.incident[i])
+          if (b.max[e]) reached.add(g.edges[e].a === i ? g.edges[e].b : g.edges[e].a);
+      const all = C.range(p.islands.length),
+        apart = all.filter((i) => !reached.has(i));
+      if (!apart.length) return null;
+      const few = apart.length * 2 > all.length ? all.filter((i) => reached.has(i)) : apart;
+      return note(
+        b,
+        `${series(few.map(isle))} ${few.length > 1 ? 'are' : 'is'} cut off from the others`,
+        routes
+          .filter((e) => reached.has(g.edges[e].a) !== reached.has(g.edges[e].b))
+          .map((e) => ['max', e]),
+      );
+    };
+    // The steps behind the last one, oldest first; without those that are `known`.
+    const behind = (last, known = new Set()) => {
+      const steps = new Set(),
+        add = (step) => {
+          if (steps.has(step) || known.has(step)) return;
+          step.from.forEach(add);
+          steps.add(step);
+        };
+      add(last);
+      return [...steps].sort((x, y) => x.order - y.order);
+    };
+    const tell = (steps) => steps.map((x) => `${x.text}.`).join(' ');
+    const answer = (step, e) => {
+      const steps = behind(step);
+      return {
+        rule: steps.some((x) => x.tried) ? 'Try it and see' : 'One thing leads to another',
+        message: `${tell(steps).trim()}\nSo ${route(e)} has ${start.min[e] > 1 ? '2 bridges' : 'at least 1 bridge'}.`,
+        route: e,
+        atLeast: start.min[e],
+      };
+    };
+    let found = null;
+    const broken = run(start, (step, e) => {
+      if (start.min[e] > s.cells[e] && start.min[e] <= start.max[e]) found ||= [step, e];
+      return found;
+    });
+    if (broken)
+      return {
+        rule: 'Revisit a bridge',
+        message: `Your bridges leave no way to finish. ${tell(behind(broken))} Take back one that is in the way.`,
+      };
+    if (found) return answer(...found);
+    // Nothing more has to be there: suppose that a route gets no more, and see what breaks.
+    const known = new Set([...start.why.min, ...start.why.max].filter(Boolean)),
+      tries = [];
+    for (const e of routes) {
+      if (start.min[e] === start.max[e]) continue;
+      if (performance.now() > until) return null;
+      const b = copy(start);
+      b.max[e] = b.min[e];
+      b.why.max[e] = null;
+      const last = run(b);
+      if (!last) continue;
+      const steps = behind(last, known);
+      tries.push({
+        e,
+        text: `\nSuppose ${route(e)} has ${b.min[e] ? 'only 1 bridge' : 'no bridge'}. ${steps.map((x) => x.text).join('. ')}`,
+        order: (order += 1),
+        from: steps.flatMap((x) => x.from).filter((x) => known.has(x)),
+        tried: true,
+      });
+    }
+    if (!tries.length) return null;
+    const [best] = tries.sort((x, y) => x.text.length - y.text.length);
+    start.min[best.e] += 1;
+    return answer(best, best.e);
+  }
   // Sudoku and Futoshiki: the numbers each open square can still hold.
   function latinBoard(p, s) {
     const n = p.size,
@@ -1484,6 +1645,8 @@
       (!direct || (!direct.person && direct.cells.length && !/^Revisit/.test(direct.rule)))
     )
       return sceneAhead(p, s, until) || direct;
+    if (p.type === 'bridges' && !direct && !C.registry.bridges.complete(p, s))
+      return bridgesAhead(p, s, until);
     if (p.type === 'network' && /^(Revisit|Build the network)/.test(direct?.rule))
       return networkAhead(p, s, until) || direct;
     if (direct || !Array.isArray(s.cells) || C.registry[p.type].complete(p, s)) return direct;
