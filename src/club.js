@@ -546,10 +546,6 @@
       return svg(
         '<path fill="#38676e" d="m14 90 65-33 65 33-65 33z"/><path fill="#77aaa9" d="m14 90 65-33 65 33-65 33z" opacity=".4"/><path fill="#e2d6b9" d="m72 23 20 7 6 64-30-2z"/><path fill="#cf955d" d="m65 28 17-18 18 24z"/><path fill="#edcf7f" d="M73 34h17v13H73z"/><path fill="#e5d18d" opacity=".3" d="m79 40-72-30 3 54z"/><path stroke="#c3d0ba" d="m29 91 21 10m44 5 25-12"/>',
       );
-    if (type === 'bridges')
-      return svg(
-        '<path d="M10 85Q40 110 73 84T149 90V120H10Z" fill="#99b6b2"/><g fill="none" stroke="#af936a" stroke-width="5"><path d="M36 47H120V94H36Z"/><path d="M36 54H113V94"/></g><g fill="#e6d8b9" stroke="#587b7c" stroke-width="2"><circle cx="36" cy="50" r="18"/><circle cx="119" cy="50" r="18"/><circle cx="36" cy="94" r="18"/><circle cx="119" cy="94" r="18"/></g><g font-family="Georgia" font-size="19" text-anchor="middle" fill="#244b53"><text x="36" y="57">3</text><text x="119" y="57">4</text><text x="36" y="101">2</text><text x="119" y="101">3</text></g>',
-      );
     return root.AlibiUI.art(type, { size: 5, id: String(variant) });
   }
   function portrait(type, variant = 0) {
@@ -782,7 +778,7 @@
       s = currentGame('regiongardens'),
       p = E().regionGardens.layouts[r.level],
       bad = new Set(E().regionGardens.conflicts(s));
-    return `${heading('Lantern Gardens.', 'THE GAMES ROOM', 'A place for each light. Room between neighbours.')}${status()}<div class="club-playlayout"><section class="club-boardpanel"><h2>${esc(p.title)}</h2><div class="region-board" data-scroll-key="region-garden-${r.level}" style="--garden-size:${p.size}" role="group" aria-label="Lantern Gardens board">${s.marks.map((v, i) => `<button id="garden-cell-${i}" class="region-cell ${bad.has(i) ? 'conflict' : ''}" style="--garden-color:var(--garden-${p.regions[i]})" data-action="club-garden-cell" data-cell="${i}" aria-pressed="${v === 1}" aria-label="Row ${Math.floor(i / p.size) + 1}, column ${(i % p.size) + 1}, garden ${String.fromCharCode(65 + p.regions[i])}: ${v === 1 ? 'lantern' : v === 2 ? 'excluded' : 'empty'}${bad.has(i) ? ', conflicts with another lantern' : ''}" ${s.done ? 'disabled' : ''}><small>${String.fromCharCode(65 + p.regions[i])}</small><span aria-hidden="true">${v === 1 ? '●' : v === 2 ? '×' : ''}</span></button>`).join('')}</div><p id="garden-status" tabindex="-1" role="status">${s.done ? 'All lanterns have a place. Garden complete.' : `${s.marks.filter((v) => v === 1).length} / ${p.size} lanterns placed. ${bad.size ? 'Outlined lanterns share a row, column or garden, or touch.' : 'Tap a square: lantern → exclusion → empty.'}`}</p>${toolbar('regiongardens', r, s.done && r.level < E().regionGardens.layouts.length - 1 ? B('Next garden →', 'garden-level', `data-value="${r.level + 1}"`) : '')}</section><aside class="club-gameaside">${ruleDetails('<p>Place exactly one lantern in every row, column and lettered colour region. Lanterns must not touch, even at a corner. All squares belong to a region; most squares stay empty.</p><p>Tap a square to cycle lantern, exclusion cross and empty. Mistakes remain editable. Every garden has exactly one solution. Undo reopens a completed board.</p>', true)}<section class="panel"><h2>Choose a garden</h2>${E()
+    return `${heading('Lantern Gardens.', 'THE GAMES ROOM', 'A place for each light. Room between neighbours.')}${status()}<div class="club-playlayout"><section class="club-boardpanel"><h2>${esc(p.title)}</h2><div class="region-board" data-scroll-key="region-garden-${r.level}" style="--garden-size:${p.size}" role="group" aria-label="Lantern Gardens board">${s.marks.map((v, i) => `<button id="garden-cell-${i}" class="region-cell ${bad.has(i) ? 'conflict' : ''}" style="--garden-color:var(--garden-${p.regions[i]})" data-action="club-garden-cell" data-cell="${i}" aria-pressed="${v === 1}" aria-label="Row ${Math.floor(i / p.size) + 1}, column ${(i % p.size) + 1}, garden ${String.fromCharCode(65 + p.regions[i])}: ${v === 1 ? 'lantern' : v === 2 ? 'excluded' : 'empty'}${bad.has(i) ? ', conflicts with another lantern' : ''}" ${s.done ? 'disabled' : ''}><small>${String.fromCharCode(65 + p.regions[i])}</small><span aria-hidden="true">${v === 1 ? '●' : v === 2 ? '×' : ''}</span></button>`).join('')}</div><p id="garden-status" tabindex="-1" role="status">${s.done ? 'All lanterns have a place. Garden complete.' : `${s.marks.filter((v) => v === 1).length} / ${p.size} lanterns placed. ${bad.size ? 'Outlined lanterns share a row, column or garden, or touch.' : 'Tap a square: lantern → exclusion → empty.'}`}</p>${toolbar('regiongardens', r, s.done && r.level < E().regionGardens.layouts.length - 1 ? B('Next garden →', 'garden-level', `data-value="${r.level + 1}"`) : '')}</section><aside class="club-gameaside">${ruleDetails('<p>Place exactly one lantern in every row, column and lettered colour region. Lanterns must not touch, even at a corner. All squares belong to a region; most squares stay empty.</p><p>Tap a square to cycle lantern, exclusion cross and empty. Mistakes remain editable. Every garden has exactly one solution. Undo reopens a completed board.</p>', true)}<section class="panel"><h2>Choose a garden</h2><div class="row actions">${E()
       .regionGardens.layouts.map((g, i) =>
         B(
           `${esc(g.title)} · ${g.size}×${g.size}${cleared(`regiongardens:${i}:`) ? ' · Solved' : ''}`,
@@ -791,7 +787,7 @@
           'secondary small',
         ),
       )
-      .join('')}</section></aside></div>`;
+      .join('')}</div></section></aside></div>`;
   }
   function dominoPage() {
     ensureRun('dominoes');

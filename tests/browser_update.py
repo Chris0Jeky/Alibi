@@ -163,8 +163,9 @@ def make_releases() -> tuple[tempfile.TemporaryDirectory, Path, Path]:
 
 
 def wait_for_app(page, version: str | None = None) -> None:
-    page.wait_for_function('() => (window.AlibiDiagnostics && AlibiDiagnostics.getCurrent())')
-    page.wait_for_function("() => (AlibiDiagnostics.getStatus().mode === 'indexeddb')")
+    # An update reloads the page at any moment, so each question has to stand on its own.
+    page.wait_for_function('() => window.AlibiDiagnostics?.getCurrent()')
+    page.wait_for_function("() => window.AlibiDiagnostics?.getStatus().mode === 'indexeddb'")
     if version:
         page.wait_for_function(
             "(expected) => window.ALIBI_CONFIG?.version === expected", arg=version

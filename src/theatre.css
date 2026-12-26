@@ -26,7 +26,7 @@
 .theatre-rail-title small {
   display: block;
   font:
-    9px/1.6 system-ui,
+    10px/1.6 system-ui,
     sans-serif;
   letter-spacing: 0.13em;
   color: #c6c7b7;
@@ -103,7 +103,7 @@
   border: 1px dashed #a48c63;
   color: #655439;
   font:
-    9px/1.8 system-ui,
+    10px/1.8 system-ui,
     sans-serif;
   text-align: center;
   letter-spacing: 0.13em;
@@ -179,7 +179,7 @@
   display: flex;
   min-height: 24px;
   font:
-    9px/1.4 system-ui,
+    10px/1.4 system-ui,
     sans-serif;
   color: #fff4dd;
   background: #102d35cc;
@@ -239,7 +239,7 @@
   padding-top: 10px;
 }
 .theatre-screenings summary {
-  padding: 12px 0;
+  padding: 9px 14px;
   cursor: pointer;
   font:
     18px/1.4 Georgia,
@@ -273,7 +273,7 @@
 }
 .theatre-screenings button span {
   font:
-    8px system-ui,
+    10px system-ui,
     sans-serif;
   letter-spacing: 0.14em;
   color: #e4bd79;
