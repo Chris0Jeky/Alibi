@@ -96,6 +96,11 @@ textarea:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 1px;
 }
+/* Safari rings whatever a script focuses. These take focus to be read, and nothing in them is pressed. */
+main,
+h2 {
+  outline: 0;
+}
 button {
   touch-action: manipulation;
 }
@@ -3384,9 +3389,6 @@ html[data-reduced='true'] *:after {
     width: 36px;
     height: 36px;
   }
-  .device-status {
-    font-size: 10px;
-  }
   .main {
     padding: 26px 24px 95px;
   }
@@ -4068,6 +4070,7 @@ html[data-reduced='true'] *:after {
   .filter-top select {
     flex: 1;
     min-width: 0;
+    contain: paint;
     font-size: var(--text-meta);
     padding: 9px;
   }
@@ -4457,7 +4460,6 @@ html[data-reduced='true'] *:after {
   .top-actions .device-status {
     gap: 4px;
     letter-spacing: -0.01em;
-    white-space: nowrap;
   }
   .top-actions .device-status .icon {
     width: 12px;

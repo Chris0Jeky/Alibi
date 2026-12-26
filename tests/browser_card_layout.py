@@ -17,7 +17,7 @@ PAGES = (
     'home library library/bridges library/scene casebooks journal settings workshop about club lab salon '
     'salon/duel salon/tictactoe salon/regiongardens salon/blockcabinet salon/borough salon/archive'
 ).split()
-WIDTHS = {320: PAGES[:4] + ['about', 'club', 'salon', 'salon/duel', 'salon/archive'], 390: PAGES, 1366: PAGES}
+WIDTHS = {320: PAGES[:4] + ['about', 'club', 'salon', 'salon/duel', 'salon/archive'], 375: PAGES[:4] + ['settings'], 390: PAGES, 1366: PAGES}
 
 FAULTS = r"""() => {
   const faults = new Set(),
