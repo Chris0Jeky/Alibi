@@ -14,49 +14,103 @@
   if (g.ALIBI_CONFIG?.standalone !== false || typeof document === 'undefined') return;
   // The statistics embed (0.11.3-0.14.0) kept its choice under other keys. An opt-out there becomes an
   // all-off SDK choice in the SDK's stored shape before the SDK loads; then every old key goes.
-  // When the v3 write throws, the legacy opt-out is kept and settle() repeats it via the SDK. Until then
-  // the browser itself says no: the SDK starts before settle() and would ask for the region and count the
-  // landing view, but under Global Privacy Control it sends nothing (#401).
-  let migrationFailed = false,
+  // Where the browser cannot keep a choice (full or closed storage), nobody is counted: a "no" given on an
+  // earlier visit would have been lost, and asking again is no answer. The SDK starts before settle() and
+  // would ask for the region and count the landing view, so until settle() repeats the all-off choice the
+  // browser itself says no: under Global Privacy Control the SDK sends nothing (#401).
+  const V3 = 'pulseboard:consent:v3:alibi',
+    OFF = { counts: false, diagnostics: false, journeys: false },
+    record = (choice) =>
+      JSON.stringify({ ...choice, decided: true, month: new Date().toISOString().slice(0, 7) }),
+    write = (key, value) => {
+      try {
+        g.localStorage.setItem(key, value);
+        return g.localStorage.getItem(key) === value;
+      } catch {
+        return false;
+      }
+    };
+  let chosen = false, // the visitor's answer, given here or in the old embed, still waits to be stored
+    refused = true,
     release = () => {};
   try {
     const ls = g.localStorage,
-      V3 = 'pulseboard:consent:v3:alibi',
       old = [];
     for (let i = 0; i < ls.length; i++) {
       const key = ls.key(i);
       if (/^pulseboard:(statistics:v1:alibi|consent:v1:alibi:)/.test(key)) old.push(key);
     }
-    const optedOut = old.some((key) => {
-      try {
-        return JSON.parse(ls.getItem(key))?.allow === false;
-      } catch {
-        return false;
-      }
-    });
-    if (optedOut && ls.getItem(V3) === null) {
-      try {
-        ls.setItem(
-          V3,
-          JSON.stringify({
-            counts: false,
-            diagnostics: false,
-            journeys: false,
-            decided: true,
-            month: new Date().toISOString().slice(0, 7),
-          }),
-        );
-      } catch {
-        migrationFailed = true;
-        const nav = g.navigator;
-        if (nav.globalPrivacyControl !== true) {
-          Object.defineProperty(nav, 'globalPrivacyControl', { value: true, configurable: true });
-          release = () => delete nav.globalPrivacyControl;
+    if (ls.getItem(V3) !== null) refused = false;
+    else {
+      chosen = old.some((key) => {
+        try {
+          return JSON.parse(ls.getItem(key))?.allow === false;
+        } catch {
+          return false;
         }
-      }
+      });
+      // Without an answer to keep, try the room for one under another key of the same length.
+      const key = chosen ? V3 : V3.replace('v3', 'v0');
+      refused = !write(key, record(OFF));
+      if (key !== V3) ls.removeItem(key);
     }
-    if (!migrationFailed) for (const key of old) ls.removeItem(key);
+    chosen &&= refused;
+    if (!chosen) for (const key of old) ls.removeItem(key);
   } catch {}
+  if (refused)
+    try {
+      const nav = g.navigator;
+      if (nav.globalPrivacyControl !== true) {
+        Object.defineProperty(nav, 'globalPrivacyControl', { value: true, configurable: true });
+        release = () => delete nav.globalPrivacyControl;
+      }
+    } catch {}
+  // The SDK holds an answer it cannot store for this page only. An older answer must not outlive it, and
+  // that one's room may be all it needs, so the old record goes first. Once an answer is stored, or another
+  // tab says something newer, this page never writes again: that would undo a later "no".
+  const keep = () => {
+    if (!chosen) return true;
+    try {
+      const { counts, diagnostics, journeys, decided } = sdk().consent.get();
+      if (!decided) return true;
+      const now = record({ counts, diagnostics, journeys });
+      if (g.localStorage.getItem(V3) !== now) {
+        g.localStorage.removeItem(V3);
+        if (!write(V3, now)) return false;
+      }
+      return !(chosen = false);
+    } catch {
+      return false;
+    }
+  };
+  const tell = (message, tries = 40) => {
+    // The app names its message line once it has read its saves, which can be after an early press.
+    if (g.AlibiNotice) g.AlibiNotice(message, true);
+    else if (tries) g.setTimeout?.(() => tell(message, tries - 1), 250);
+  };
+  // The SDK's own buttons, after the SDK has handled the press. A translated page puts its words in an
+  // element inside the button. Under Global Privacy Control the SDK stores nothing, "Turn all off" included.
+  document.addEventListener('click', (event) => {
+    const button = event?.target?.closest?.('.pb-ok, .pb-save, .pb-off');
+    if (!button) return;
+    chosen = true;
+    if (keep()) return;
+    try {
+      const { counts, diagnostics, journeys } = sdk().consent.get();
+      tell(
+        counts || diagnostics || journeys
+          ? 'This browser could not save that choice, so it holds for this visit only.'
+          : 'This browser could not save that choice. Nothing more is counted on this visit, but you may be asked again on the next.',
+      );
+    } catch {}
+  });
+  g.addEventListener('pagehide', keep);
+  g.addEventListener('storage', (event) => {
+    if (event?.key === V3 || event?.key === null) chosen = false;
+  });
+  g.addEventListener('pageshow', (event) => {
+    if (event?.persisted) chosen = false;
+  });
   const sdk = () => {
     const p = g.Pulseboard;
     return p && typeof p.track === 'function' && typeof p.count === 'function' ? p : null;
@@ -158,6 +212,7 @@
   };
   g.addEventListener('hashchange', () => {
     reset();
+    keep();
     try {
       sdk()?.route?.(routeOf(g.location?.hash));
     } catch {}
@@ -176,9 +231,9 @@
   const settle = () => {
     if (settled) return;
     settled = true;
-    if (migrationFailed) {
+    if (refused) {
       try {
-        sdk()?.consent?.set?.({ counts: false, diagnostics: false, journeys: false });
+        sdk()?.consent?.set?.(OFF);
         // The SDK holds the choice now, so a later one in Settings counts again. It skipped its landing
         // route while blocked; with everything off, naming it sends nothing.
         release();

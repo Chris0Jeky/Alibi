@@ -275,6 +275,7 @@
     $('#toasts').innerHTML = `<div class="toast ${error ? 'error' : ''}">${esc(message)}</div>`;
     toastTimer = setTimeout(() => ($('#toasts').innerHTML = ''), 5500);
   }
+  globalThis.AlibiNotice = toast; // for pulseboard-host.js
   function closeDialog() {
     stagedCabinet = null;
     const d = $('#dialog');
