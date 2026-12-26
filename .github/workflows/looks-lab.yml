@@ -1,0 +1,51 @@
+name: Scratch looks lab
+on:
+  push:
+    branches: ['scratch/looks-lab']
+permissions:
+  contents: read
+concurrency:
+  group: scratch-looks-lab
+  cancel-in-progress: true
+jobs:
+  walk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        size: ['desk','S-phone_tools','S-looks','S-hint_steps','S-ending','S-sealed']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci > /dev/null 2>&1
+      - run: npm run build > /dev/null
+      - run: python3 -m pip install -q -r requirements-dev.txt pillow && python3 -m playwright install --with-deps chromium > /dev/null 2>&1
+      - run: |
+          npm start > /dev/null 2>&1 &
+          sleep 2
+          mkdir -p /tmp/shots
+          case $SIZE in
+            steps) HINT_SHOTS=/tmp/shots python3 tests/browser_hint_steps.py > /tmp/t 2>&1 || echo FAILED >> /tmp/t; python3 lab/shots.py;;
+            first) python3 lab/first.py;;
+            home) python3 -m unittest -v tests.browser_mobile_qa.PhoneTests -k home > /tmp/t 2>&1 || python3 tests/browser_mobile_qa.py -k home >> /tmp/t 2>&1 || true;;
+            on) python3 lab/first.py;;
+            monkey-*) timeout 600 python3 lab/monkey.py || true;;
+            S-*) ALIBI_URL=http://127.0.0.1:8797 python3 tests/browser_${SIZE#S-}.py > /tmp/t 2>&1 || echo "exit $?" >> /tmp/t;;
+            rooms-*) timeout 500 python3 lab/rooms.py || true;;
+            slow) python3 lab/slow.py;;
+            games-late) python3 lab/games.py;;
+            desk) python3 lab/desk.py;;
+            games) python3 tests/browser_games_phone.py > /tmp/t 2>&1 || true;;
+            mobileqa) python3 tests/browser_mobile_qa.py > /tmp/t 2>&1 || echo "exit $?" >> /tmp/t;;
+            aquarium) python3 tests/aquarium_hint_journey.py > /tmp/t 2>&1 || true;;
+            *) python3 tests/browser_${SIZE}_hints.py > /tmp/t 2>&1 || true;;
+          esac
+          grep -v PASS /tmp/t | sed 's/^/TOOLS /'
+        env:
+          SIZE: ${{ matrix.size }}
