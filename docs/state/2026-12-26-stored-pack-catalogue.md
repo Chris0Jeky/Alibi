@@ -44,6 +44,9 @@ See [all pairs](2026-12-26-stored-pack-catalogue-samples.json).
   official content moved from 1,444,264 to 1,444,254 bytes, application gzip
   from 134,000 to 133,969 bytes. The asset catalogue's existing app fingerprints
   were regenerated; designs, media and credits were not changed.
+- Full local `npm run verify` on the measured source tree passed: formatting, web and
+  Android browser-preview builds, all 2,777 Node tests (zero skipped), followed by
+  581,856 Quiet Wing engine assertions and 123 adapter assertions on Node 24.24.0.
 - The existing real two-tab browser suite passed, including deletion/replacement,
   real import, restore above capacity, preserved focus, corrupt-row export and
   recovery refusal. No user profile, live deployment or handset was involved.
