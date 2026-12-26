@@ -1286,7 +1286,7 @@
         if (!run) return;
         const reasoning = await bridge.insights();
         if (!reasoning) return;
-        const d = reasoning.deduction(run.puzzle, run.state);
+        const d = reasoning.hint(run.puzzle, run.state);
         if (!d || d.value === undefined || d.cells?.length !== 1) {
           notify(
             d?.message || 'No supported forced step found. Your board may need another technique.',

@@ -2185,7 +2185,7 @@
     if (current.completedAt && blocked()) return;
     const reasoning = await loadReasoning();
     if (!reasoning) return;
-    const hint = reasoning.deduction(current.puzzle, current.state);
+    const hint = reasoning.hint(current.puzzle, current.state);
     if (current.puzzle.type === 'aquarium') {
       queryAll('.hint-focus').forEach((el) => el.classList.remove('hint-focus'));
       for (const i of hint?.cells || []) byId(`cell-${i}`)?.classList.add('hint-focus');
@@ -2895,9 +2895,11 @@
   async function inWorker(
     message,
     source = globalThis.ALIBI_WORKER_SOURCE,
-    asset = globalThis.ALIBI_WORKER_URL,
+    // Club saves are checked with the engines the site already keeps as a file of their own.
+    asset = [globalThis.ALIBI_CLUB_CONFIG?.engine, globalThis.ALIBI_WORKER_URL],
   ) {
-    const workerText = source || (await globalThis.AlibiValidatorLoader.load(asset));
+    const { load } = globalThis.AlibiValidatorLoader || {},
+      workerText = source || (await Promise.all([asset].flat().map((url) => load(url)))).join('\n');
     return new Promise((resolve, reject) => {
       if (!window.Worker) throw Error('This browser does not support background validation.');
       const blob = new Blob([workerText], { type: 'text/javascript' }),

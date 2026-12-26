@@ -267,13 +267,13 @@
   }
   // Number trails: a missing number lies on the path between its nearest placed neighbours,
   // so it sits within reach of both through open squares. Distances never use the answer.
-  function trailDeduction(p, s) {
+  function* trailSteps(p, s) {
     const n = p.size,
       last = n * n,
       where = new Map(),
       reach = new Map();
     s.cells.forEach((v, i) => v > 0 && where.set(v, i));
-    if (!where.size) return null;
+    if (!where.size) return;
     const placed = [...where.keys()].sort((a, b) => a - b),
       steps = (v) => {
         if (!reach.has(v)) {
@@ -309,12 +309,12 @@
           )
           .join(' and ');
       if (!cells.length)
-        return conflict(
+        return yield conflict(
           `No open square is ${between}, where ${m} must go.`,
           [below, above].filter((v) => v !== undefined).map((v) => where.get(v)),
         );
       if (cells.length === 1)
-        return {
+        yield {
           rule: 'Only one square in reach',
           message: `${m} must be ${between}. Only ${at(cells[0], n)} is in reach of ${below !== undefined && above !== undefined ? 'both' : 'it'}.`,
           cells,
@@ -324,16 +324,16 @@
     }
     for (const i of open) {
       const fits = [...spots].filter(([, cells]) => cells.includes(i)).map(([m]) => m);
-      if (!fits.length) return conflict(`No missing number can reach ${at(i, n)}.`, [i]);
+      if (!fits.length) return yield conflict(`No missing number can reach ${at(i, n)}.`, [i]);
       if (fits.length === 1)
-        return {
+        yield {
           rule: 'Only one number reaches',
           message: `Every square holds a number, and ${fits[0]} is the only missing number that can reach ${at(i, n)} from its neighbours in the trail.`,
           cells: [i],
           value: fits[0],
         };
     }
-    return null;
+    return spots;
   }
   function tentConflicts(p, s) {
     const issues = C.registry.tents.validate(p, s),
@@ -464,7 +464,51 @@
       }
     return null;
   }
-  function deduction(p, s) {
+  // Sudoku and Futoshiki: the numbers each open square can still hold.
+  function latinBoard(p, s) {
+    const n = p.size,
+      groups = C.groups(p),
+      // Futoshiki chains: a cell below k others cannot hold the top k values (and vice versa).
+      pairs = (p.inequalities || []).map((q) => (q.op === '<' ? [q.a, q.b] : [q.b, q.a])),
+      // Memoised so a dense draft stays linear; a contradictory cycle just stops early.
+      memo = [new Map(), new Map()],
+      bound = (i, dir, seen = new Set()) => {
+        if (s.cells[i]) return s.cells[i];
+        const known = memo[+(dir > 0)];
+        if (known.has(i)) return known.get(i);
+        if (seen.has(i)) return dir > 0 ? n : 1;
+        seen.add(i);
+        let v = dir > 0 ? n : 1;
+        for (const [lo, hi] of pairs)
+          if (dir > 0 && lo === i) v = Math.min(v, bound(hi, dir, seen) - 1);
+          else if (dir < 0 && hi === i) v = Math.max(v, bound(lo, dir, seen) + 1);
+        seen.delete(i);
+        known.set(i, v);
+        return v;
+      },
+      candidates = C.range(n * n).map((i) => {
+        if (s.cells[i]) return [];
+        const seen = new Set(
+            groups.flatMap((group) => (group.includes(i) ? group.map((j) => s.cells[j]) : [])),
+          ),
+          low = bound(i, -1),
+          high = bound(i, 1);
+        return C.range(n)
+          .map((k) => k + 1)
+          .filter((v) => v >= low && v <= high && !seen.has(v));
+      });
+    return { groups, candidates };
+  }
+  function groupName(p, group) {
+    const n = p.size;
+    return group[1] - group[0] === 1 && group.at(-1) - group[0] === n - 1
+      ? { kind: 'row', name: `row ${Math.floor(group[0] / n) + 1}` }
+      : group[1] - group[0] === n
+        ? { kind: 'column', name: `column ${String.fromCharCode(65 + (group[0] % n))}` }
+        : { kind: 'box', name: `the box at ${at(group[0], n)}` };
+  }
+  // Every step the current board forces, in the order Hint offers them; a conflict ends the list.
+  function* steps(p, s) {
     const result = (rule, message, cell, value, forced = [cell]) => {
       // Lantern claims can force several neighbours; validate them together on a copy.
       const issue =
@@ -476,57 +520,30 @@
         ? conflict(`With your marks: ${issue.message}`, issue.cells)
         : { rule, message, cells: [cell], value };
     };
-    if (p.type === 'bridges') return C.bridges.deduction(p, s);
-    if (p.type === 'aquarium') return aquariumDeduction(p, s);
+    if (p.type === 'bridges') return yield C.bridges.deduction(p, s);
+    if (p.type === 'aquarium') return yield aquariumDeduction(p, s);
     const networkHint = root.AlibiCuratedNetworkHints?.hint;
     if (p.type === 'network' && networkHint) {
       const guidance = networkHint(p, s);
-      if (guidance) return guidance;
+      if (guidance) return yield guidance;
     }
     const n = p.size,
       issues = p.type === 'tents' ? tentConflicts(p, s) : C.registry[p.type].validate(p, s);
-    if (issues.length) return conflict(issues[0].message, issues[0].cells || []);
-    if (p.type === 'trail') return trailDeduction(p, s);
-    if (p.type === 'scene') return sceneDeduction(p, s);
-    if (p.type === 'dossier') return dossierDeduction(p, s);
-    if (p.type === 'witness') return witnessDeduction(p, s);
+    if (issues.length) return yield conflict(issues[0].message, issues[0].cells || []);
+    if (p.type === 'trail') return yield* trailSteps(p, s);
+    if (p.type === 'scene') return yield sceneDeduction(p, s);
+    if (p.type === 'dossier') return yield dossierDeduction(p, s);
+    if (p.type === 'witness') return yield witnessDeduction(p, s);
     if (['sudoku', 'futoshiki'].includes(p.type)) {
-      const groups = C.groups(p),
-        // Futoshiki chains: a cell below k others cannot hold the top k values (and vice versa).
-        pairs = (p.inequalities || []).map((q) => (q.op === '<' ? [q.a, q.b] : [q.b, q.a])),
-        // Memoised so a dense draft stays linear; a contradictory cycle just stops early.
-        memo = [new Map(), new Map()],
-        bound = (i, dir, seen = new Set()) => {
-          if (s.cells[i]) return s.cells[i];
-          const known = memo[+(dir > 0)];
-          if (known.has(i)) return known.get(i);
-          if (seen.has(i)) return dir > 0 ? n : 1;
-          seen.add(i);
-          let v = dir > 0 ? n : 1;
-          for (const [lo, hi] of pairs)
-            if (dir > 0 && lo === i) v = Math.min(v, bound(hi, dir, seen) - 1);
-            else if (dir < 0 && hi === i) v = Math.max(v, bound(lo, dir, seen) + 1);
-          seen.delete(i);
-          known.set(i, v);
-          return v;
-        },
-        candidates = C.range(n * n).map((i) => {
-          if (s.cells[i]) return [];
-          const peers = groups.filter((group) => group.includes(i)).flat(),
-            low = bound(i, -1),
-            high = bound(i, 1);
-          return C.range(n)
-            .map((k) => k + 1)
-            .filter((v) => v >= low && v <= high && !peers.some((j) => s.cells[j] === v));
-        }),
+      const { groups, candidates } = latinBoard(p, s),
         rules = `row, column${p.type === 'sudoku' ? ', box' : ', inequality chain'}`;
       for (let i = 0; i < n * n; i++) {
         if (s.cells[i]) continue;
         const possible = candidates[i];
         if (!possible.length)
-          return conflict(`No number fits ${at(i, n)} with your ${rules} and marks.`, [i]);
+          return yield conflict(`No number fits ${at(i, n)} with your ${rules} and marks.`, [i]);
         if (possible.length === 1)
-          return result(
+          yield result(
             'Only one number fits',
             `Only ${possible[0]} fits ${at(i, n)} with your ${rules} and current marks.`,
             i,
@@ -535,27 +552,17 @@
       }
       // Hidden single: a number missing from a line or box with exactly one open place for it.
       for (const group of groups) {
-        const row = group[1] - group[0] === 1 && group.at(-1) - group[0] === n - 1,
-          column = group[1] - group[0] === n,
-          name = row
-            ? `row ${Math.floor(group[0] / n) + 1}`
-            : column
-              ? `column ${String.fromCharCode(65 + (group[0] % n))}`
-              : `the box at ${at(group[0], n)}`,
+        const { name, kind } = groupName(p, group),
           others =
             p.type === 'futoshiki'
-              ? `${row ? 'column' : 'row'} or inequality chain`
-              : row
-                ? 'column or box'
-                : column
-                  ? 'row or box'
-                  : 'row or column';
+              ? `${kind === 'row' ? 'column' : 'row'} or inequality chain`
+              : ['row', 'column', 'box'].filter((k) => k !== kind).join(' or ');
         for (let v = 1; v <= n; v++) {
           if (group.some((i) => s.cells[i] === v)) continue;
           const places = group.filter((i) => candidates[i].includes(v));
-          if (!places.length) return conflict(`${v} has no place left in ${name}.`, group);
+          if (!places.length) return yield conflict(`${v} has no place left in ${name}.`, group);
           if (places.length === 1)
-            return result(
+            yield result(
               'Only one place for a number',
               `${name[0].toUpperCase() + name.slice(1)} still needs a ${v}. Every other open square there is ruled out by its ${others}, so it goes in ${at(places[0], n)}.`,
               places[0],
@@ -566,9 +573,27 @@
     }
     if (p.type === 'binary') {
       const open = (i) => s.cells[i] < 0,
+        // Neither symbol completes, overfills or triples a line here: nothing to try.
+        quiet = (i) =>
+          [
+            [i % n, 1],
+            [Math.floor(i / n), n],
+          ].every(([k, step]) => {
+            const line = C.range(n).map((j) => s.cells[i + (j - k) * step]);
+            return (
+              line.filter((v) => v < 0).length > 1 &&
+              [0, 1].every(
+                (v) =>
+                  line.filter((x) => x === v).length < n / 2 &&
+                  ![k - 2, k - 1, k].some((a) =>
+                    [a, a + 1, a + 2].every((x) => x === k || line[x] === v),
+                  ),
+              )
+            );
+          }),
         sets = [
           ...C.range(n * n)
-            .filter(open)
+            .filter((i) => open(i) && !quiet(i))
             .map((i) => [i]),
           ...C.groups(p)
             .map((group) => group.filter(open))
@@ -584,7 +609,13 @@
           trials.push(issues);
           if (!issues.length) allowed.push(mask);
         }
-        if (!allowed.length) return conflict(`${at(cells[0], n)} has no move. Check marks.`, cells);
+        if (!allowed.length)
+          return yield conflict(
+            cells.length === 1
+              ? `${at(cells[0], n)} can be neither a sun nor a moon. Check your marks.`
+              : `No symbols fit ${at(cells[0], n)} and ${at(cells[1], n)} together. Check your marks.`,
+            cells,
+          );
         for (let k = 0; k < cells.length; k++) {
           const value = (allowed[0] >> k) & 1;
           if (allowed.some((mask) => ((mask >> k) & 1) !== value)) continue;
@@ -597,7 +628,7 @@
             ),
           ].join(' ');
 
-          return result(
+          yield result(
             cells.length === 1 ? 'Only one symbol fits' : 'Compare two squares',
             `${at(cells[k], n)} is a ${value ? 'moon' : 'sun'}: ${reason}`,
             cells[k],
@@ -613,7 +644,7 @@
         if (s.cells[i] !== -1) continue;
         const beside = X.adj(i, n).some((j) => p.trees.includes(j));
         if (!beside || tents.some((j) => X.near(i, j, n)))
-          return result(
+          yield result(
             beside ? 'Tent spacing' : 'No tree',
             `${at(i, n)} ${beside ? 'touches a tent. Diagonals count' : 'has no tree on a side'}. Cross it.`,
             i,
@@ -635,9 +666,9 @@
               const issue = tentConflicts(p, {
                 cells: s.cells.map((v, i) => (unknown.includes(i) ? 1 : v)),
               })[0];
-              if (issue) return conflict(`${label}: ${issue.message}`, cells);
+              if (issue) return yield conflict(`${label}: ${issue.message}`, cells);
             }
-            return result(
+            yield result(
               value ? 'Complete line' : 'Line full',
               `${label} ${value ? 'needs all open sites. Place one at' : 'quota is met. Cross out'} ${at(unknown[0], n)}.`,
               unknown[0],
@@ -651,7 +682,7 @@
         white = C.range(n * n).filter((i) => p.walls[i] === -2);
       for (const i of white)
         if (s.cells[i] === -1 && lit.has(i))
-          return result(
+          yield result(
             'No facing lanterns',
             `${at(i, n)} faces a lantern with no wall between. Cross it.`,
             i,
@@ -666,7 +697,7 @@
         if (!unknown.length) continue;
         if (remaining === 0 || remaining === unknown.length) {
           const value = remaining ? 1 : 0;
-          return result(
+          yield result(
             value ? 'Fill the remaining neighbours' : 'This wall has enough lanterns',
             `The wall at ${at(i, n)} ${value ? 'needs all unmarked neighbours. Place a lantern at' : 'has enough lanterns. Cross out'} ${at(unknown[0], n)}.`,
             unknown[0],
@@ -678,8 +709,10 @@
       for (const i of white) {
         if (lit.has(i)) continue;
         const sources = [i, ...X.visible(p, i)].filter((j) => s.cells[j] === -1 && !lit.has(j));
+        if (!sources.length)
+          return yield conflict(`With your marks, nothing can light ${at(i, n)} any more.`, [i]);
         if (sources.length === 1)
-          return result(
+          yield result(
             'Only one way to light this square',
             `Only ${at(sources[0], n)} can light ${at(i, n)} with your marks. Place a lantern there.`,
             sources[0],
@@ -700,7 +733,7 @@
             if (s.cells[cells[k]] === -1 && patterns.every((v) => v[k] === patterns[0][k])) {
               const value = patterns[0][k],
                 label = lineName(axis, line);
-              return result(
+              yield result(
                 value ? 'Where the runs overlap' : 'A gap in every arrangement',
                 `${label} clues ${clues.join(', ')}: all ${patterns.length} arrangements fitting your marks ${value ? 'fill' : 'leave empty'} ${at(cells[k], n)}. ${value ? 'Fill it.' : 'Mark it with a cross.'}`,
                 cells[k],
@@ -709,7 +742,261 @@
             }
         }
     }
+  }
+  function deduction(p, s) {
+    for (const step of steps(p, s)) return step;
     return null;
+  }
+  // Sudoku and Futoshiki: a number that fits only where two lines or boxes cross, or two squares
+  // that share the same two numbers, rule it out elsewhere. Returns the step this leaves over.
+  function narrow(p, s) {
+    const n = p.size,
+      { groups, candidates } = latinBoard(p, s),
+      cut = new Map(),
+      cap = (t) => t[0].toUpperCase() + t.slice(1),
+      list = (cells) => cells.map((i) => at(i, n)).join(' and '),
+      drop = (cells, values, why) => {
+        for (const i of cells)
+          for (const v of values)
+            if (candidates[i].includes(v) && !cut.has(i * 32 + v)) cut.set(i * 32 + v, why);
+      };
+    for (const g of groups) {
+      const { name } = groupName(p, g),
+        open = g.filter((i) => candidates[i].length);
+      for (let v = 1; v <= n; v++) {
+        const places = open.filter((i) => candidates[i].includes(v));
+        if (places.length < 2) continue;
+        for (const h of groups)
+          if (h !== g && places.every((i) => h.includes(i)))
+            drop(
+              h.filter((i) => !g.includes(i)),
+              [v],
+              `In ${name}, ${v} fits only at ${list(places)}, so it goes nowhere else in ${groupName(p, h).name}.`,
+            );
+        for (let w = v + 1; w <= n; w++)
+          if (
+            places.length === 2 &&
+            places.every((i) => candidates[i].includes(w)) &&
+            open.filter((i) => candidates[i].includes(w)).length === 2
+          )
+            drop(
+              places,
+              C.range(n + 1).filter((x) => x !== v && x !== w),
+              `In ${name}, ${v} and ${w} fit only at ${list(places)}, so those two squares hold nothing else.`,
+            );
+      }
+      for (const [k, i] of open.entries())
+        for (const j of open.slice(k + 1))
+          if (candidates[i].length === 2 && C.equal(candidates[i], candidates[j]))
+            drop(
+              open.filter((c) => c !== i && c !== j),
+              candidates[i],
+              `${list([i, j])} are ${candidates[i].join(' and ')} in some order, so no other square in ${name} is either.`,
+            );
+    }
+    let best = null;
+    const offer = (cell, value, gone, end) => {
+      const why = [...new Set(gone.map((key) => cut.get(key)).filter(Boolean))];
+      if (why.length && (!best || why.length < best.why.length)) best = { cell, value, why, end };
+    };
+    for (const [i, all] of candidates.entries()) {
+      const left = all.filter((v) => !cut.has(i * 32 + v));
+      if (left.length === 1)
+        offer(
+          i,
+          left[0],
+          all.map((v) => i * 32 + v),
+          `That leaves only ${left[0]} for ${at(i, n)}.`,
+        );
+    }
+    for (const g of groups)
+      for (let v = 1; v <= n; v++) {
+        const all = g.filter((i) => candidates[i].includes(v)),
+          left = all.filter((i) => !cut.has(i * 32 + v));
+        if (left.length === 1)
+          offer(
+            left[0],
+            v,
+            all.map((i) => i * 32 + v),
+            `That leaves only ${at(left[0], n)} for the ${v} in ${groupName(p, g).name}.`,
+          );
+      }
+    return (
+      best && {
+        rule: 'Narrow the choices',
+        message: `${best.why.join(' ')} ${cap(best.end)}`,
+        cells: [best.cell],
+        value: best.value,
+      }
+    );
+  }
+  // How a move reads inside a sentence.
+  function moveText(p, cell, value) {
+    const words = {
+      binary: ['is a sun', 'is a moon'],
+      lightup: ['has no lantern', 'has a lantern'],
+      tents: ['has no tent', 'has a tent'],
+      nonogram: ['is empty', 'is filled'],
+    }[p.type];
+    return `${at(cell, p.size)} ${words ? words[value] : 'is ' + value}`;
+  }
+  // The open choices worth testing: [cell, value] pairs of which exactly one is right.
+  function choices(p, s, most) {
+    const n = p.size,
+      sets = [],
+      add = (options, text) =>
+        options.length > 1 && options.length <= most && sets.push({ options, text });
+    if (['sudoku', 'futoshiki'].includes(p.type)) {
+      const { groups, candidates } = latinBoard(p, s);
+      for (const [i, values] of candidates.entries())
+        add(
+          values.map((v) => [i, v]),
+          `${at(i, n)} can only be ${values.join(' or ')}.`,
+        );
+      for (const g of groups)
+        for (let v = 1; v <= n; v++) {
+          const places = g.filter((i) => candidates[i].includes(v));
+          add(
+            places.map((i) => [i, v]),
+            `The ${v} in ${groupName(p, g).name} can only go at ${places.map((i) => at(i, n)).join(' or ')}.`,
+          );
+        }
+    } else if (p.type === 'trail') {
+      const walk = trailSteps(p, s);
+      let last = walk.next();
+      while (!last.done) last = walk.next();
+      const spots = [...(last.value || [])];
+      for (const [m, cells] of spots)
+        add(
+          cells.map((i) => [i, m]),
+          `${m} can only be at ${cells.map((i) => at(i, n)).join(' or ')}.`,
+        );
+      for (const i of C.range(n * n)) {
+        const fits = spots.filter(([, cells]) => cells.includes(i)).map(([m]) => m);
+        add(
+          fits.map((m) => [i, m]),
+          `Only ${fits.join(' or ')} can reach ${at(i, n)}.`,
+        );
+      }
+    } else
+      for (const [i, v] of s.cells.entries())
+        if (
+          v === -1 &&
+          !(p.type === 'lightup' && p.walls[i] !== -2) &&
+          !(p.type === 'tents' && p.trees.includes(i))
+        )
+          add(
+            [0, 1].map((value) => [i, value]),
+            '',
+          );
+    return sets;
+  }
+  // When no single step is forced: try each choice on a copy and follow the forced steps. A choice
+  // that ends in a broken rule is out. All trials advance together, so the shortest proof wins.
+  function lookAhead(p, s) {
+    const advance = (cells) => {
+        const found = [];
+        for (const h of steps(p, { cells })) {
+          if (/^Revisit/.test(h.rule)) return { end: h.message };
+          found.push(h);
+        }
+        return { found };
+      },
+      play = (moves) => {
+        const cells = s.cells.slice();
+        for (const [i, v] of moves) cells[i] = v;
+        return cells;
+      };
+    for (const most of [2, 3, 16]) {
+      const sets = choices(p, s, most),
+        trials = new Map();
+      for (const set of sets)
+        set.trials = set.options.map(([i, v]) => {
+          const key = i * 1e3 + v;
+          if (!trials.has(key)) trials.set(key, { moves: [[i, v]], seen: new Set([i]) });
+          return trials.get(key);
+        });
+      for (let left = LOOK_AHEAD, busy = true; busy && left > 0;) {
+        busy = false;
+        for (const t of trials.values()) {
+          if (t.over || --left < 0) continue;
+          const { end, found } = advance(play(t.moves));
+          if (end) t.end = end;
+          const fresh = (found || []).filter(
+            (h) => !t.seen.has(h.cells[0]) && t.seen.add(h.cells[0]),
+          );
+          t.over = !fresh.length;
+          for (const h of fresh) t.moves.push([h.cells[0], h.value]);
+          busy ||= !t.over;
+        }
+        const done = sets.filter((set) => set.trials.filter((t) => !t.end).length < 2);
+        if (!done.length) continue;
+        const proofs = done.slice(0, 6).map((set) => {
+          const wrong = set.trials.filter((t) => t.end);
+          for (const t of wrong) t.proof ||= shorten(t, advance, play);
+          return { set, wrong, size: wrong.reduce((sum, t) => sum + t.proof.moves.length, 0) };
+        });
+        const { set, wrong } = proofs.sort((a, b) => a.size - b.size)[0],
+          right = set.trials.findIndex((t) => !t.end),
+          story = wrong
+            .slice(0, wrong.length > 3 ? 2 : 3)
+            .map(({ proof: { moves, end } }) => {
+              const [first, ...rest] = moves.map(([i, v]) => moveText(p, i, v)),
+                shown = rest.slice(0, 8);
+              return `Suppose ${first}.${
+                shown.length
+                  ? ` Then ${shown.join(', so ')}${rest.length > 8 ? `, and ${rest.length - 8} more squares follow` : ''}.`
+                  : ''
+              } That breaks a rule: ${end.replace(/^With your marks[:,] | Check your marks\.$/g, '')}`;
+            })
+            .concat(wrong.length > 3 ? 'The others break a rule the same way.' : [])
+            .join(' ');
+        if (right < 0)
+          return conflict(
+            `${set.text ? set.text + ' ' : ''}Neither works, so an earlier entry is wrong. ${story}`,
+            [set.options[0][0]],
+          );
+        const [cell, value] = set.options[right];
+        return {
+          rule: 'Try it and see',
+          message: `${set.text ? set.text + ' ' : ''}${story} So ${moveText(p, cell, value)}.`,
+          cells: [cell],
+          value,
+        };
+      }
+    }
+    return null;
+  }
+  // Leaves out forced moves the broken rule does not need, so the proof can be followed.
+  function shorten(trial, advance, play) {
+    const [first, ...rest] = trial.moves,
+      check = (moves) => {
+        const kept = [first];
+        let state = advance(play(kept));
+        for (const [i, v] of moves) {
+          if (state.end) break;
+          if (!state.found.some((h) => h.cells[0] === i && h.value === v)) return null;
+          kept.push([i, v]);
+          state = advance(play(kept));
+        }
+        return state.end ? { moves: kept, end: state.end } : null;
+      };
+    let best = check(rest) || { moves: trial.moves, end: trial.end };
+    for (let size = Math.ceil(rest.length / 2); size; size = size > 1 ? Math.ceil(size / 2) : 0)
+      for (let k = best.moves.length - size; k > 0; k -= size) {
+        const without = check([...best.moves.slice(1, k), ...best.moves.slice(k + size)]);
+        if (without) best = without;
+        k = Math.min(k, best.moves.length);
+      }
+    return best;
+  }
+  // Boards tried in one look ahead; enough for the largest official board.
+  const LOOK_AHEAD = 6000;
+  // What Hint shows: a direct step, else a narrower choice, else a short trial.
+  function hint(p, s) {
+    const direct = deduction(p, s);
+    if (direct || !Array.isArray(s.cells) || C.registry[p.type].complete(p, s)) return direct;
+    return (['sudoku', 'futoshiki'].includes(p.type) && narrow(p, s)) || lookAhead(p, s);
   }
   function recap(p, s) {
     if (!C.registry[p.type].complete(p, s)) return [];
@@ -785,6 +1072,6 @@
     walked.set(p, result);
     return result;
   }
-  C.insights = { deduction, recap, techniques };
+  C.insights = { deduction, hint, recap, techniques };
   if (typeof module !== 'undefined' && module.exports) module.exports = C.insights;
 })(globalThis);

@@ -53,7 +53,7 @@ function fixture(method) {
     context,
   );
   const insights = {
-    deduction: (p, s) => {
+    hint: (p, s) => {
       deductions.push([p, s]);
       return { rule: 'Clue', message: 'Forced.', cells: [0], value: 1 };
     },

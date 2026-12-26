@@ -15,9 +15,9 @@ const SILENT_AT_MOST = {
   dossier: 0,
   witness: 0,
   sudoku: 0,
-  futoshiki: 2,
-  trail: 17,
-  lightup: 2,
+  futoshiki: 0,
+  trail: 1,
+  lightup: 0,
   nonogram: 0,
   binary: 0,
   tents: 0,
@@ -39,17 +39,26 @@ for (const [type, most] of Object.entries(SILENT_AT_MOST))
   });
 
 // Official boards that answer-independent hint steps alone complete (engine completion rule).
+// Before Hint could test a choice (2026-12-26) these were 37, 27, 20, 15, 13, 10 and 16: on 239 of
+// 377 boards a player who followed every hint still ended at the generic tip.
 const SOLVED_AT_LEAST = {
-  nonogram: 37,
-  tents: 27,
-  sudoku: 20,
-  lightup: 15,
-  trail: 13,
-  futoshiki: 10,
-  binary: 7,
+  nonogram: 40,
+  tents: 44,
+  sudoku: 46,
+  lightup: 52,
+  trail: 39,
+  futoshiki: 55,
+  binary: 80,
 };
 
 for (const [type, least] of Object.entries(SOLVED_AT_LEAST))
   test(`${type}: hints alone still complete at least ${least} boards`, () => {
     assert.ok(families[type].solvedByHints >= least, String(families[type].solvedByHints));
   });
+
+test('no hint on the way contradicts the answer', () => {
+  assert.deepEqual(
+    Object.values(families).flatMap((f) => f.wrong),
+    [],
+  );
+});
