@@ -598,6 +598,22 @@
     if (p.type === 'aquarium') {
       const rows = tankRows(p),
         levels = rows.map(() => 0);
+      // Row and column counts of the tanks poured so far, kept up to date layer by layer.
+      // Malformed direct solver calls keep the full-board path below.
+      const counts =
+        range(n).length === n &&
+        p.tanks.length === n * n &&
+        p.tanks.every((t) => Number.isInteger(t) && t in rows) &&
+        lineCounts(p, []);
+      function pour(k, v, delta) {
+        p.tanks.forEach((t, i) => {
+          const r = Math.floor(i / n);
+          if (t === k && r === rows[k][v]) {
+            counts.rows[r] += delta;
+            counts.cols[i % n] += delta;
+          }
+        });
+      }
       function visit(k) {
         tick();
         if (solutions.length >= limit) return;
@@ -605,12 +621,16 @@
           if (R.aquarium.complete(p, { levels })) add(levels);
           return;
         }
+        // At entry, counts include exactly tanks [0,k). Each successive
+        // candidate adds one layer; child calls restore their own layers.
+        // Partial counts therefore match the former board with zero levels
+        // for tanks after k, and candidate order and ticks stay unchanged.
         for (let v = 0; v <= rows[k].length; v++) {
           levels[k] = v;
-          const ct = lineCounts(
-            p,
-            aquariumCells(p, { levels: levels.map((x, i) => (i <= k ? x : 0)) }),
-          );
+          if (counts && v) pour(k, v - 1, 1);
+          const ct =
+            counts ||
+            lineCounts(p, aquariumCells(p, { levels: levels.map((x, i) => (i <= k ? x : 0)) }));
           if (
             ct.rows.some((x, i) => x > p.rowTargets[i]) ||
             ct.cols.some((x, i) => x > p.colTargets[i])
@@ -618,6 +638,7 @@
             continue;
           visit(k + 1);
         }
+        if (counts) rows[k].forEach((_, v) => pour(k, v, -1));
       }
       visit(0);
     }
