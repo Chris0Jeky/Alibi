@@ -4797,13 +4797,13 @@
           updateViaCache: 'none',
         });
         // Drawing again takes the square from under a finger, and a first visit finishes this setup
-        // while someone is already playing. A puzzle shows it with its next move.
+        // while someone is already playing. A puzzle or a game shows it with its next move.
         function inspect() {
           const was = waitingUpdate;
           // The first version to arrive waits for a moment too, and is not an update.
           waitingUpdate = !!(registration.waiting && registration.active);
           offlineReady = !!registration.active || !!navigator.serviceWorker.controller;
-          if (route.page !== 'play' || was !== waitingUpdate) render();
+          if (!/#.(play|salon)./.test(location.hash) || was !== waitingUpdate) render();
         }
         registration.addEventListener('updatefound', () => {
           const w = registration.installing;
