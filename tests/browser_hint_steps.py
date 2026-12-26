@@ -130,6 +130,24 @@ with sync_playwright() as pw:
                 page.locator(f'#mark-{cell}').click()
         size = page.evaluate('() => AlibiDiagnostics.getCurrent().puzzle.size')
         check(cell >= size * size, f'{width}x{height}: a hint about the second grid opens it', [turn, cell])
+        # Its last step: one question in the same words on the page and in the hint, and no reveal, as nothing is left.
+        for turn in range(60 if width == 390 else 0):
+            for _ in range(1 if told_yes else 2):
+                page.locator(f'#mark-{cell}').click()
+            page.locator('[data-action="hint"]:visible').first.click()
+            sheet = page.locator('dialog[open]')
+            page.get_by_text('Show the step', exact=True).click()
+            page.locator('.hint-told').wait_for()
+            if sheet.locator('.deduction-title').inner_text() == 'Name the person':
+                break
+            cell, told_yes = int(page.locator('.logic-cell.hint-at').get_attribute('data-cell')), hint_value(page)
+            page.keyboard.press('Escape')
+        if width == 390:
+            question = page.locator('.accusation h3').inner_text()
+            check('Who carried the' in question and question in sheet.locator('.hint-told').inner_text(), 'the last hint of a record asks what the page asks', question)
+            expect(sheet.get_by_role('button', name='Reveal one step', exact=True)).to_have_count(0)
+            shoot(page, 'record-last-390')
+            page.keyboard.press('Escape')
         # A wrong entry: the sheet names it at once, beside the board.
         page.evaluate('() => { location.hash = "#/play/sudoku-06@1"; }')
         page.wait_for_function('() => AlibiDiagnostics.getCurrent()?.puzzle.id === "sudoku-06"')

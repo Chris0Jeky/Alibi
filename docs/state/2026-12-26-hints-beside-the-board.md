@@ -28,3 +28,9 @@ An aquarium keeps the marks that it had, on its tank and its numbers.
 ## Not verified
 
 - A real phone, Safari, a screen reader.
+
+## The last step of an Alibi file
+
+Trying the pull request showed two small things. Hint asked "Who carried the missing object?" where the page's own words
+name the object, and it still offered "Reveal one step" with nothing left to reveal. The page and Hint now ask the same
+question, with the object in it ("Who carried the black logbook?"), and Hint offers a reveal only while there is one.

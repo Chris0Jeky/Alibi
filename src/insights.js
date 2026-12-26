@@ -250,7 +250,7 @@
     if (X.dossierAssignments(p, s).some((v) => v < 0)) return null;
     return {
       rule: 'Name the person',
-      message: `Both grids are full and every clue fits. One thing is left: ${p.question || 'Who carried the missing object?'} Choose a name in the final deduction, below the grids.`,
+      message: `Both grids are full and every clue fits. One thing is left: ${X.dossierQuestion(p)} Choose a name in the final deduction, below the grids.`,
       cells: [],
     };
   }

@@ -88,6 +88,9 @@
         ? c.suspects[0] !== who
         : c.suspects.includes(who);
   }
+  // The question that ends a dossier; the page and Hint ask it in the same words.
+  const dossierQuestion = (p) =>
+    p.question || `Who carried the ${p.categories[1].values[p.targetItem]}?`;
   function witnessAction(p) {
     return typeof p?.action === 'string' && p.action.trim()
       ? p.action.trim()
@@ -1128,6 +1131,7 @@
     dossierAssignments,
     dossierReady,
     truth,
+    dossierQuestion,
     witnessAction,
     witnessText,
     visible,

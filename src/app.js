@@ -1368,15 +1368,14 @@
   }
   function accusation(p, s) {
     if (!['scene', 'dossier', 'witness'].includes(p.type)) return '';
-    if (p.type === 'dossier' && !p.question)
-      p = { ...p, question: 'Who carried the missing object?' };
+    if (p.type === 'dossier') p = { ...p, question: X.dossierQuestion(p) };
     if (p.type !== 'witness' && !concluding(p, s))
       return `<div class="locked-question">${icon('lock')}${p.type === 'scene' ? 'Fit every person and clue to unlock your accusation.' : 'Complete both category grids before answering the final question.'}</div>`;
     const people =
       p.type === 'scene'
         ? p.people.filter((x) => x.id !== p.victim).map((x) => ({ id: x.id, name: x.name }))
         : p.people.map((name, id) => ({ name, id }));
-    return `<section class="accusation"><div class="eyebrow">${p.type === 'witness' ? 'Test your conclusion' : 'The final deduction'}</div><h3>${esc(p.question || (p.type === 'scene' ? 'Who was alone with the victim?' : p.type === 'witness' ? `Who ${X.witnessAction(p)}?` : 'Who took the missing object?'))}</h3><p>${p.questionContext ? esc(p.questionContext) : p.type === 'scene' ? 'Only one suspect shares the victim’s room. Select them, then make your accusation.' : p.type === 'dossier' ? `The evidence links the theft to whoever carried the ${esc(p.categories[1].values[p.targetItem])}.` : typeof p.action === 'string' && p.action.trim() ? `Choose the only candidate who ${esc(X.witnessAction(p))}; your T/F notes do not affect your answer.` : `Which of these ${people.length} people makes the count come out right? Your T/F notes do not affect your answer.`}</p><div class="accuse-options">${people.map((person) => B(esc(person.name), 'choose-accuse', '', 'secondary ' + (String(accuseChoice) === String(person.id) ? 'active' : ''), `data-id="${esc(person.id)}" aria-pressed="${String(accuseChoice) === String(person.id)}"`)).join('')}</div><div style="margin-top:13px">${B(p.type === 'witness' || p.questionContext ? 'Submit conclusion' : 'Make accusation', 'submit-accuse', 'check', '', accuseChoice === null ? 'disabled' : '')}</div></section>`;
+    return `<section class="accusation"><div class="eyebrow">${p.type === 'witness' ? 'Test your conclusion' : 'The final deduction'}</div><h3>${esc(p.question || (p.type === 'scene' ? 'Who was alone with the victim?' : `Who ${X.witnessAction(p)}?`))}</h3><p>${p.questionContext ? esc(p.questionContext) : p.type === 'scene' ? 'Only one suspect shares the victim’s room. Select them, then make your accusation.' : p.type === 'dossier' ? `The evidence links the theft to whoever carried the ${esc(p.categories[1].values[p.targetItem])}.` : typeof p.action === 'string' && p.action.trim() ? `Choose the only candidate who ${esc(X.witnessAction(p))}; your T/F notes do not affect your answer.` : `Which of these ${people.length} people makes the count come out right? Your T/F notes do not affect your answer.`}</p><div class="accuse-options">${people.map((person) => B(esc(person.name), 'choose-accuse', '', 'secondary ' + (String(accuseChoice) === String(person.id) ? 'active' : ''), `data-id="${esc(person.id)}" aria-pressed="${String(accuseChoice) === String(person.id)}"`)).join('')}</div><div style="margin-top:13px">${B(p.type === 'witness' || p.questionContext ? 'Submit conclusion' : 'Make accusation', 'submit-accuse', 'check', '', accuseChoice === null ? 'disabled' : '')}</div></section>`;
   }
   // The lamplit table (src/table.js) is an optional chunk; without it a scene keeps the page below.
   // So are the looks (src/looks.js), which are worth a shorter wait.
@@ -2209,6 +2208,8 @@
           .querySelector(`[data-clue-axis="${axis}"][data-clue-line="${line}"]`)
           ?.classList.add('hint-focus');
     }
+    // At the last step nothing is left to place, only a name to choose.
+    const reveal = !hint || C.hint(current.puzzle, current.state).action;
     const explanation =
       hint?.tank !== undefined
         ? 'Uses public clues only; waterlines stay your choice. The tank and clues stay marked until you close the hint.'
@@ -2217,10 +2218,10 @@
           : 'Hint can prove nothing more in short steps from here. Reveal one step, and it usually goes on. The advice above is a general strategy, not a check against the hidden answer.';
     dialog(
       hint ? 'Follow the reasoning.' : 'A small nudge.',
-      `<div class="hint-box">${hint ? `<div class="deduction-title">${esc(hint.rule)}</div>${/^Revisit/.test(hint.rule) ? esc(hint.message) : `<details class="hint-step"><summary>Show the step</summary>${esc(hint.message)}</details>`}` : esc(M[current.puzzle.type].tip)}</div><p>${explanation}</p><p class="fine">Reveals place one answer-based step and count without penalty.</p>`,
+      `<div class="hint-box">${hint ? `<div class="deduction-title">${esc(hint.rule)}</div>${/^Revisit/.test(hint.rule) ? esc(hint.message) : `<details class="hint-step"><summary>Show the step</summary>${esc(hint.message)}</details>`}` : esc(M[current.puzzle.type].tip)}</div><p>${explanation}</p>${reveal ? '<p class="fine">Reveals place one answer-based step and count without penalty.</p>' : ''}`,
       [
         { label: 'Keep thinking', action: 'close-dialog', secondary: true },
-        { label: 'Reveal one step', action: 'reveal-confirm', icon: 'eye' },
+        ...(reveal ? [{ label: 'Reveal one step', action: 'reveal-confirm', icon: 'eye' }] : []),
       ],
     );
     if (hint) reasoning.walk($('#dialog .hint-box'), current.puzzle, hint);

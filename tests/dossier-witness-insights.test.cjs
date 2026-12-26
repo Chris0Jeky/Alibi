@@ -86,7 +86,12 @@ test('a full Alibi file leads to the final answer, and a wrong one to its fault'
       },
       done = fill(p.solution);
     assert.equal(done.rule, 'Name the person', p.id);
-    assert.ok(done.message.includes(p.question || 'Who carried the missing object?'), p.id);
+    assert.ok(
+      done.message.includes(
+        p.question || `Who carried the ${p.categories[1].values[p.targetItem]}?`,
+      ),
+      p.id,
+    );
     // The answer itself stays the player's to give.
     for (const name of p.people) assert.ok(!done.message.includes(name), p.id);
     for (let a = 0; a < n; a++)

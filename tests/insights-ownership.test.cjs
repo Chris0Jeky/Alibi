@@ -32,7 +32,8 @@ function fixture(method) {
     },
     paused: false,
     route: {},
-    C: { loadInsights: () => pending },
+    C: { loadInsights: () => pending, hint: () => ({ action: context.left }) },
+    left: { type: 'set' },
     $: () => modal,
     byId: () => null,
     blocked: () => false,
@@ -77,6 +78,21 @@ function fixture(method) {
     run: () => context[method](),
   };
 }
+
+test('Hint offers a reveal only while one is left to give', async () => {
+  for (const left of [{ type: 'set' }, null]) {
+    const f = fixture('showHint');
+    f.context.left = left;
+    f.resolve();
+    await f.run();
+    const [, body, actions] = f.shown[0];
+    assert.equal(/Reveals place one/.test(body), Boolean(left));
+    assert.deepEqual(
+      [...actions].map((a) => a.label),
+      left ? ['Keep thinking', 'Reveal one step'] : ['Keep thinking'],
+    );
+  }
+});
 
 for (const method of ['showHint', 'reviewRecord', 'forced']) {
   test(`${method} waits for reasoning and uses the unchanged live board`, async () => {
