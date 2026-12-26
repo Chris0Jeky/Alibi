@@ -406,6 +406,13 @@ def without_the_file(browser):
     page.route('**/looks.*.js', lambda route: held.append(route))
     open_puzzle(page, 'sudoku-01')
     check(not page.locator('.looks').count(), 'a slow file does not hold the puzzle back')
+    took = page.evaluate("""() => new Promise((resolve) => {
+      const from = performance.now();
+      new MutationObserver((_, o) => document.querySelector('.family-grid') && (o.disconnect(), resolve(performance.now() - from))).observe(document.querySelector('#app'), { childList: true, subtree: true });
+      location.hash = '#/library';
+    })""")
+    check(took < 1200, f'and is waited for only once: the next page came after {took:.0f} ms')
+    open_puzzle(page, 'sudoku-01')
     held[0].continue_()
     page.wait_for_selector('.looks')
     check(page.evaluate('document.documentElement.dataset.look') == 'book' and page.locator('.looks').count() == 1, 'and brings its three buttons when it arrives')

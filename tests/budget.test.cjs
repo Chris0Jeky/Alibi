@@ -461,7 +461,7 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       read('alibi-deluxe-play.html').includes('"looks":null'),
       'The standalone file keeps the ordinary colours',
     );
-    // Measured 5,264 gzip: two palettes of the table, three of every other page, the sheets that lie
+    // Measured 5,299 gzip: two palettes of the table, three of every other page, the sheets that lie
     // in the room, and the choice.
     assert.ok(info.looksChunkGzipBytes < 5.5 * 1024, 'The looks stay under 5.5 KiB gzip');
   });
@@ -651,12 +651,12 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       // #884 Club controls refuse after a save conflict, merged with main after #889: 1,443,942
       // -> 1,444,194 (+252; 1.32 MiB + 60,073.68). Excess 233.68; 939 x 64 would leave 22.32, so
       // 1.32 MiB + 60,160 (940 x 64) leaves 86.32. No feature room.
-      // The looks cover every page (owner decision, 25 December 2026), so their file (17,364 bytes
+      // The looks cover every page (owner decision, 25 December 2026), so their file (17,600 bytes
       // before this composition) joins the precached shell: a page opened offline after an update
-      // stands in the same room. Measured 1,461,904 (1.32 MiB + 77,783.68); ceiling 1.32 MiB +
-      // 77,952 (1218 x 64) leaves 168.32. Startup gzip and content limits unchanged. No feature room.
-      contentBytes.shellBytes < 1.32 * 1024 * 1024 + 77952,
-      'Precached code and shell excluding official content stay under 1.32 MiB + 77,952 bytes',
+      // stands in the same room. Measured 1,462,326 (1.32 MiB + 78,205.68); ceiling 1.32 MiB +
+      // 78,272 (1223 x 64) leaves 66.32. Startup gzip and content limits unchanged. No feature room.
+      contentBytes.shellBytes < 1.32 * 1024 * 1024 + 78272,
+      'Precached code and shell excluding official content stay under 1.32 MiB + 78,272 bytes',
     );
   });
   await t.test('official definitions and editorial data stay within their byte budget', () => {

@@ -52,7 +52,8 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --lk-back: #b79e78;
     --lk-bar: rgba(255, 252, 245, 0.6);
     --lk-on: #23302f;
-    --lk-on-2: #453b2a;
+    --lk-side: linear-gradient(#2a211b, #1a1613);
+    --lk-on-2: #382f20;
     --lk-edge: rgba(70, 50, 20, 0.3);
     --lk-drop: 0 2px 3px rgba(60, 40, 10, 0.2), 0 18px 34px -12px rgba(60, 40, 10, 0.45);
   }
@@ -362,6 +363,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     --line: color-mix(in srgb, var(--ink) 55%, var(--paper));
     --lk-on-2: var(--lk-on);
     --lk-edge: var(--lk-on);
+    --lk-rim: var(--line);
   }
 
   /* The room around the panels. */
@@ -424,7 +426,7 @@ Paper and Evening appearance still choose light or dark panels in each look. */
   html:is([data-look='book']:not([data-theme='night']), .tb-daylight[data-look='lamp']):has(
       .dressed
     ) {
-    --lk-link: #6b2a20;
+    --lk-link: #59211a;
   }
   html[data-look] .dressed:not(.playing) .main {
     --ink: var(--lk-on);
@@ -511,10 +513,16 @@ Paper and Evening appearance still choose light or dark panels in each look. */
       .quiet-invitation,
       .theatre-room
     ) {
-    border-color: transparent;
+    border-color: var(--lk-rim, transparent);
     background: var(--paper);
     box-shadow: var(--lk-low);
     color: var(--ink);
+  }
+  html[data-look]
+    .dressed:not(.playing)
+    .main
+    :is(.family-card, .collection-card, .release-index a, .news-features > button):hover {
+    background: var(--green-soft);
   }
   html[data-look]
     .dressed:not(.playing)

@@ -1385,12 +1385,17 @@
       (chunks[name] ||= new Promise((resolve) => {
         const s = document.createElement('script');
         s.src = url;
-        s.onload = s.onerror = () => resolve((chunks[name] = null));
+        s.onload = s.onerror = () => {
+          s.remove();
+          resolve((chunks[name] = null));
+        };
         document.head.append(s);
       })),
       new Promise((resolve) => setTimeout(resolve, ms)),
     ]);
   }
+  // Asked for at once and waited for once, so a slow file holds back only the first page.
+  const firstLook = chunk(cfg.looks, 'AlibiLooks', 1500);
   // A sealed puzzle (src/envelope.js): one that came from a friend, or a solved one to send on.
   async function envelope(job, done, paper) {
     const from = routeSerial;
@@ -4570,7 +4575,9 @@
     if (rehearsed) rehearsal = null;
     if (route.page === 'library' && route.id && !M[route.id]) route.id = '';
     current = null;
-    const look = dressed() && chunk(cfg.looks, 'AlibiLooks', 1500);
+    // A look that failed is asked for again, and nothing waits for it.
+    if (dressed()) chunk(cfg.looks, 'AlibiLooks', 0);
+    const look = dressed() && firstLook;
     // Only now: until here the board behind an unopened envelope could still be played.
     if ($('#app').inert) veil(false);
     if (route.page !== 'quiet') await AlibiActivities.leave();

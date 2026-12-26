@@ -1845,7 +1845,7 @@ body.club-experiment {
   font-family: var(--club-serif);
   font-size: 22px;
   font-style: italic;
-  color: #9d9777;
+  color: var(--muted);
 }
 .club-warning {
   padding: 15px 20px;

@@ -19,7 +19,8 @@ left as they are.
   visitor gets without choosing.
 - The look can be chosen in the settings too. The choice is the same one as under a board
   (`alibi:look:v1`); saves and backups know nothing of it.
-- The waiting screen has the ground of the look, so the page does not flash from light to dark.
+- The waiting screen has the ground of the look, so the usual page does not flash from light to dark. It does
+  not know the appearance or Daylight yet: Open book in Evening, and Lamplit with Daylight, still change once.
 
 ## Decisions taken without the owner
 
@@ -32,21 +33,24 @@ left as they are.
 - `dressed()` in `src/app.js` says which pages have the look, and marks the shell with that class.
 - `src/looks.css`: the pages lie straight in the room. `.main` takes the room's ink, and the list of sheets
   (panels, cards, fields) takes the colours of paper back. A new kind of card belongs in that list.
-- `src/looks.js` is now precached and asked for before the first page is drawn. A page waits at most 1.5
-  seconds for it, and keeps the ordinary colours if it never comes.
+- `src/looks.js` is now precached and asked for before the first page is drawn. The first page waits at most
+  1.5 seconds for it, later ones do not, and all keep the ordinary colours if it never comes.
 
 ## Limits raised
 
-- The precached shell: 1.32 MiB + 60,160 bytes to + 77,952, because the looks (17.5 KB) join it.
+- The precached shell: 1.32 MiB + 60,160 bytes to + 78,272, because the looks (17.6 KB) join it.
 - The looks file: 5 to 5.5 KiB gzip.
 
 ## Verified
 
 - `tests/browser_page_contrast.py` reads 14 pages at 390 px in the three looks, Paper and Evening, against the
-  pixels behind the words (4.5 to 1, large text 3 to 1), and the buttons of six pages at 1366 px with the
+  pixels behind the words (4.5 to 1, large text 3 to 1), with Daylight too in Paper; the first screen with the
+  side menu at 1366 px; and the buttons of six pages at 1366 px with the
   pointer on them.
 - `tests/browser_looks.py`: the choice in the settings, one ground for all pages in each look, the games room,
   the atlas, the Quiet Wing and the castle unchanged by it, and the pages without the file.
+- `tests/browser_boot.py`: the waiting screen and its way out can be read in each look.
+- An independent review found eight faults, all fixed.
 - Pictures looked at for each page at 390 and 1366 px, also with played puzzles in the journal.
 
 ## Not verified

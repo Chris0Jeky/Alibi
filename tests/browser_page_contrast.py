@@ -19,7 +19,11 @@ LOOKED = (
     'story/bellweather-witness-01?book=last-light-at-bellweather journal settings workshop about changelog privacy club login'
 ).split()
 PAGES = LOOKED + 'lab salon salon/duel salon/tictactoe salon/regiongardens salon/blockcabinet salon/borough salon/archive'.split()
-LOOK = '(look) => { document.documentElement.dataset.look = look; }'
+# Daylight is a setting of Lamplit, which turns its dark room into a light one.
+LOOK = '''(look) => {
+  document.documentElement.dataset.look = look === 'daylight' ? 'lamp' : look;
+  document.documentElement.classList.toggle('tb-daylight', look === 'daylight');
+}'''
 # Marks that say nothing: the colon of the wordmark, the seal and number of an edition, the serial of a
 # cover, and drawn squares of a board.
 DRAWN = ('.wordmark i', '.hero-seal', '.hero-topline b', 'svg text', '.empty-plot', '.goal-plate', '.crate-top')
@@ -71,7 +75,7 @@ with sync_playwright() as pw:
             )
             page.wait_for_timeout(450)
             page.evaluate("(drawn) => document.querySelectorAll(drawn).forEach((el) => el.setAttribute('aria-disabled', 'true'))", ', '.join(DRAWN))
-            looks = LOOKS if route in LOOKED else ('lamp',)
+            looks = ('lamp',) if route not in LOOKED else (*LOOKS, 'daylight') if theme == 'light' else LOOKS
             assert page.locator('.shell.dressed').count() == (route in LOOKED), route
             seen, low, grounds = 0, set(), set()
             for look in looks:
@@ -115,6 +119,20 @@ with sync_playwright() as pw:
                 page.evaluate(LOOK, look)
                 low += [f'{look} {x}' for x in page.evaluate(HOVERED)]
             problems += [f'{theme} {route}, under the pointer: {x}' for x in low]
+            if route == 'home':
+                # The side menu and the top bar are the same on every page.
+                page.add_style_tag(content='html.probe #app * { color: transparent !important; -webkit-text-fill-color: transparent !important }')
+                page.evaluate("(drawn) => document.querySelectorAll(drawn).forEach((el) => el.setAttribute('aria-disabled', 'true'))", ', '.join(DRAWN))
+                for look in (*LOOKS, 'daylight'):
+                    page.evaluate(LOOK, look)
+                    page.evaluate(COLLECT, '#app')
+                    page.evaluate("document.documentElement.classList.add('probe')")
+                    shot = base64.b64encode(page.screenshot()).decode()
+                    page.evaluate("document.documentElement.classList.remove('probe')")
+                    found = page.evaluate(TEXT, shot)
+                    assert found['seen'] > 40, (theme, look, found['seen'])
+                    problems += [f'{theme} {look} at 1366 px: {x}' for x in found['low']]
+                page.evaluate(LOOK, 'lamp')
             print('LOW ' if low else 'PASS', theme, route, 'under the pointer', *low, flush=True)
         context.close()
     check(not problems, 'every word on every page can be read ' + '; '.join(problems))

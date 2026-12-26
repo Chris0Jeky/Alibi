@@ -652,10 +652,10 @@ self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(
         '<!-- SCRIPTS -->',
         () =>
           '<script>' +
+          `globalThis.ALIBI_BUILD_TARGET='standalone';\n` +
           boot +
           '\n' +
           (
-            `globalThis.ALIBI_BUILD_TARGET='standalone';\n` +
             platformIdentity.source +
             platformSource +
             contentSource +
