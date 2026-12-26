@@ -651,6 +651,8 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       // #884 Club controls refuse after a save conflict, merged with main after #889: 1,443,942
       // -> 1,444,194 (+252; 1.32 MiB + 60,073.68). Excess 233.68; 939 x 64 would leave 22.32, so
       // 1.32 MiB + 60,160 (940 x 64) leaves 86.32. No feature room.
+      // Hints that try a choice (+6 KB) and the club engines kept once instead of also inside the
+      // validation worker (-24 KB): about 18 KB of room under the same ceiling (2026-12-26).
       // The looks cover every page (owner decision, 25 December 2026), so their file (17,600 bytes
       // before this composition) joins the precached shell: a page opened offline after an update
       // stands in the same room. Measured 1,462,991 on main after #1023 (1.32 MiB + 78,870.68);
