@@ -26,7 +26,8 @@ test('reasoning ships once as a bounded hashed chunk in the offline shell, outsi
   // of #846 measure 7,180 (12 over 7 KiB). 7 KiB + 256 leaves 244; still hint-time only.
   // Hints that narrow or try a choice (2026-12-26): 7,170 -> 9,612. Raised to 9.5 KiB, 116 left. The
   // offline shell as a whole gets smaller, because the validation worker lost its second engine copy.
-  assert.ok(info.insightsChunkGzipBytes < 9.5 * 1024);
+  // Crime scenes to their last person (2026-12-26): 11,825. Raised to 11.75 KiB, 207 left.
+  assert.ok(info.insightsChunkGzipBytes < 11.75 * 1024);
   assert.ok(read('dist/sw.js').includes(`"./assets/${chunks[0]}"`));
   assert.ok(!read('dist/index.html').includes(chunks[0]));
   const app = read(

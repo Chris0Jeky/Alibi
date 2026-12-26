@@ -11,7 +11,7 @@ const families = measure(load(path.resolve(__dirname, '..'), false).puzzles);
 // 2026-10-30 hint work these were scene 43, dossier 29, witness 31, sudoku 21, futoshiki 27
 // and trail 44 (#818, #821, #846).
 const SILENT_AT_MOST = {
-  scene: 8,
+  scene: 0,
   dossier: 0,
   witness: 0,
   sudoku: 0,
