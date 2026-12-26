@@ -507,8 +507,33 @@
         ? { kind: 'column', name: `column ${String.fromCharCode(65 + (group[0] % n))}` }
         : { kind: 'box', name: `the box at ${at(group[0], n)}` };
   }
+  // One picture-logic line: how many arrangements fit it and which open squares they agree on.
+  // Remembered, because a trial changes a few lines and leaves the others as they were.
+  const lineMemo = new Map();
+  function lineFacts(n, clues, line) {
+    const key = clues + ':' + line;
+    if (!lineMemo.has(key)) {
+      const fits = C.nonogramPatterns(n, clues).filter((v) =>
+        v.every((x, k) => line[k] === -1 || line[k] === x),
+      );
+      if (lineMemo.size > 5000) lineMemo.clear();
+      lineMemo.set(key, {
+        count: fits.length,
+        forced: line.flatMap((v, k) =>
+          v === -1 && fits.length && fits.every((x) => x[k] === fits[0][k])
+            ? [[k, fits[0][k]]]
+            : [],
+        ),
+      });
+    }
+    return lineMemo.get(key);
+  }
   // Every step the current board forces, in the order Hint offers them; a conflict ends the list.
   function* steps(p, s) {
+    const named = ({ message, cells }) =>
+      p.type === 'lightup'
+        ? message.replace(/^This wall/, `The wall at ${at(cells[0], p.size)}`)
+        : message;
     const result = (rule, message, cell, value, forced = [cell]) => {
       // Lantern claims can force several neighbours; validate them together on a copy.
       const issue =
@@ -517,7 +542,7 @@
           cells: s.cells.map((v, i) => (forced.includes(i) ? value : v)),
         })[0];
       return issue
-        ? conflict(`With your marks: ${issue.message}`, issue.cells)
+        ? conflict(`With your marks: ${named(issue)}`, issue.cells)
         : { rule, message, cells: [cell], value };
     };
     if (p.type === 'bridges') return yield C.bridges.deduction(p, s);
@@ -529,7 +554,7 @@
     }
     const n = p.size,
       issues = p.type === 'tents' ? tentConflicts(p, s) : C.registry[p.type].validate(p, s);
-    if (issues.length) return yield conflict(issues[0].message, issues[0].cells || []);
+    if (issues.length) return yield conflict(named(issues[0]), issues[0].cells || []);
     if (p.type === 'trail') return yield* trailSteps(p, s);
     if (p.type === 'scene') return yield sceneDeduction(p, s);
     if (p.type === 'dossier') return yield dossierDeduction(p, s);
@@ -609,25 +634,19 @@
           trials.push(issues);
           if (!issues.length) allowed.push(mask);
         }
+        const why = (issues) => [...new Set(issues.flat().map((issue) => issue.message))].join(' ');
         if (!allowed.length)
           return yield conflict(
-            cells.length === 1
-              ? `${at(cells[0], n)} can be neither a sun nor a moon. Check your marks.`
-              : `No symbols fit ${at(cells[0], n)} and ${at(cells[1], n)} together. Check your marks.`,
+            (cells.length === 1
+              ? `${at(cells[0], n)} can be neither a sun nor a moon.`
+              : `${at(cells[0], n)} and ${at(cells[1], n)} are the last open squares of their line, and no pair fits.`) +
+              ` ${why(trials)} Check your marks.`,
             cells,
           );
         for (let k = 0; k < cells.length; k++) {
           const value = (allowed[0] >> k) & 1;
           if (allowed.some((mask) => ((mask >> k) & 1) !== value)) continue;
-          const reason = [
-            ...new Set(
-              trials
-                .filter((_, mask) => ((mask >> k) & 1) !== value)
-                .flat()
-                .map((issue) => issue.message),
-            ),
-          ].join(' ');
-
+          const reason = why(trials.filter((_, mask) => ((mask >> k) & 1) !== value));
           yield result(
             cells.length === 1 ? 'Only one symbol fits' : 'Compare two squares',
             `${at(cells[k], n)} is a ${value ? 'moon' : 'sun'}: ${reason}`,
@@ -666,7 +685,11 @@
               const issue = tentConflicts(p, {
                 cells: s.cells.map((v, i) => (unknown.includes(i) ? 1 : v)),
               })[0];
-              if (issue) return yield conflict(`${label}: ${issue.message}`, cells);
+              if (issue)
+                return yield conflict(
+                  `${label} needs a tent on every open square it has left. ${issue.message}`,
+                  cells,
+                );
             }
             yield result(
               value ? 'Complete line' : 'Line full',
@@ -725,21 +748,18 @@
         for (let line = 0; line < n; line++) {
           const cells = C.range(n).map((k) => (axis ? k * n + line : line * n + k)),
             clues = (axis ? p.colClues : p.rowClues)[line],
-            patterns = C.nonogramPatterns(n, clues).filter((values) =>
-              values.every((v, k) => s.cells[cells[k]] === -1 || s.cells[cells[k]] === v),
+            { count, forced } = lineFacts(
+              n,
+              clues,
+              cells.map((i) => s.cells[i]),
             );
-          if (!patterns.length) continue;
-          for (let k = 0; k < n; k++)
-            if (s.cells[cells[k]] === -1 && patterns.every((v) => v[k] === patterns[0][k])) {
-              const value = patterns[0][k],
-                label = lineName(axis, line);
-              yield result(
-                value ? 'Where the runs overlap' : 'A gap in every arrangement',
-                `${label} clues ${clues.join(', ')}: all ${patterns.length} arrangements fitting your marks ${value ? 'fill' : 'leave empty'} ${at(cells[k], n)}. ${value ? 'Fill it.' : 'Mark it with a cross.'}`,
-                cells[k],
-                value,
-              );
-            }
+          for (const [k, value] of forced)
+            yield result(
+              value ? 'Where the runs overlap' : 'A gap in every arrangement',
+              `${lineName(axis, line)} clues ${clues.join(', ')}: all ${count} arrangements fitting your marks ${value ? 'fill' : 'leave empty'} ${at(cells[k], n)}. ${value ? 'Fill it.' : 'Mark it with a cross.'}`,
+              cells[k],
+              value,
+            );
         }
     }
   }
@@ -747,6 +767,8 @@
     for (const step of steps(p, s)) return step;
     return null;
   }
+  const series = (words, last = 'and') =>
+    words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} ${last} ${words.at(-1)}`;
   // Sudoku and Futoshiki: a number that fits only where two lines or boxes cross, or two squares
   // that share the same two numbers, rule it out elsewhere. Returns the step this leaves over.
   function narrow(p, s) {
@@ -754,7 +776,7 @@
       { groups, candidates } = latinBoard(p, s),
       cut = new Map(),
       cap = (t) => t[0].toUpperCase() + t.slice(1),
-      list = (cells) => cells.map((i) => at(i, n)).join(' and '),
+      list = (cells) => series(cells.map((i) => at(i, n))),
       drop = (cells, values, why) => {
         for (const i of cells)
           for (const v of values)
@@ -791,7 +813,7 @@
             drop(
               open.filter((c) => c !== i && c !== j),
               candidates[i],
-              `${list([i, j])} are ${candidates[i].join(' and ')} in some order, so no other square in ${name} is either.`,
+              `${list([i, j])} are ${series(candidates[i])} in some order, so no other square in ${name} is either.`,
             );
     }
     let best = null;
@@ -851,14 +873,17 @@
       for (const [i, values] of candidates.entries())
         add(
           values.map((v) => [i, v]),
-          `${at(i, n)} can only be ${values.join(' or ')}.`,
+          `${at(i, n)} can only be ${series(values, 'or')}.`,
         );
       for (const g of groups)
         for (let v = 1; v <= n; v++) {
           const places = g.filter((i) => candidates[i].includes(v));
           add(
             places.map((i) => [i, v]),
-            `The ${v} in ${groupName(p, g).name} can only go at ${places.map((i) => at(i, n)).join(' or ')}.`,
+            `The ${v} in ${groupName(p, g).name} can only go at ${series(
+              places.map((i) => at(i, n)),
+              'or',
+            )}.`,
           );
         }
     } else if (p.type === 'trail') {
@@ -869,13 +894,16 @@
       for (const [m, cells] of spots)
         add(
           cells.map((i) => [i, m]),
-          `${m} can only be at ${cells.map((i) => at(i, n)).join(' or ')}.`,
+          `${m} can only be at ${series(
+            cells.map((i) => at(i, n)),
+            'or',
+          )}.`,
         );
       for (const i of C.range(n * n)) {
         const fits = spots.filter(([, cells]) => cells.includes(i)).map(([m]) => m);
         add(
           fits.map((m) => [i, m]),
-          `Only ${fits.join(' or ')} can reach ${at(i, n)}.`,
+          `Only ${series(fits, 'or')} can reach ${at(i, n)}.`,
         );
       }
     } else
@@ -893,7 +921,7 @@
   }
   // When no single step is forced: try each choice on a copy and follow the forced steps. A choice
   // that ends in a broken rule is out. All trials advance together, so the shortest proof wins.
-  function lookAhead(p, s) {
+  function lookAhead(p, s, until) {
     const advance = (cells) => {
         const found = [];
         for (const h of steps(p, { cells })) {
@@ -907,6 +935,13 @@
         for (const [i, v] of moves) cells[i] = v;
         return cells;
       };
+    const follow = (t) => {
+      const { end, found = [] } = advance(play(t.moves)),
+        fresh = found.filter((h) => !t.seen.has(h.cells[0]) && t.seen.add(h.cells[0]));
+      if (end) t.end = end;
+      t.over = !fresh.length;
+      for (const h of fresh) t.moves.push([h.cells[0], h.value]);
+    };
     for (const most of [2, 3, 16]) {
       const sets = choices(p, s, most),
         trials = new Map();
@@ -920,40 +955,37 @@
         busy = false;
         for (const t of trials.values()) {
           if (t.over || --left < 0) continue;
-          const { end, found } = advance(play(t.moves));
-          if (end) t.end = end;
-          const fresh = (found || []).filter(
-            (h) => !t.seen.has(h.cells[0]) && t.seen.add(h.cells[0]),
-          );
-          t.over = !fresh.length;
-          for (const h of fresh) t.moves.push([h.cells[0], h.value]);
+          if (performance.now() > until) return null;
+          follow(t);
           busy ||= !t.over;
         }
         const done = sets.filter((set) => set.trials.filter((t) => !t.end).length < 2);
         if (!done.length) continue;
-        const proofs = done.slice(0, 6).map((set) => {
-          const wrong = set.trials.filter((t) => t.end);
-          for (const t of wrong) t.proof ||= shorten(t, advance, play);
-          return { set, wrong, size: wrong.reduce((sum, t) => sum + t.proof.moves.length, 0) };
-        });
-        const { set, wrong } = proofs.sort((a, b) => a.size - b.size)[0],
-          right = set.trials.findIndex((t) => !t.end),
-          story = wrong
-            .slice(0, wrong.length > 3 ? 2 : 3)
-            .map(({ proof: { moves, end } }) => {
-              const [first, ...rest] = moves.map(([i, v]) => moveText(p, i, v)),
-                shown = rest.slice(0, 8);
-              return `Suppose ${first}.${
-                shown.length
-                  ? ` Then ${shown.join(', so ')}${rest.length > 8 ? `, and ${rest.length - 8} more squares follow` : ''}.`
-                  : ''
-              } That breaks a rule: ${end.replace(/^With your marks[:,] | Check your marks\.$/g, '')}`;
-            })
-            .concat(wrong.length > 3 ? 'The others break a rule the same way.' : [])
-            .join(' ');
-        if (right < 0)
+        const dead = done.find((set) => set.trials.every((t) => t.end)),
+          proofs = (dead ? [dead] : done.slice(0, 6)).map((set) => {
+            const wrong = set.trials.filter((t) => t.end);
+            for (const t of wrong) t.proof ||= shorten(t, advance, play);
+            return { set, wrong, size: wrong.reduce((sum, t) => sum + t.proof.moves.length, 0) };
+          }),
+          { set, wrong } = proofs.sort((a, b) => a.size - b.size)[0],
+          right = set.trials.findIndex((t) => !t.end);
+        // The choice left over has to hold up too, or the board was wrong before it.
+        if (right >= 0) {
+          const t = set.trials[right];
+          while (!t.over) follow(t);
+          if (t.end) wrong.push({ proof: shorten(t, advance, play) });
+        }
+        const story = wrong
+          .slice(0, wrong.length > 3 ? 2 : 3)
+          .map(({ proof: { moves, end } }) => {
+            const [first, ...rest] = moves.map(([i, v]) => moveText(p, i, v));
+            return `Suppose ${first}.${rest.length ? ` Then ${series(rest)}.` : ''} That breaks a rule: ${end.replace(/^With your marks[:,] | Check your marks\.$/g, '')}`;
+          })
+          .concat(wrong.length > 3 ? 'Each of the others breaks a rule too.' : [])
+          .join(' ');
+        if (wrong.length === set.trials.length)
           return conflict(
-            `${set.text ? set.text + ' ' : ''}Neither works, so an earlier entry is wrong. ${story}`,
+            `${set.text ? set.text + ' ' : ''}Nothing works here, so an earlier entry is wrong. ${story}`,
             [set.options[0][0]],
           );
         const [cell, value] = set.options[right];
@@ -992,11 +1024,12 @@
   }
   // Boards tried in one look ahead; enough for the largest official board.
   const LOOK_AHEAD = 6000;
-  // What Hint shows: a direct step, else a narrower choice, else a short trial.
-  function hint(p, s) {
+  // What Hint shows: a direct step, else a narrower choice, else a short trial. `until` is when
+  // the player has waited long enough, on the clock of performance.now().
+  function hint(p, s, until = Infinity) {
     const direct = deduction(p, s);
     if (direct || !Array.isArray(s.cells) || C.registry[p.type].complete(p, s)) return direct;
-    return (['sudoku', 'futoshiki'].includes(p.type) && narrow(p, s)) || lookAhead(p, s);
+    return (['sudoku', 'futoshiki'].includes(p.type) && narrow(p, s)) || lookAhead(p, s, until);
   }
   function recap(p, s) {
     if (!C.registry[p.type].complete(p, s)) return [];

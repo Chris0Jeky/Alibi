@@ -24,9 +24,10 @@ Two new kinds of hint, after the direct ones:
 
 - **Narrow the choices** (Sudoku, Futoshiki): a number that fits only where two lines cross, or two
   squares that share two numbers, and what that leaves.
-- **Try it and see**: "H4 can only be 3 or 6. Suppose H4 is 6. Then C4 is 8, so H7 is 2, so A5 is 2.
-  That breaks a rule: 2 has no place left in row 9. So H4 is 3." The shortest trial wins, and squares
-  the broken rule does not need are left out. When both choices fail, an earlier entry is wrong and the hint says so.
+- **Try it and see**: "E7 can only be 1 or 4. Suppose E7 is 4. Then C4 is 4. That breaks a rule: 4 has
+  no place left in column B. So E7 is 1." Of the trials that settle a square first, the shortest is
+  shown, without the squares its broken rule does not need. When every choice fails, an earlier entry
+  is wrong, and the hint says so instead of naming a number.
 
 A Lantern square that nothing can light any more is now a conflict; it was passed over in silence.
 
@@ -39,20 +40,24 @@ A Lantern square that nothing can light any more is now a conflict; it was passe
 
 ## Bytes
 
-The reasoning file grows by 6 KB in the offline shell, which had 15 bytes left. The After Hours engines were
-in that shell twice: as a file, and again inside the validation worker. The site now puts the file it
-has in front of the worker. The shell is 18 KB smaller after both changes and no limit is raised.
-The standalone file still carries both in one text.
+The reasoning file grows from 17.0 to 23.3 KB (7,170 to 9,612 bytes gzip). Its own limit is raised from 7.25 to 9.5 KiB
+gzip; it loads only when Hint is pressed. The offline shell had 15 bytes left and is now about 17 KB
+under the same limit: it held the After Hours engines twice, as a file and again inside the validation
+worker, and the site now puts the file it has in front of the worker. The standalone file still
+carries both in one text.
 
 ## Verified
 
 - `tests/hint-ahead.test.cjs`, `tests/hint-reach.test.cjs` (every step of all 377 walks agrees with the
   answer), the validator, restore and lifecycle tests.
-- Time for one hint on a desktop processor: 99 of 100 under 0.2 s, the slowest 0.7 s.
+- A second reader compared about 12,000 boards with the solver, wrong entries and several solutions
+  included, before the last wording changes: no false step. `deduction` matched `main` on 122,000 boards.
+- Time for one hint on a desktop processor, over 233,000 part-filled boards: 0.36 s at worst. The player
+  gets the general tip if a trial takes over 2.5 s.
 
 ## Not verified
 
-- A slow phone: the slowest boards may take a few seconds there.
+- A real phone, where the slowest boards may take a second or two.
 - Whether people find a trial easy to follow. No person has read them yet.
 
 ## Left

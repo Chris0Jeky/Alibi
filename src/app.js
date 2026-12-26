@@ -2185,7 +2185,7 @@
     if (current.completedAt && blocked()) return;
     const reasoning = await loadReasoning();
     if (!reasoning) return;
-    const hint = reasoning.hint(current.puzzle, current.state);
+    const hint = reasoning.hint(current.puzzle, current.state, performance.now() + 2500);
     if (current.puzzle.type === 'aquarium') {
       queryAll('.hint-focus').forEach((el) => el.classList.remove('hint-focus'));
       for (const i of hint?.cells || []) byId(`cell-${i}`)?.classList.add('hint-focus');

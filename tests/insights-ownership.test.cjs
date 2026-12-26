@@ -43,6 +43,7 @@ function fixture(method) {
     clone: (value) => JSON.parse(JSON.stringify(value)),
   };
   context.root = context;
+  context.performance = performance;
   vm.createContext(context);
   vm.runInContext(
     app.slice(start, end) +

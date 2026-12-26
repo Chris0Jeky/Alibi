@@ -106,10 +106,16 @@ test('Sudoku names the squares that narrow a choice before it tries anything', (
   for (const { h, answer } of found) {
     assert.equal(h.value, answer[h.cells[0]]);
     assert.match(h.message, /^In .*That leaves only |^[A-I]\d and [A-I]\d are .*That leaves only /);
+    // Every sentence names a line that holds the squares it names.
+    for (const [, line, squares] of h.message.matchAll(
+      /In (row \d|column [A-I])[^.]*? (?:only )?at ([A-I]\d(?:(?:, | and )[A-I]\d)*)/g,
+    ))
+      for (const square of squares.match(/[A-I]\d/g))
+        assert.equal(square.includes(line.at(-1)), true, h.message);
   }
 });
 
-test('a wrong entry that breaks nothing yet is reported once no choice is left', () => {
+test('a wrong entry that breaks nothing yet leads to a correction, never to a finished board', () => {
   // From the last board before a trial, enter the refuted choice and follow Hint: it must end in
   // a correction, never in a finished board.
   const { p, s, h, answer } = until('vault-sudoku-15', 'Try it and see'),
@@ -123,6 +129,36 @@ test('a wrong entry that breaks nothing yet is reported once no choice is left',
     s.cells[last.cells[0]] = last.value;
   }
   assert.equal(last?.rule, 'Revisit a conflict');
+});
+
+test('a board where every choice fails is called wrong, not answered', () => {
+  // No rule is broken yet, but D3 can only be 4 or nothing, and 4 leaves C3 without a number.
+  const p = official.get('futoshiki-02'),
+    s = { cells: [0, 0, 5, 0, 0, 1, 2, 4, 5, 3, 5, 0, 0, 0, 0, 0, 5, 1, 0, 4, 0, 1, 0, 0, 5] };
+  assert.equal(I.deduction(p, s), null);
+  const h = I.hint(p, s);
+  assert.equal(h.rule, 'Revisit a conflict');
+  assert.equal(h.value, undefined);
+  assert.match(h.message, /Nothing works here, so an earlier entry is wrong\. Suppose .* Suppose /);
+});
+
+test('the texts say which wall, line or pair is in the way', () => {
+  const say = (id) => until(id, 'Try it and see').h.message;
+  assert.match(say('interlock-tents-10'), /needs a tent on every open square it has left\. /);
+  assert.match(
+    say('night-study-lightup-06'),
+    /The wall at [A-Z]\d needs exactly|nothing can light/,
+  );
+  assert.match(
+    say('vault-binary-04'),
+    /are the last open squares of their line, and no pair fits\. \w|neither a sun nor a moon\. \w/,
+  );
+});
+
+test('Hint gives up on a trial when the player has waited long enough', () => {
+  const { p, s } = until('sudoku-06', 'Try it and see');
+  assert.equal(I.hint(p, s, performance.now() - 1), null);
+  assert.ok(I.hint(p, s, performance.now() + 60000));
 });
 
 test('a square no lantern can reach any more is a conflict', () => {
