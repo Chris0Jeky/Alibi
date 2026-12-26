@@ -197,25 +197,29 @@ function build() {
     core = read(path.join(SRC, 'core.js')),
     engines = read(path.join(SRC, 'engines.js')),
     bridges = read(path.join(SRC, 'bridges.js')),
-    workerSource = [
-      core,
-      engines,
-      bridges,
-      read(path.join(SRC, 'backup-validation.js')),
-      read(path.join(SRC, 'club-engines.js')),
-      ...['calm.js', 'engine.js', 'storage.js'].map((f) => read(path.join(SRC, 'quiet-wing', f))),
-      `globalThis.ALIBI_CHALLENGE_DATA=${JSON.stringify(require('./challenge-catalogue.cjs').validation(require('./challenge-catalogue.cjs').load(ROOT)))};`,
-      read(path.join(SRC, 'challenges.js')),
-      castleValidation,
-      // Validated IDs cannot contain spaces. Keep all collision identities while avoiding
-      // one pair of quotes per ID in the precached validation worker.
-      `globalThis.ALIBI_CATALOG={puzzles:${JSON.stringify(catalog.puzzles.map((p) => p.id).join(' '))}.split(' ').map(id=>({id}))};`,
-      read(path.join(SRC, 'validator-worker.js')),
-    ].join('\n'),
-    worker = require('esbuild').transformSync(workerSource, {
-      minify: true,
-      target: 'es2022',
-    }).code,
+    workerSource = (club) =>
+      [
+        core,
+        engines,
+        bridges,
+        read(path.join(SRC, 'backup-validation.js')),
+        ...(club ? [read(path.join(SRC, 'club-engines.js'))] : []),
+        ...['calm.js', 'engine.js', 'storage.js'].map((f) => read(path.join(SRC, 'quiet-wing', f))),
+        `globalThis.ALIBI_CHALLENGE_DATA=${JSON.stringify(require('./challenge-catalogue.cjs').validation(require('./challenge-catalogue.cjs').load(ROOT)))};`,
+        read(path.join(SRC, 'challenges.js')),
+        castleValidation,
+        // Validated IDs cannot contain spaces. Keep all collision identities while avoiding
+        // one pair of quotes per ID in the precached validation worker.
+        `globalThis.ALIBI_CATALOG={puzzles:${JSON.stringify(catalog.puzzles.map((p) => p.id).join(' '))}.split(' ').map(id=>({id}))};`,
+        read(path.join(SRC, 'validator-worker.js')),
+      ].join('\n'),
+    // The site fetches the club engines it already has offline and puts them in front of the
+    // worker, so the offline shell holds them once. The standalone file carries both in one text.
+    [worker, standaloneWorker] = [false, true].map(
+      (club) =>
+        require('esbuild').transformSync(workerSource(club), { minify: true, target: 'es2022' })
+          .code,
+    ),
     css = require('esbuild').transformSync(
       read(path.join(SRC, 'app.css')) +
         '\n' +
@@ -642,7 +646,7 @@ self.addEventListener('fetch',event=>{const r=event.request,u=new URL(r.url);if(
     '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Alibi · No clue here</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f1eee7;color:#213c43;font:17px/1.6 system-ui,sans-serif}main{box-sizing:border-box;max-width:440px;margin:24px;padding:32px;background:#fffcf5;border:1px solid #d9ddd6;border-radius:18px}small{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#55666a}h1{font:500 32px/1.2 Georgia,serif;margin:8px 0 12px}a{display:inline-block;margin-top:8px;padding:12px 22px;border-radius:999px;background:#235861;color:#fff;font-weight:600;text-decoration:none}a:focus-visible{outline:3px solid #c29350;outline-offset:3px}</style><body><main><small>alibi: · page not found</small><h1>This clue leads nowhere.</h1><p>This address is not part of Alibi. Nothing here changes your saved progress.</p><a href="/">Return to Alibi</a></main></body></html>',
   );
   writePathRouteAliases(DIST);
-  const standalone = `globalThis.ALIBI_BUILD_TARGET='standalone';\nglobalThis.ALIBI_HOUSE_CONFIG=${JSON.stringify(house.standalone)};\nglobalThis.ALIBI_BLOCK_MOTION=${JSON.stringify(blockMotion.standalone)};\nglobalThis.ALIBI_THEATRE=${JSON.stringify({ ...theatre, audio: [], films: [] })};\nglobalThis.ALIBI_CURATION_MEDIA=${JSON.stringify(curation.inlineMedia)};\n globalThis.ALIBI_QUIET_CONFIG=${JSON.stringify(quiet.standalone)};\nglobalThis.ALIBI_CONFIG=${JSON.stringify({ ...cfg, standalone: true, insights: null, privacy: null, atlas: null, covers: null, table: null, looks: null, ending: null, envelope: null })};\nglobalThis.ALIBI_MEDIA=${JSON.stringify(inlineMedia)};\nglobalThis.ALIBI_WORKER_SOURCE=${JSON.stringify(worker)};\nglobalThis.ALIBI_CLUB_CONFIG=${JSON.stringify({ engineSource: clubEngine, apiBase: '' })};\n${voicesConfig(null)}${base}\n${read(path.join(SRC, 'block-motion-loader.js'))}\n${voicesSources.join('\n')}`;
+  const standalone = `globalThis.ALIBI_BUILD_TARGET='standalone';\nglobalThis.ALIBI_HOUSE_CONFIG=${JSON.stringify(house.standalone)};\nglobalThis.ALIBI_BLOCK_MOTION=${JSON.stringify(blockMotion.standalone)};\nglobalThis.ALIBI_THEATRE=${JSON.stringify({ ...theatre, audio: [], films: [] })};\nglobalThis.ALIBI_CURATION_MEDIA=${JSON.stringify(curation.inlineMedia)};\n globalThis.ALIBI_QUIET_CONFIG=${JSON.stringify(quiet.standalone)};\nglobalThis.ALIBI_CONFIG=${JSON.stringify({ ...cfg, standalone: true, insights: null, privacy: null, atlas: null, covers: null, table: null, looks: null, ending: null, envelope: null })};\nglobalThis.ALIBI_MEDIA=${JSON.stringify(inlineMedia)};\nglobalThis.ALIBI_WORKER_SOURCE=${JSON.stringify(standaloneWorker)};\nglobalThis.ALIBI_CLUB_CONFIG=${JSON.stringify({ engineSource: clubEngine, apiBase: '' })};\n${voicesConfig(null)}${base}\n${read(path.join(SRC, 'block-motion-loader.js'))}\n${voicesSources.join('\n')}`;
   write(
     path.join(ROOT, 'alibi-deluxe-play.html'),
     template
