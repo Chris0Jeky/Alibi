@@ -304,6 +304,71 @@ dialog {
   color: var(--ink);
   margin-bottom: 8px;
 }
+/* A long reason is told a step at a time, docked so that the board and its marks stay in view. */
+.hint-turn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hint-turn .btn {
+  flex: 1;
+  min-height: 44px;
+}
+.hint-turn [aria-disabled='true'] {
+  opacity: 0.5;
+}
+.hint-count {
+  white-space: nowrap;
+}
+.hint-box .hint-told p {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.hint-box .hint-told .hint-guess {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.hint-told {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Two tones, so that the edge shows on pale rooms and on dark tiles alike. */
+.hint-at,
+.hint-if {
+  outline: 3px solid #7a3a10;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px #fff6df;
+}
+.hint-if {
+  outline-style: dotted;
+}
+dialog.hint-walk {
+  width: min(520px, 100vw - 16px);
+  max-height: 60dvh;
+  margin-bottom: 8px;
+  padding: 10px;
+}
+.hint-walk::backdrop {
+  background: none;
+  backdrop-filter: none;
+}
+.hint-walk > :is(h2, p),
+.hint-walk summary,
+.hint-walk:has(.hint-step .hint-turn) .dialog-actions {
+  display: none;
+}
+.hint-walk .hint-box {
+  margin: 0;
+  padding: 12px 14px;
+}
+@media (min-width: 1000px), (orientation: landscape) {
+  dialog.hint-walk {
+    width: min(400px, 44vw);
+    max-height: calc(100dvh - 16px);
+    margin-right: 8px;
+  }
+}
 html[data-large='true'] .clue-text,
 html[data-large='true'] .board-instruction,
 html[data-large='true'] .case-intro,

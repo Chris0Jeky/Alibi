@@ -1726,6 +1726,148 @@
     walked.set(p, result);
     return result;
   }
-  C.insights = { deduction, hint, recap, techniques };
+  // A long reason, taken a step at a time beside the board. Lines are steps already; a single long
+  // line is parted where a new thought starts. Short reasons stay whole.
+  function parts(message) {
+    const list = message
+      .replace(/ (?=Suppose |Each of the others|So |Fill its|(?:Row|Column) \w+ needs \d)/g, '\n')
+      .split('\n')
+      .map((x) => x.trim())
+      .filter(Boolean);
+    if (message.length < 320 || list.length < 3) return [{ text: message, guess: '' }];
+    // Where to start from is no step of its own.
+    if (list[0].startsWith('Start with')) list.splice(0, 2, `${list[0]}\n${list[1]}`);
+    let guess = '';
+    return list.map((text) => {
+      guess = /^So .* is not at /.test(text)
+        ? ''
+        : text.match(/^Suppose (.*? stands at [A-Z]\d+)\./m)?.[1] || guess;
+      return { text, guess };
+    });
+  }
+  // The sheet of a shown step: docked so that the board stays in view, with the squares it speaks of
+  // marked there: a solid edge where something goes or is supposed to go, a dotted one elsewhere.
+  function walk(box, p, hint) {
+    const list = parts(hint.message),
+      doc = box.ownerDocument,
+      view = doc.defaultView,
+      host = box.querySelector('.hint-step') || box,
+      sheet = box.closest('dialog'),
+      some = doc.querySelector('[id^="cell-"]'),
+      board = some?.closest('.grid-shell, .tb-sheet, .bridge-map') || some,
+      long = list.length > 1;
+    if (!board) return;
+    let now = 0;
+    const make = (tag, cls, text = '') => {
+        const el = doc.createElement(tag);
+        el.className = cls;
+        el.textContent = text;
+        return el;
+      },
+      told = make('div', 'hint-told'),
+      row = make('div', 'hint-turn'),
+      back = make('button', 'btn secondary small', 'Back'),
+      count = make('span', 'hint-count'),
+      next = make('button', 'btn small'),
+      marks = new Map(),
+      // "The box at A4" is the name of a box, not a square.
+      named = (text) =>
+        [...text.replace(/box at \w+/g, '').matchAll(/\b([A-Z])(\d+)\b/g)]
+          .map(([, column, line]) => [column.charCodeAt(0) - 65, line - 1])
+          .filter(([x, y]) => x < p.size && y < p.size)
+          .map(([x, y]) => y * p.size + x),
+      goal = hint.cells?.length ? hint.cells : named(list[list.length - 1].text);
+    const clear = () => {
+      for (const [el, cls] of marks) el.classList.remove(cls);
+      marks.clear();
+    };
+    const mark = (cells, cls) => {
+      if (hint.tank === undefined)
+        // A tank is marked already.
+        for (const i of cells) {
+          const el = doc.getElementById(`cell-${i}`);
+          if (el && !marks.has(el)) marks.set(el, cls);
+        }
+    };
+    // Scrolls only when the sheet or the screen's edge covers something.
+    const reveal = () => {
+      const area = sheet.getBoundingClientRect(),
+        place = () => board.getBoundingClientRect(),
+        edge = area.left < place().right ? area.top : view.innerHeight,
+        scroll = (top) => view.scrollBy({ top, behavior: 'instant' }),
+        target = ([...marks].find(([, cls]) => cls === 'hint-at') || [...marks][0])?.[0];
+      if (place().top < 0 || place().bottom > edge) {
+        board.scrollIntoView({ block: 'start', behavior: 'instant' });
+        scroll(place().top - 8);
+      }
+      if (!target) return;
+      if (target.closest('.zoomed'))
+        target.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
+      const low = target.getBoundingClientRect().bottom - edge;
+      if (low > 0) scroll(low + 8);
+    };
+    // The words give way, never the buttons under them or the board above.
+    const fit = () => {
+      const area = sheet.getBoundingClientRect(),
+        over = board.getBoundingClientRect(),
+        cover = area.left < over.right ? Math.max(0, over.bottom - area.top) : 0,
+        extra = Math.max(cover, sheet.scrollHeight - sheet.clientHeight);
+      if (extra) told.style.maxHeight = `${Math.max(72, told.offsetHeight - extra)}px`;
+      told.scrollTop = 0;
+    };
+    const show = () => {
+      const { text, guess } = list[now];
+      told.style.maxHeight = '';
+      told.replaceChildren(
+        ...(guess && !/^Suppose/m.test(text)
+          ? [make('p', 'hint-guess', `While supposing that ${guess}:`)]
+          : []),
+        make('p', '', text),
+      );
+      count.textContent = `${now + 1} of ${list.length}`;
+      back.setAttribute('aria-disabled', String(!now));
+      next.textContent = now + 1 < list.length ? 'Next step' : 'Back to the board';
+      clear();
+      mark(now + 1 < list.length ? named(guess) : goal, 'hint-at');
+      mark(named(text), 'hint-if');
+      for (const [el, cls] of marks) el.classList.add(cls);
+      reveal();
+      fit();
+    };
+    const open = () => {
+      const on = host === box || host.open;
+      sheet.classList.toggle('hint-walk', on);
+      if (!on) return clear();
+      // Until now the whole reason waited here as plain text.
+      if (!told.isConnected) {
+        for (const node of [...host.childNodes]) if (node.nodeType === 3) node.remove();
+        host.append(told, ...(long ? [row] : []));
+      }
+      show();
+      const to = long ? next : sheet.querySelector('.dialog-actions button');
+      // A screen reader reads the step with the button that the focus lands on.
+      to.setAttribute('aria-describedby', told.id);
+      to.focus({ preventScroll: true });
+    };
+    told.id = 'hint-told';
+    told.setAttribute('aria-live', 'polite');
+    back.type = next.type = 'button';
+    back.onclick = () => now && (now--, show());
+    // The last step stays: neither a held key nor a hasty second tap closes it.
+    let ready = 0;
+    next.onkeydown = (e) => !e.repeat; // false cancels a held key
+    next.onclick = () => {
+      if (now + 1 < list.length) {
+        now++;
+        show();
+        ready = performance.now() + 350;
+      } else if (performance.now() > ready) sheet.close();
+    };
+    row.append(back, count, next);
+    host.addEventListener('toggle', open);
+    sheet.addEventListener('close', clear, { once: true });
+    if (host === box) open();
+  }
+  C.insights = { deduction, hint, recap, parts, techniques, walk };
   if (typeof module !== 'undefined' && module.exports) module.exports = C.insights;
 })(globalThis);

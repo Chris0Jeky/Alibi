@@ -2218,6 +2218,7 @@
         { label: 'Reveal one step', action: 'reveal-confirm', icon: 'eye' },
       ],
     );
+    if (hint) reasoning.walk($('#dialog .hint-box'), current.puzzle, hint);
   }
   function revealConfirm() {
     if (!current) return;
