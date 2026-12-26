@@ -693,7 +693,8 @@ test('shell and content stay inside the existing ceilings', async (t) => {
     // Archive vault rooms plus Games Room polish measured 34,079 on 2026-09-27: +320.
     // Desk attribution targets (#501, unreleased) measured 34,112: +384.
     // #580 Duel short-landscape layout measures 34,157 -> 34,427 gzip (+270): +672 in total.
-    ['alibi.', 33 * 1024 + 672],
+    // Five games fit one phone screen, both ways round, 2026-12-26: 34,244 -> 34,637: +864 in total.
+    ['alibi.', 33 * 1024 + 864],
   ]) {
     await t.test(`${prefix} asset stays within its download budget`, () => {
       const files = fs

@@ -2946,65 +2946,187 @@ body.club-experiment {
     font-size: 10px;
   }
 }
-/* Short landscape: Lantern Duel only (#duel-0). Tic-Tac-Toe reuses .duel-grid. */
+/* A game on a phone: the whole board with the keys that play it. The board gives up height, never
+   the keys; who plays, and how strongly, waits below. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .shell:has(.club-fit) .main {
+    padding-block-start: 8px;
+  }
+  .club-gameheading:has(~ .club-fit) {
+    align-items: center;
+    padding-bottom: 4px;
+  }
+  .club-gameheading:has(~ .club-fit) .eyebrow {
+    display: none;
+  }
+  .club-gameheading:has(~ .club-fit) h1 {
+    font-size: 23px;
+    margin: 0;
+  }
+  .club-gameheading:has(~ .club-fit) > div.row {
+    margin: 0;
+  }
+  .club-fit > .club-boardpanel {
+    padding-block: 10px;
+  }
+  .club-fit > .club-boardpanel:has(> .duel-modes) {
+    display: flex;
+    flex-direction: column;
+  }
+  .club-fit > .club-boardpanel > :is(.duel-modes, .duel-strengths) {
+    order: 1;
+    margin-top: 16px;
+  }
+  .club-fit > .club-boardpanel > .duel-grid {
+    width: min(100%, max(250px, 100svh - 380px));
+    margin-inline: auto;
+  }
+  .club-fit > .club-boardpanel > .duel-scores {
+    width: 100%;
+  }
+  .club-fit > .club-boardpanel > .club-turn-status {
+    margin-top: 12px;
+  }
+  .club-fit .region-board {
+    width: min(100%, max(var(--garden-size) * 46px, 100svh - 395px));
+  }
+  .borough-meta {
+    margin-bottom: 8px;
+  }
+  .borough-grid {
+    width: min(100%, max(240px, 100svh - 520px));
+    padding: 5px;
+  }
+  .plan-tray {
+    margin-top: 10px;
+  }
+  .plan-offers {
+    margin: 4px 0;
+  }
+  .plan svg {
+    height: 36px;
+  }
+  .plan,
+  .plan.chosen {
+    padding-block: 2px 5px;
+  }
+  .plan-tray .build-confirm {
+    margin-top: 4px;
+  }
+  .archive-header {
+    margin-bottom: 8px;
+  }
+  .archive-header h2 {
+    font-size: 20px;
+    margin-top: 2px;
+  }
+  .archive-grid {
+    width: min(100%, max(var(--cols) * 30px, (100svh - 465px) * var(--cols) / var(--rows)));
+  }
+  .archive-status {
+    margin-top: 6px;
+  }
+  .direction-pad {
+    margin: 4px auto 8px;
+  }
+}
+/* On its side: the board on the left at full height, the rest beside it. */
 @media (min-width: 600px) and (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
-  .shell:has(#duel-0) {
+  .shell:has(.club-fit) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
-  .shell:has(#duel-0) > .sidebar,
-  .main-wrap:has(#duel-0) .theatre-rail,
-  .main:has(#duel-0) > .club-gameheading .row {
+  .shell:has(.club-fit) > .sidebar,
+  .main-wrap:has(.club-fit) .theatre-rail {
     display: none;
   }
-  /* The title stays in the accessibility tree; above 800px there is no bottom nav, so
-     the Games room button returns below. */
-  .main:has(#duel-0) > .club-gameheading > div:first-child {
+  /* The title stays in the accessibility tree. */
+  .club-gameheading:has(~ .club-fit) > div:first-child {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .main:has(#duel-0) > .club-gameheading {
+  .club-gameheading:has(~ .club-fit) {
     margin: 0;
     padding: 0;
     border: 0;
   }
-  .shell:has(#duel-0) .main {
-    padding-block-start: 4px;
-    padding-inline: 10px;
-  }
-  .club-boardpanel:has(#duel-0) {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 6px 10px;
-    align-items: start;
-    padding: 6px;
-  }
-  .club-boardpanel:has(#duel-0) > .duel-grid {
-    grid-column: 1;
-    grid-row: 1 / span 8;
-    width: calc(100dvh - 148px);
-    max-width: 100%;
-    min-width: 0;
-    margin: 0;
-    border-width: 4px;
-    gap: 1px;
-  }
-  .club-boardpanel:has(#duel-0)
-    > :is(.duel-modes, .duel-strengths, .duel-scores, .club-turn-status, .club-playtools) {
-    grid-column: 2;
-    min-width: 0;
-    margin: 0;
-  }
-}
-@media (min-width: 801px) and (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
-  .main:has(#duel-0) > .club-gameheading .row {
+  .club-gameheading:has(~ .club-fit) > div.row {
     display: flex;
     margin: 0 0 4px;
   }
-  .club-boardpanel:has(#duel-0) > .duel-grid {
-    width: calc(100dvh - 190px);
+  .shell:has(.club-fit) .main {
+    padding-block-start: 4px;
+    padding-inline: calc(10px + env(safe-area-inset-left)) calc(10px + env(safe-area-inset-right));
+  }
+  .club-fit > .club-boardpanel {
+    --room: max(200px, 100svh - 190px);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 14px;
+    align-items: start;
+    align-content: start;
+    padding: 6px;
+  }
+  .club-fit > .club-boardpanel > * {
+    grid-column: 2;
+    min-width: 0;
+    margin-block: 0;
+  }
+  .club-fit > .club-boardpanel > :is(.duel-grid, .borough-grid, .archive-grid, .region-board) {
+    grid-column: 1;
+    grid-row: 1 / span 9;
+    width: var(--room);
+    margin: 0;
+  }
+  .club-fit > .club-boardpanel > .duel-grid {
+    border-width: 4px;
+    gap: 1px;
+  }
+  .club-fit .tic-cell {
+    min-height: 0;
+  }
+  .club-fit .tic-mark {
+    font-size: calc(var(--room) / 4);
+  }
+  .club-fit > .club-boardpanel > .archive-grid {
+    width: max(22px + var(--cols) * 26px, (var(--room) - 22px) * var(--cols) / var(--rows) + 22px);
+  }
+  .club-fit .crate-top {
+    line-height: 1;
+  }
+  .club-fit > .club-boardpanel > .region-board {
+    grid-template-columns: repeat(var(--garden-size), minmax(0, 1fr));
+    width: max(var(--room), var(--garden-size) * 32px);
+  }
+  .club-fit .region-cell {
+    min-height: 0;
+  }
+  .club-fit > .club-boardpanel > :is(.duel-modes, .duel-strengths) {
+    order: 1;
+  }
+  .plan-offers {
+    margin: 2px 0;
+  }
+  .plan svg {
+    height: 27px;
+  }
+  .plan,
+  .plan.chosen {
+    padding-block: 2px 4px;
+  }
+  .plan-tray .build-confirm {
+    margin-top: 2px;
+  }
+}
+@media (min-width: 600px) and (max-width: 800px) and (max-height: 500px) and (orientation: landscape) {
+  /* The bottom bar leads back to the games room, so its button makes way. */
+  .club-gameheading:has(~ .club-fit) > div.row {
+    display: none;
+  }
+  .club-fit > .club-boardpanel {
+    --room: max(200px, 100svh - 148px);
   }
 }
