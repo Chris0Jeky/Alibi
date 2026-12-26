@@ -23,7 +23,7 @@ for the exact generated manifest: its allowlists are not an exhaustive manifest 
 
 Fixtures reproduce plugin-free Capacitor CLI 8.5.2 output. Settings, app script and variables
 come from `installGradlePlugins` / `handleCordovaPluginsGradle` in the
-[pinned CLI source](https://github.com/ionic-team/capacitor/blob/8.5.2/cli/src/android/update.ts).
+[8.5.2 CLI source](https://github.com/ionic-team/capacitor/blob/8.5.2/cli/src/android/update.ts).
 The module script derives from the
 [pinned template](https://github.com/ionic-team/capacitor/blob/8.5.2/capacitor-cordova-android-plugins/build.gradle),
 with the CLI's empty-dependency substitution and explicit variables-file import, as confirmed
@@ -41,13 +41,16 @@ plugins or CLI updates require explicit policy/fixture review rather than automa
 
 The installed CLI moved from 8.5.2 to 8.7.1 with #987, while `@capacitor/android` and
 `@capacitor/core` stay at 8.5.2. The five fixtures and their hashes did not change. The review
-compared the two packages as published on npm: every file that writes these inputs is byte for byte
-the same (`dist/android/update.js`, `dist/android/common.js`, `dist/cordova.js`, `dist/common.js`,
-`dist/util/template.js`), and so is every file in the unpacked
-`assets/capacitor-cordova-android-plugins.tar.gz` template. The differences are in iOS, migration,
-doctor, web copy, telemetry and command setup. So the 8.5.2 source links above still describe the
-code that runs. A test now compares the version recorded in `android/gradle/generated-inputs.json`
-with the installed CLI, so the next update cannot skip this step unnoticed.
+compared the two packages as published on npm: every file that writes these inputs, and the helpers
+they use, is byte for byte the same (`dist/android/update.js`, `dist/cordova.js`,
+`dist/util/template.js`; `dist/android/common.js`, `dist/common.js`, `dist/config.js`,
+`dist/plugin.js`), and so is every file in the unpacked
+`assets/capacitor-cordova-android-plugins.tar.gz` template. The code that differs is in iOS,
+migration, doctor, web copy, telemetry and command setup, and the CLI now asks for `tar` 8, which
+this repository already used. The native workflow's sync step also accepted 8.7.1's real output on
+#987. So the 8.5.2 source links above still describe the code that runs. A test compares the version
+in `android/gradle/generated-inputs.json` with the CLI in `package-lock.json`, so the next update
+cannot skip this step unnoticed.
 
 ## Manifest review regression and verification
 

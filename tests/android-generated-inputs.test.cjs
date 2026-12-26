@@ -105,7 +105,7 @@ test('post-build checking permits outputs but not additional source inputs', (t)
   assert.deepEqual(checkGeneratedInputs(root), []);
 });
 
-test('the reviewed output names the Capacitor CLI that is installed', () => {
+test('the reviewed output names the Capacitor CLI in the lock file', () => {
   const lock = require('../package-lock.json');
   const { capacitorVersion } = require('../android/gradle/generated-inputs.json');
   assert.equal(
