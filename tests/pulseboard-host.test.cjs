@@ -604,12 +604,14 @@ const unwritable = () => {
 
 test('an old opt-out that cannot be recorded is kept from the first script on: no request at all', () => {
   const local = unwritable();
-  const h = integrated(local, {}, 'interactive');
-  assert.deepEqual(h.fetches, [], 'the SDK asks and counts nothing while it starts');
-  h.ready();
-  h.emit('pagehide');
-  h.flush();
-  assert.deepEqual(h.fetches, [], 'nor when the page is left before the first flush');
+  const stays = integrated(local, {}, 'interactive');
+  assert.deepEqual(stays.fetches, [], 'the SDK asks and counts nothing while it starts');
+  stays.ready();
+  stays.flush();
+  assert.deepEqual(stays.fetches, [], 'nor at its first flush');
+  const leaves = integrated(local, {}, 'interactive');
+  leaves.emit('pagehide');
+  assert.deepEqual(leaves.fetches, [], 'nor when the page is left before the host could answer');
   assert.equal(local.map.has(OLD), true, 'the old opt-out stays for the next visit');
 });
 
@@ -627,18 +629,28 @@ test('that player can still turn sharing on for the page', () => {
   h.flush();
   assert.equal(h.fetches.length, 1);
   assert.match(h.fetches[0].url, /\/v1\/collect-stat\/alibi$/);
+  assert.deepEqual(
+    h.fetches[0].body.counts.map((c) => c.route),
+    ['other'],
+    'under the page it happened on, not the front page',
+  );
 });
 
 test("a browser's own Global Privacy Control outlasts a failed opt-out", () => {
-  const local = unwritable();
   // Browsers answer from Navigator.prototype.
-  const browser = Object.create({ globalPrivacyControl: true });
-  const h = integrated(local, browser, 'interactive');
-  h.ready();
-  assert.equal(h.context.Pulseboard.consent.get().blocked, true);
-  assert.equal(h.context.Pulseboard.consent.set({ counts: true }).counts, false);
-  h.flush();
-  assert.deepEqual(h.fetches, []);
+  // An extension may set it on the navigator itself.
+  const extension = Object.defineProperty({}, 'globalPrivacyControl', {
+    value: true,
+    configurable: true,
+  });
+  for (const navigator of [Object.create({ globalPrivacyControl: true }), extension]) {
+    const h = integrated(unwritable(), navigator, 'interactive');
+    h.ready();
+    assert.equal(h.context.Pulseboard.consent.get().blocked, true);
+    assert.equal(h.context.Pulseboard.consent.set({ counts: true }).counts, false);
+    h.flush();
+    assert.deepEqual(h.fetches, []);
+  }
 });
 
 test('the Settings panel and its notice hint show only while the SDK shows something', () => {

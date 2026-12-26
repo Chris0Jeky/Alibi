@@ -14,7 +14,7 @@ queued a landing `page.view`, on every visit.
 
 `src/pulseboard-host.js` runs before the SDK. When the write fails it now sets
 `navigator.globalPrivacyControl` to `true` on this page. The SDK already reads that signal before
-anything else and sends nothing under it. Once the page is ready the host gives the SDK the all-off
+it asks or counts anything and sends nothing under it. Once the page is ready the host gives the SDK the all-off
 choice, as before, and then removes the property, so the browser's own setting is back and the
 switches in Settings work. The page's own scripts are the only readers; nothing is stored.
 
@@ -25,11 +25,14 @@ a hook that a host can set before the start. If one arrives, it can replace thes
 
 - `tests/pulseboard-host.test.cjs` runs the real pinned SDK behind the real host with
   `readyState: 'interactive'`, as a browser does for deferred scripts. Two of its three new tests
-  fail without the change. They cover: no request at start, on leaving, or after the flush; a later
+  fail without the change; the third guards the browser's own signal. They cover: no request at start, on leaving, or after the flush; a later
   choice to share still counts; a browser's own Global Privacy Control still blocks everything.
 - `tests/browser_observatory.py` repeats it in Chromium with a local stand-in for the collector.
 
 ## Limits
 
+- A player who then turns Diagnostics on sends no loading times until the next page load, because the
+  SDK starts measuring those only once, at its start.
+- The answer cannot be stored while the browser refuses, so this repeats on every load, as before.
 - Where the browser refuses the property itself, the earlier behaviour remains.
 - Not tried in Firefox or Safari, and not against the live collector.

@@ -49,8 +49,10 @@
       } catch {
         migrationFailed = true;
         const nav = g.navigator;
-        Object.defineProperty(nav, 'globalPrivacyControl', { value: true, configurable: true });
-        release = () => delete nav.globalPrivacyControl;
+        if (nav.globalPrivacyControl !== true) {
+          Object.defineProperty(nav, 'globalPrivacyControl', { value: true, configurable: true });
+          release = () => delete nav.globalPrivacyControl;
+        }
       }
     }
     if (!migrationFailed) for (const key of old) ls.removeItem(key);
@@ -177,8 +179,10 @@
     if (migrationFailed) {
       try {
         sdk()?.consent?.set?.({ counts: false, diagnostics: false, journeys: false });
-        // The SDK holds the choice now, so a later one in Settings counts again.
+        // The SDK holds the choice now, so a later one in Settings counts again. It skipped its landing
+        // route while blocked; with everything off, naming it sends nothing.
         release();
+        sdk()?.route?.(routeOf(g.location?.hash));
       } catch {}
     }
     try {
