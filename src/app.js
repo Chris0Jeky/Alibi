@@ -219,18 +219,9 @@
           .filter((s) => typeof s === 'string' && s.length < 90)
           .slice(0, 3000);
     }
-    for (const p of await store.getAll('packs'))
-      try {
-        const safe = C.validatePack(p, false);
-        if (
-          packs.some((x) => x.id === safe.id) ||
-          safe.puzzles.some((p) => all().some((q) => q.id === p.id))
-        )
-          throw Error('Pack ID collision');
-        packs.push(safe);
-      } catch {
-        quarantined++;
-      }
+    const installed = await readPackCatalogue();
+    packs = installed.packs;
+    quarantined += installed.rejected;
     for (const r of await store.getAll('runs'))
       try {
         validateRun(r);
@@ -2949,26 +2940,9 @@
     while (packDirty) {
       packDirty = false;
       try {
-        const next = [starter];
-        let damaged = false;
-        for (const stored of await store.getAll('packs')) {
-          try {
-            const safe = C.validatePack(stored, false);
-            if (
-              next.some(
-                (p) =>
-                  p.id === safe.id ||
-                  safe.puzzles.some((q) => p.puzzles.some((x) => x.id === q.id)),
-              )
-            )
-              throw Error('Pack collision');
-            next.push(safe);
-          } catch {
-            damaged = true;
-          }
-        }
-        packs = next;
-        if (damaged) toast('A stored pack needs attention. Export your data.', true);
+        const installed = await readPackCatalogue();
+        packs = installed.packs;
+        if (installed.rejected) toast('A stored pack needs attention. Export your data.', true);
         const list = $('#pack-list');
         if (!list) {
           toast('Collection changed in another tab. Reopen the list to refresh.');
@@ -2996,6 +2970,31 @@
       }
     }
     packSync = false;
+  }
+  // Startup and cross-tab refresh both rebuild from storage order. A rejected row must
+  // reserve neither its pack ID nor any valid puzzle IDs preceding the collision.
+  async function readPackCatalogue() {
+    const rows = await store.getAll('packs');
+    const accepted = [starter],
+      packIds = new Set([starter.id]);
+    const puzzleIds = new Set(rows.length ? starter.puzzles.map((puzzle) => puzzle.id) : []);
+    let rejected = 0;
+    for (const row of rows) {
+      try {
+        const safe = C.validatePack(row, false);
+        // validatePack rejects duplicate IDs within the row; these sets cover earlier rows.
+        if (packIds.has(safe.id) || safe.puzzles.some((puzzle) => puzzleIds.has(puzzle.id))) {
+          rejected++;
+          continue;
+        }
+        packIds.add(safe.id);
+        for (const puzzle of safe.puzzles) puzzleIds.add(puzzle.id);
+        accepted.push(safe);
+      } catch {
+        rejected++;
+      }
+    }
+    return { packs: accepted, rejected };
   }
   async function importPack(file) {
     if (file.size > 3 * 1024 * 1024) throw Error('Pack exceeds 3 MB.');
