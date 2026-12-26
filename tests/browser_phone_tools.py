@@ -115,8 +115,34 @@ with sync_playwright() as pw:
         a, b = cover.bounding_box(), page.locator('.board-card').bounding_box()
         check(all(abs(a[k] - b[k]) <= 3 for k in a), f'{width}x{height}: the pause covers the whole card', json.dumps([a, b]))
         if not phone:
+            # The table of an Alibi file is there whole beside each of its clues, with its tools.
+            page.evaluate('() => { location.hash = "#/play/bellweather-dossier-02@1"; }')
+            page.wait_for_function('() => AlibiDiagnostics.getCurrent()?.puzzle.id === "bellweather-dossier-02"')
+            page.locator('.logic-table').wait_for()
+            page.locator('dialog[open]').wait_for()
+            page.keyboard.press('Escape')
+            page.locator('dialog[open]').wait_for(state='detached')
+            clues = page.locator('.evidence-list > *')
+            check(clues.count() == 9, f'{width}x{height}: nine clues')
+            for i in range(9):
+                found = clues.nth(i).evaluate("""(clue) => {
+                  scrollTo({ top: 0, behavior: 'instant' });
+                  clue.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+                  const c = clue.getBoundingClientRect(), t = document.querySelector('.logic-table').getBoundingClientRect();
+                  return { clue: [c.top, c.bottom, c.left], table: [t.top, t.bottom, t.right] };
+                }""")
+                check(found['table'][0] >= -1 and found['table'][1] <= height + 1 and found['clue'][0] >= -1 and found['clue'][1] <= height + 1 and found['clue'][2] >= found['table'][2], f'{width}x{height}: clue {i + 1} beside the whole table', found)
+            # Marking a clue or a square draws the page again; the clues stay where they were.
+            before = page.evaluate("document.querySelector('.evidence-column').scrollTop")
+            clues.nth(8).click()
+            page.locator('.logic-cell').nth(5).click()
+            page.wait_for_function('() => AlibiDiagnostics.getCurrent().moves > 0')
+            after = page.evaluate("document.querySelector('.evidence-column').scrollTop")
+            check(before > 0 and abs(before - after) <= 1, f'{width}x{height}: a mark leaves the clues where they were', [before, after])
+            page.evaluate('() => { location.hash = "#/play/sudoku-01@1"; }')
+            page.wait_for_function('() => AlibiDiagnostics.getCurrent()?.puzzle.id === "sudoku-01"')
             # Enlarging a board gives it more room, and a large picture opens whole.
-            page.locator('.paused-cover button').first.click()
+            page.locator('.board-scroll').wait_for()
             page.locator('#play-zoom').click()
             frame = "() => { const f = document.querySelector('[data-scroll-key]'); return [f.scrollWidth - f.clientWidth, f.clientWidth, f.scrollHeight - f.clientHeight, f.clientHeight]; }"
             found = page.evaluate(frame)

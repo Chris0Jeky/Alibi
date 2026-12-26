@@ -545,6 +545,22 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* The clues of an Alibi file scroll on their own, so its table stays beside them. */
+@media screen and (min-width: 801px) and (min-height: 501px) {
+  .player-grid:has(.logic-table) > .evidence-column {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+  }
+  .logic-table {
+    grid-template-rows: minmax(44px, auto);
+  }
+  .logic-cell {
+    aspect-ratio: auto;
+    height: clamp(48px, 9vh, 88px);
+  }
+}
 /* The phone also gives its bars to the board. */
 @media (min-width: 600px) and (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
   html:has(.playing .board-scroll) {
