@@ -1,4 +1,4 @@
-"""A phone shows a game's whole board together with the keys that play it, upright and on its side."""
+"""A phone, a tablet and a laptop show a game's whole board together with the keys that play it."""
 import os
 from playwright.sync_api import sync_playwright
 
@@ -15,6 +15,7 @@ GAMES = {
 PHONES = {
     (390, 763): list(GAMES), (412, 800): list(GAMES), (390, 664): ['duel', 'tictactoe', 'archive', 'regiongardens'],
     (844, 390): list(GAMES), (915, 412): list(GAMES), (844, 340): list(GAMES), (667, 375): list(GAMES), (320, 568): [],
+    (768, 1024): list(GAMES), (1280, 800): list(GAMES), (1366, 650): ['duel', 'tictactoe', 'regiongardens'],
 }
 MEASURE = """([board, keys]) => {
   const panel = document.querySelector('.club-boardpanel'), b = panel.querySelector(':scope > ' + board), nav = document.querySelector('.mobile-nav');
@@ -58,7 +59,7 @@ with sync_playwright() as pw:
     errors = []
     for (width, height), whole in PHONES.items():
         context = browser.new_context(
-            viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+            viewport={'width': width, 'height': height}, is_mobile=width < 1000, has_touch=width < 1000,
             service_workers='block', reduced_motion='reduce',
         )
         context.route(lambda url: not url.startswith(URL), lambda route: route.abort())

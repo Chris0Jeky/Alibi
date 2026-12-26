@@ -2946,9 +2946,10 @@ body.club-experiment {
     font-size: 10px;
   }
 }
-/* A game on a phone: the whole board with the keys that play it. The board gives up height, never
-   the keys; who plays, and how strongly, waits below. */
-@media (max-width: 600px) and (orientation: portrait) {
+/* A game on a phone or a laptop: the whole board with the keys that play it. The board gives up height,
+   never the keys; who plays, and how strongly, waits below. */
+@media (max-width: 600px) and (orientation: portrait),
+  (min-width: 601px) and (min-height: 501px) and (max-height: 1100px) {
   .shell:has(.club-fit) .main {
     padding-block-start: 8px;
   }
@@ -2978,8 +2979,11 @@ body.club-experiment {
     margin-top: 16px;
   }
   .club-fit > .club-boardpanel > .duel-grid {
-    width: min(100%, max(250px, 100svh - 380px));
+    width: min(100%, max(250px, 100svh - var(--more, 0px) - 380px));
     margin-inline: auto;
+  }
+  .club-fit .tic-mark {
+    font-size: clamp(56px, (100svh - var(--more, 0px) - 380px) / 5, 86px);
   }
   .club-fit > .club-boardpanel > .duel-scores {
     width: 100%;
@@ -2988,13 +2992,13 @@ body.club-experiment {
     margin-top: 12px;
   }
   .club-fit .region-board {
-    width: min(100%, max(var(--garden-size) * 46px, 100svh - 395px));
+    width: min(100%, 440px, max(var(--garden-size) * 46px, 100svh - var(--more, 0px) - 395px));
   }
   .borough-meta {
     margin-bottom: 8px;
   }
   .borough-grid {
-    width: min(100%, max(240px, 100svh - 520px));
+    width: min(100%, max(240px, 100svh - var(--more, 0px) - 520px));
     padding: 5px;
   }
   .plan-tray {
@@ -3021,13 +3025,35 @@ body.club-experiment {
     margin-top: 2px;
   }
   .archive-grid {
-    width: min(100%, max(var(--cols) * 30px, (100svh - 465px) * var(--cols) / var(--rows)));
+    width: min(
+      100%,
+      max(var(--cols) * 30px, (100svh - var(--more, 0px) - 465px) * var(--cols) / var(--rows))
+    );
   }
   .archive-status {
     margin-top: 6px;
   }
+  .club-fit .club-playtools {
+    margin-top: 10px;
+  }
   .direction-pad {
     margin: 4px auto 8px;
+  }
+}
+@media (min-width: 601px) and (min-height: 501px) and (max-height: 1100px) {
+  .club-fit {
+    --more: 40px;
+  }
+  .shell:has(.club-fit) .main {
+    padding-block-start: 10px;
+  }
+  .club-gameheading:has(~ .club-fit) h1 {
+    font-size: 27px;
+  }
+}
+@media (min-width: 601px) and (max-width: 800px) and (min-height: 501px) {
+  .club-fit {
+    --more: 115px;
   }
 }
 /* On its side: the board on the left at full height, the rest beside it. */

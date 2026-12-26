@@ -697,7 +697,8 @@ test('shell and content stay inside the existing ceilings', async (t) => {
     // Desk attribution targets (#501, unreleased) measured 34,112: +384.
     // #580 Duel short-landscape layout measures 34,157 -> 34,427 gzip (+270): +672 in total.
     // Five games fit one phone screen, both ways round, 2026-12-26: 34,244 -> 34,637: +864 in total.
-    ['alibi.', 33 * 1024 + 864],
+    // The same on a laptop or a tablet: 34,722: +992 in total.
+    ['alibi.', 33 * 1024 + 992],
   ]) {
     await t.test(`${prefix} asset stays within its download budget`, () => {
       const files = fs
