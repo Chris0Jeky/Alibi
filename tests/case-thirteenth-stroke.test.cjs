@@ -22,6 +22,14 @@ test('eight chapters in the order of the night, each with one answer', () => {
     const { solutions } = C.solveDefinition(p, 2, 1e6);
     assert.equal(solutions.length, 1, p.id);
   }
+  const times = book.chapters.map((c) => {
+    const [hour, minute] = c.time.split(':').map(Number);
+    return ((hour + 12) % 24) * 60 + minute; // counted from noon, so midnight falls in the middle
+  });
+  assert.deepEqual(
+    times,
+    [...times].sort((a, b) => a - b),
+  );
   const cast = book.cast.map((c) => c.name.split(' ')[0]);
   for (const p of pack.puzzles)
     for (const person of p.people || []) assert.ok(cast.includes(person.name || person), p.id);
@@ -86,16 +94,42 @@ test('what a chapter reveals is what its board shows', () => {
     true,
   );
 
+  assert.match(found('scene-midnight'), /^Victor Lorne is the only person .*clock room with Ada/);
+  assert.ok(!scene.roomNames.some((name) => /stair/i.test(name)), 'nobody stands on the way out');
+
+  const mark = puzzle('nonogram-dust');
+  assert.equal(
+    mark.solution.join('').match(/.{10}/g).join('\n').replaceAll('0', '.').replaceAll('1', '#'),
+    [
+      '..........',
+      '##........',
+      '.###...##.',
+      '..####.###',
+      '...######.',
+      '....####..',
+      '....###...',
+      '..####....',
+      '###..#....',
+      '.....##...',
+    ].join('\n'),
+    'a swallow with a forked tail',
+  );
+
   const steps = puzzle('trail-frost').solution;
   assert.equal(steps[0], 1);
   assert.equal(steps[30], 36, 'the last print is in a corner, at the mill gate');
-  assert.match(found('trail-frost'), /by every corner/); // the four corners are always on a full path
+  assert.match(found('trail-frost'), /five steps from the tower door/);
+  assert.match(found('trail-frost'), /over the whole square/);
 
   const parcels = puzzle('dossier-parcels'),
     who = parcels.solution.slice(4).indexOf(parcels.targetItem);
   assert.equal(parcels.categories[1].values[parcels.targetItem], 'brown paper parcel');
   assert.equal(parcels.people[who], 'Nell');
   assert.equal(parcels.categories[0].values[parcels.solution[who]], 'schoolroom');
+  assert.match(
+    found('dossier-parcels'),
+    /^Nell Ashby was in the schoolroom with the brown paper parcel/,
+  );
 
   assert.equal(puzzle('lightup-street').solution.filter((v) => v === 1).length, 10);
   assert.match(found('lightup-street'), /^Ten lamps/);
