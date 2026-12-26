@@ -665,7 +665,7 @@ class MobileQA(unittest.TestCase):
             self.assertTrue(page.evaluate('document.querySelector("#dialog").contains(document.activeElement)'), key)
         page.evaluate('location.hash = "#/casebooks"')
         expect(page.locator('#dialog')).not_to_be_visible()
-        expect(page.locator('.book-card')).to_have_count(5)
+        expect(page.locator('.book-card')).to_have_count(6)
         self.assertEqual(page.evaluate('document.activeElement.id'), 'main')
         page.evaluate('location.hash = "#/play/bridges-01@1"')
         expect(page.locator('#dialog[open]')).to_be_visible()  # Route leave did not mark it seen.
