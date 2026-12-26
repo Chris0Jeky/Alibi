@@ -23,3 +23,7 @@ On the normal square-array input, precompute the cells of each tank's bottom-to-
 
 GitHub-hosted exact-head jobs, public origins, physical Android/TalkBack and installed native host not exercised. Source bytes naturally change engine build hashes, but no official puzzle definitions, revisions, evidence certificates or save identity change. Existing validation remains mandatory. The code touches the bounded Aquarium solver used in validation; first hosted full/budget/source/import and browser gates should remain required. Do not infer savings on hosted runners from this one VM. If #1019's Castle fixture change also lands, do not add the Aquarium savings of the four eliminated fixture proofs a second time. No merge, deploy, paid review or manually triggered hosted run. Owner decisions in HUMAN_TODO.md unchanged.
 
+
+## Update, 26 December 2026
+
+Merged with main, the change above put the precached shell 368 bytes over its ceiling (`tests/budget.test.cjs`). The separate per-tank layer table is gone: a tank's layer is now found by comparing its row, and the counts start from `lineCounts(p, [])`. The shell measures 1,444,265 bytes, 15 under the unchanged ceiling. Against main, 40,000 random small boards gave the same solutions, order, node counts and errors, apart from the wording of one TypeError when `tanks` is a string. The 44 catalogue boards solve in 4.2 s here, against 15.5 s on main and 4.1 s with the layer table.
