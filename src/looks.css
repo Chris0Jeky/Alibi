@@ -381,6 +381,11 @@ Paper and Evening appearance still choose light or dark panels in each look. */
     content: '';
     pointer-events: none;
   }
+  /* The Android preview keeps the room's plain colour: its test phone draws in software, and the light
+     over the whole screen crashed it. */
+  html[data-look].lk-plain body::before {
+    content: none !important;
+  }
   html[data-look] .shell.playing {
     background: none;
   }

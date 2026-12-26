@@ -43,6 +43,7 @@ never sees a puzzle or a save. The choice stays in this browser, under a key of 
   const style = doc.createElement('style');
   style.textContent = 'LOOKS_CSS';
   doc.head.append(style);
+  root.classList.toggle('lk-plain', G.ALIBI_BUILD_TARGET === 'android');
   // Daylight is a setting of the table; the other pages follow it from the first one opened.
   root.classList.toggle('tb-daylight', /"day":true/.test(read('alibi:table:v1')));
   show(read(KEY));

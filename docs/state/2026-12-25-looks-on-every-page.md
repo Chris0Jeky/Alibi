@@ -27,6 +27,11 @@ left as they are.
 - The living atlas (`#/lab`) counts as the games room, whose third room it is. The club journal
   (`#/club`) does not: it is a journal, and has the look.
 - The standalone file keeps the ordinary colours, as before.
+- The Android preview app keeps each room's plain colour, without its light. With the light over the whole
+  screen the emulator of `Verify Android native host` crashed in most runs (a segmentation fault in its
+  software renderer). Lighter forms that scroll with the page crashed or missed the 10-second limit on one
+  answer in about half of them. Without the light 8 of 8 runs passed. A real phone was not tried; the website
+  has the light on every device.
 
 ## Where it is
 
@@ -38,7 +43,7 @@ left as they are.
 
 ## Limits raised
 
-- The precached shell: 1.32 MiB + 60,160 bytes to + 78,272, because the looks (17.6 KB) join it.
+- The precached shell: 1.32 MiB + 60,160 bytes to + 78,400, because the looks (17.7 KB) join it.
 - The looks file: 5 to 5.5 KiB gzip.
 
 ## Verified
