@@ -150,17 +150,22 @@ for (const interrupt of ['edit', 'replace', 'navigate']) {
   });
 }
 
-for (const value of [
-  null,
-  {},
-  initial,
-  { solutions: [] },
-  { solutions: [initial.solution, initial.solution] },
-  { solutions: [initial.solution, initial.solution, initial.solution] },
-  { solutions: [{ ...initial.solution, victim: 99 }] },
-  { solutions: [initial.solution, {}] },
+// The generated puzzle contains its creation timestamp. Keep fixture data out of case IDs:
+// reports from independent runs must refer to the same eight cases by stable names.
+for (const [label, value] of [
+  ['null reply', null],
+  ['empty object', {}],
+  ['puzzle instead of solver response', initial],
+  ['zero solutions without diagnosis', { solutions: [] }],
+  ['two identical solutions', { solutions: [initial.solution, initial.solution] }],
+  [
+    'three identical solutions',
+    { solutions: [initial.solution, initial.solution, initial.solution] },
+  ],
+  ['out-of-range victim', { solutions: [{ ...initial.solution, victim: 99 }] }],
+  ['second solution is empty', { solutions: [initial.solution, {}] }],
 ]) {
-  test(`malformed draft reply cannot enable publication: ${JSON.stringify(value)}`, async () => {
+  test(`malformed draft reply cannot enable publication: ${label}`, async () => {
     const h = fixture();
     h.context.markCurrentVerified();
     const pending = h.context.verify();
