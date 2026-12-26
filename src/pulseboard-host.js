@@ -14,8 +14,11 @@
   if (g.ALIBI_CONFIG?.standalone !== false || typeof document === 'undefined') return;
   // The statistics embed (0.11.3-0.14.0) kept its choice under other keys. An opt-out there becomes an
   // all-off SDK choice in the SDK's stored shape before the SDK loads; then every old key goes.
-  // When the v3 write throws, the legacy opt-out is kept and settle() repeats it via the SDK.
-  let migrationFailed = false;
+  // When the v3 write throws, the legacy opt-out is kept and settle() repeats it via the SDK. Until then
+  // the browser itself says no: the SDK starts before settle() and would ask for the region and count the
+  // landing view, but under Global Privacy Control it sends nothing (#401).
+  let migrationFailed = false,
+    release = () => {};
   try {
     const ls = g.localStorage,
       V3 = 'pulseboard:consent:v3:alibi',
@@ -45,6 +48,11 @@
         );
       } catch {
         migrationFailed = true;
+        const nav = g.navigator;
+        if (nav.globalPrivacyControl !== true) {
+          Object.defineProperty(nav, 'globalPrivacyControl', { value: true, configurable: true });
+          release = () => delete nav.globalPrivacyControl;
+        }
       }
     }
     if (!migrationFailed) for (const key of old) ls.removeItem(key);
@@ -171,6 +179,10 @@
     if (migrationFailed) {
       try {
         sdk()?.consent?.set?.({ counts: false, diagnostics: false, journeys: false });
+        // The SDK holds the choice now, so a later one in Settings counts again. It skipped its landing
+        // route while blocked; with everything off, naming it sends nothing.
+        release();
+        sdk()?.route?.(routeOf(g.location?.hash));
       } catch {}
     }
     try {
