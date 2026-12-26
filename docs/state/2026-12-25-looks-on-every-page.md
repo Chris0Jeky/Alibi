@@ -30,7 +30,8 @@ left as they are.
 - The Android preview app has the looks around its puzzles only, as `main` has them today. With the looks on
   its pages the emulator of `Verify Android native host` crashed in most runs (a segmentation fault in its
   software renderer), and once in 14 even without the light behind the pages; `main` never did in 143. The
-  cause was not found, and a real phone was not tried. `dressed()` holds the exception.
+  cause was not found, and a real phone was not tried. `dressed()` held the exception until
+  [the emulator's own fault](2026-12-26-looks-in-the-android-preview.md) was found.
 
 ## Where it is
 

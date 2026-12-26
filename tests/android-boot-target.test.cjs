@@ -107,20 +107,23 @@ test('web recovery retains explicit service-worker shell repair', () => {
   assert.match(recovery.html, /Refresh app files/);
 });
 
-test('the looks cover every page of the site, and in the Android preview the puzzles only', () => {
+test('the looks cover the same pages on the site and in the Android preview', () => {
   const site = {},
-    preview = {};
+    preview = {},
+    file = {};
   boot(undefined, site);
   boot('android', preview);
+  boot('standalone', file);
   assert.equal(site.root.dataset.look, 'desk', 'the waiting screen of the site has the look');
-  assert.equal(preview.root.dataset.look, undefined);
+  assert.equal(preview.root.dataset.look, 'desk', 'and so does that of the preview');
+  assert.equal(file.root.dataset.look, undefined, 'the standalone file has no looks');
   const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.js'), 'utf8'),
-    source = app.match(/ {2}const android = [\s\S]*?;\n/)[0],
+    source = app.match(/ {2}const dressed = [\s\S]*?;\n/)[0],
     covered = (target) =>
       ['home', 'library', 'settings', 'play', 'salon', 'lab', 'quiet'].filter((page) =>
         vm.runInNewContext(`${source} dressed()`, { ALIBI_BUILD_TARGET: target, route: { page } }),
       );
   assert.deepEqual(covered(undefined), ['home', 'library', 'settings', 'play']);
-  assert.deepEqual(covered('android'), ['play']);
+  assert.deepEqual(covered('android'), covered(undefined));
   assert.match(app, /\$\{dressed\(\) \? 'dressed' : ''\}/, 'the shell asks the same question');
 });
