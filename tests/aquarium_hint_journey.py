@@ -32,7 +32,8 @@ def hint(page):
     button.focus()
     button.press('Enter')
     dialog = page.locator('dialog[open]')
-    expect(dialog.locator('#dialog-title')).to_be_focused()
+    # A wrong entry is told at once: the focus is then on the button that reads the message out.
+    expect(dialog.locator('#dialog-title:focus, .btn[aria-describedby="hint-told"]:focus')).to_have_count(1)
     return dialog, button
 
 
@@ -49,13 +50,13 @@ def trap_answer(page):
       AlibiCore.loadInsights = async () => {
         const insights = await load();
         if (!wrapped) {
-          const deduction = insights.deduction;
-          insights.deduction = (p, s) => {
+          const hint = insights.hint;
+          insights.hint = (p, s, until) => {
             const publicPuzzle = new Proxy(p, {get(target, key) {
               if (key === 'solution') throw Error('Hint read the hidden answer');
               return target[key];
             }});
-            return window.aquariumHint = deduction(publicPuzzle, s);
+            return window.aquariumHint = hint(publicPuzzle, s, until);
           };
           wrapped = true;
         }

@@ -20,7 +20,8 @@ function fixture(method) {
   });
   const shown = [],
     messages = [],
-    deductions = [];
+    deductions = [],
+    walked = [];
   const modal = { firstChild: {}, open: method === 'reviewRecord' };
   const context = {
     current: {
@@ -43,6 +44,7 @@ function fixture(method) {
     clone: (value) => JSON.parse(JSON.stringify(value)),
   };
   context.root = context;
+  context.performance = performance;
   vm.createContext(context);
   vm.runInContext(
     app.slice(start, end) +
@@ -53,7 +55,7 @@ function fixture(method) {
     context,
   );
   const insights = {
-    deduction: (p, s) => {
+    hint: (p, s) => {
       deductions.push([p, s]);
       return { rule: 'Clue', message: 'Forced.', cells: [0], value: 1 };
     },
@@ -61,6 +63,7 @@ function fixture(method) {
       deductions.push([p, s]);
       return ['Completed.'];
     },
+    walk: (box, puzzle, hint) => walked.push([box, puzzle, hint]),
   };
   return {
     context,
@@ -68,6 +71,7 @@ function fixture(method) {
     shown,
     messages,
     deductions,
+    walked,
     resolve: () => resolve(insights),
     reject,
     run: () => context[method](),
@@ -85,6 +89,12 @@ for (const method of ['showHint', 'reviewRecord', 'forced']) {
     assert.equal(f.deductions.length, 1);
     assert.equal(f.deductions[0][1], f.context.current.state);
     assert.equal(f.shown.length, 1);
+    // The sheet marks the squares of the hint that it shows, on the board that it was made for.
+    assert.equal(f.walked.length, method === 'showHint' ? 1 : 0);
+    if (method === 'showHint') {
+      assert.equal(f.walked[0][1], f.context.current.puzzle);
+      assert.equal(f.walked[0][2].message, 'Forced.');
+    }
   });
   for (const [name, change] of [
     [
