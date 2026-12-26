@@ -590,20 +590,76 @@
       starter = 'nonogram-01',
       // The first screen of a phone offers one short case; everything else is further down.
       firstCase = root.ALIBI_CASEBOOKS[0],
+      done = (r) => r.firstCompletedAt || r.completedAt,
+      // Chapters of a continuous story only: standalone records are ordinary puzzles as well.
+      bookOf = (id) =>
+        root.ALIBI_CASEBOOKS.find(
+          (b) => b.format === 'continuous' && b.chapters.some((c) => c.id === id),
+        ),
+      // The casebook read last, at its next open chapter.
+      onward = runs
+        .filter(done)
+        .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+        .map((r) => {
+          const book = bookOf(r.puzzle?.id);
+          if (!book) return null;
+          const isOpen = (c) =>
+              puzzles.some((p) => p.id === c.id) &&
+              !runs.some((x) => x.puzzle?.id === c.id && done(x)),
+            i = book.chapters.findIndex((c) => c.id === r.puzzle.id),
+            next = book.chapters.slice(i + 1).find(isOpen) || book.chapters.find(isOpen);
+          return (
+            next && {
+              book,
+              next,
+              at: r.updatedAt || '',
+              puzzle: puzzles.find((p) => p.id === next.id),
+            }
+          );
+        })
+        .find(Boolean),
+      // A story that nobody has begun, for the player who has finished what there was.
+      fresh = root.ALIBI_CASEBOOKS.find(
+        (b) =>
+          b.format === 'continuous' &&
+          b.chapters.every((c) => puzzles.some((p) => p.id === c.id)) &&
+          !runs.some((r) => b.chapters.some((c) => c.id === r.puzzle?.id)),
+      ),
+      // A chapter in progress opens inside its casebook, so that its end leads to the next one.
+      open = active && {
+        place: esc(active.puzzle.title),
+        button: active.clubId
+          ? go('Continue your game →', 'salon', active.clubId)
+          : `<button class="btn" data-action="story-play" data-id="${esc(active.key)}" data-book="${esc(bookOf(active.puzzle.id)?.id || '')}">Continue your puzzle →</button>`,
+      },
+      story = onward
+        ? {
+            place: `${esc(onward.book.title)}, chapter ${onward.book.chapters.indexOf(onward.next) + 1} of ${onward.book.chapters.length}: ${esc(onward.next.name)}`,
+            button: `<button class="btn" data-action="open" data-id="${esc(onward.puzzle.id)}@${onward.puzzle.revision}" data-book="${esc(onward.book.id)}">Read on →</button>`,
+          }
+        : !active &&
+          solved &&
+          fresh && {
+            place: `${esc(fresh.title)}. ${esc(fresh.tagline)}`,
+            button: go('Open the casebook →', 'casebooks', fresh.id),
+          },
+      // First what was played last. The letter on the desk keeps the open puzzle either way.
+      first = open && !(story && onward.at > (active.updatedAt || '')) ? open : story,
+      letter = open || (onward && story),
       t = stories[hero],
       media = root.ALIBI_MEDIA || {};
     let target = t.target;
     if (t.id === 'glasshouse' || t.id === 'night-train')
       target = root.ALIBI_CASEBOOKS.find((b) => b.artwork === t.id)?.id || target;
     return `${status()}<section class="club-welcome"><div><span class="eyebrow">THE ALIBI PUZZLE CLUB <span class="club-new">AFTER HOURS / PREVIEW</span></span><h1>Make yourself at home.</h1>${
-      active || solved || !puzzles.some((p) => p.id === firstCase.chapters[0].id)
-        ? ''
-        : `<p class="club-start">Small cases and puzzles to solve by thinking. Free, no account.<button class="btn" data-action="story-play" data-id="${firstCase.chapters[0].id}" data-book="${firstCase.id}">Solve your first case →</button></p>`
-    }</div><div class="club-weather"><span class="weather-dot"></span>${esc(t.weather)}<small>A fictional forecast. A real place to think.</small></div></section><div class="club-opening"><article class="club-hero palette-${t.palette}" data-theatre-story="${t.id}"><img data-adaptive-image="hero-${t.id}-photo" src="${esc(media[t.id])}" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"><a data-adaptive-credit hidden href="${esc(root.ALIBI_DELIVERY?.['hero-' + t.id + '-photo']?.source)}" target="_blank" rel="noopener noreferrer">${esc(root.ALIBI_DELIVERY?.['hero-' + t.id + '-photo']?.credit)}</a><div class="hero-vignette"></div><div class="hero-topline"><span>TONIGHT’S EDITION <b>${String(hero + 1).padStart(2, '0')}</b></span><span class="hero-seal">A<br>CLUB</span></div><div class="hero-copy"><div class="eyebrow">${t.tag}</div><h2>${t.title.replace('\n', '<br>')}</h2><p>${t.copy}</p>${go(t.cta + ' <span>↗</span>', t.page, target, 'hero-cta')}</div><div class="hero-foot"><span>${esc(t.note)}</span><div>${B(state.settings.pinned === hero ? 'Unpin' : 'Pin this desk', 'pin', '', 'small quiet')}${B('Next edition →', 'rotate', '', 'small quiet')}</div></div></article><aside class="club-letter ${active ? 'has-run' : ''}"><div class="paperclip"></div><span class="eyebrow">LEFT ON YOUR DESK</span><div class="club-letter-art">${active ? emblem(active.puzzle.type) : emblem('desk', 0, true)}</div><h2>${active ? 'Right where you left it.' : 'A note from the club.'}</h2><p>${active ? esc(active.puzzle.title) : 'You don’t have to solve everything. Just find something worth wondering about.'}</p><span class="letter-handwriting">${active ? 'The evidence can wait.' : 'The kettle is on.'}</span>${
-      active
-        ? active.clubId
-          ? go('Continue your game →', 'salon', active.clubId)
-          : `<button class="btn" data-action="open" data-id="${esc(active.key)}">Continue your puzzle →</button>`
+      first
+        ? `<p class="club-start ${first === letter ? 'club-again' : ''}">${first.place}${first.button}</p>`
+        : solved || !puzzles.some((p) => p.id === firstCase.chapters[0].id)
+          ? ''
+          : `<p class="club-start">Small cases and puzzles to solve by thinking. Free, no account.<button class="btn" data-action="story-play" data-id="${firstCase.chapters[0].id}" data-book="${firstCase.id}">Solve your first case →</button></p>`
+    }</div><div class="club-weather"><span class="weather-dot"></span>${esc(t.weather)}<small>A fictional forecast. A real place to think.</small></div></section><div class="club-opening"><article class="club-hero palette-${t.palette}" data-theatre-story="${t.id}"><img data-adaptive-image="hero-${t.id}-photo" src="${esc(media[t.id])}" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"><a data-adaptive-credit hidden href="${esc(root.ALIBI_DELIVERY?.['hero-' + t.id + '-photo']?.source)}" target="_blank" rel="noopener noreferrer">${esc(root.ALIBI_DELIVERY?.['hero-' + t.id + '-photo']?.credit)}</a><div class="hero-vignette"></div><div class="hero-topline"><span>TONIGHT’S EDITION <b>${String(hero + 1).padStart(2, '0')}</b></span><span class="hero-seal">A<br>CLUB</span></div><div class="hero-copy"><div class="eyebrow">${t.tag}</div><h2>${t.title.replace('\n', '<br>')}</h2><p>${t.copy}</p>${go(t.cta + ' <span>↗</span>', t.page, target, 'hero-cta')}</div><div class="hero-foot"><span>${esc(t.note)}</span><div>${B(state.settings.pinned === hero ? 'Unpin' : 'Pin this desk', 'pin', '', 'small quiet')}${B('Next edition →', 'rotate', '', 'small quiet')}</div></div></article><aside class="club-letter ${active ? 'has-run' : ''}"><div class="paperclip"></div><span class="eyebrow">LEFT ON YOUR DESK</span><div class="club-letter-art">${active ? emblem(active.puzzle.type) : emblem('desk', 0, true)}</div><h2>${active ? 'Right where you left it.' : onward ? 'The story goes on.' : 'A note from the club.'}</h2><p>${letter?.place || 'You don’t have to solve everything. Just find something worth wondering about.'}</p><span class="letter-handwriting">${active ? 'The evidence can wait.' : 'The kettle is on.'}</span>${
+      letter
+        ? letter.button
         : solved
           ? go('Find another puzzle →', 'library')
           : puzzles.some((p) => p.id === starter)
@@ -1286,7 +1342,7 @@
         if (!run) return;
         const reasoning = await bridge.insights();
         if (!reasoning) return;
-        const d = reasoning.deduction(run.puzzle, run.state);
+        const d = reasoning.hint(run.puzzle, run.state, performance.now() + 2500);
         if (!d || d.value === undefined || d.cells?.length !== 1) {
           notify(
             d?.message || 'No supported forced step found. Your board may need another technique.',

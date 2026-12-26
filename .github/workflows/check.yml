@@ -187,6 +187,10 @@ jobs:
           python tests/browser_expedition.py
       - name: Play crime scenes on the lamplit table
         run: python tests/browser_table.py
+      - name: Keep the board and its tools together on a phone
+        run: python tests/browser_phone_tools.py
+      - name: Follow a hint on the board, one step at a time
+        run: python tests/browser_hint_steps.py
       - name: Keep words and pictures in their place on every page
         run: python tests/browser_card_layout.py
       - name: Read the words of every page in Paper and Evening

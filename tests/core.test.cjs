@@ -198,7 +198,7 @@ named('invalid levels, rotations, and obstacle edits are ignored', () => {
 });
 named('casebook chapters resolve in the official catalogue', () => {
   const books = JSON.parse(fs.readFileSync(path.join(__dirname, '../content/casebooks.json')));
-  ok(books.length === 5, 'five casebooks');
+  ok(books.length === 6, 'six casebooks');
   ok(books[0].format === 'continuous', 'Bellweather keeps continuous casebook framing');
   ok(
     books.slice(1, 4).every((book) => book.format === 'anthology'),

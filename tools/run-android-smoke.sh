@@ -34,8 +34,11 @@ printf 'no\n' | avdmanager create avd --force --name alibi_native \
   --path "$ANDROID_AVD_HOME/alibi_native.avd"
 test -s "$ANDROID_AVD_HOME/alibi_native.ini"
 emulator -list-avds | tee "$OUT/avds.txt" | grep -Fx alibi_native
+# With `swiftshader` the emulator itself segfaults, always at one place in its generated drawing code,
+# in about half of the boots that show a look on an ordinary page. ANGLE on the same software renderer
+# draws the same pages. See docs/state/2026-12-26-looks-in-the-android-preview.md.
 emulator -avd alibi_native -port 5554 -no-window -no-audio -no-boot-anim \
-  -no-snapshot -gpu swiftshader -memory 2048 > "$OUT/emulator.log" 2>&1 &
+  -no-snapshot -gpu swangle -memory 2048 > "$OUT/emulator.log" 2>&1 &
 EMU_PID=$!
 cleanup() {
   local exit_status=$?
@@ -93,6 +96,7 @@ if test "$phone_ready" != 1; then
   exit 1
 fi
 printf '%s\n' 'native readiness phase=boot-and-phone ready'
+adb shell dumpsys SurfaceFlinger 2>/dev/null | grep -m1 '^GLES:' || true
 adb shell cmd connectivity airplane-mode enable
 adb shell svc wifi disable
 adb shell svc data disable
