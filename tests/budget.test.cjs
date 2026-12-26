@@ -444,7 +444,7 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       assert.ok(picture < 48 * 1024, 'The preview picture stays under 48 KiB');
     },
   );
-  await t.test('the looks are optional, outside startup, the core shell and standalone', () => {
+  await t.test('the looks are precached, outside startup and standalone', () => {
     const matches = assetNames.filter((name) => /^looks\.[a-f0-9]{12}\.js$/.test(name));
     assert.equal(matches.length, 1, 'One hashed looks chunk is emitted');
     const read = (file) => fs.readFileSync(path.join(root, file)),
@@ -452,14 +452,18 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       app = read('dist/assets/' + assetNames.find((n) => /^alibi\.[a-f0-9]{12}\.js$/.test(n)));
     assert.equal(zlib.gzipSync(chunk).length, info.looksChunkGzipBytes);
     assert.ok(!chunk.includes('LOOKS_CSS'), 'The chunk carries its own styles');
-    assert.ok(!serviceWorker.includes(matches[0]), 'The looks are not precached');
+    assert.ok(
+      serviceWorker.includes(matches[0]),
+      'Every page asks for the looks, so they are precached',
+    );
     assert.ok(app.includes(`"looks":"./assets/${matches[0]}"`), 'The app config names the chunk');
     assert.ok(
       read('alibi-deluxe-play.html').includes('"looks":null'),
       'The standalone file keeps the ordinary colours',
     );
-    // Measured 4,564 gzip: two palettes of the table, three of every other page, and the choice.
-    assert.ok(info.looksChunkGzipBytes < 5 * 1024, 'The looks stay under 5 KiB gzip');
+    // Measured 5,299 gzip: two palettes of the table, three of every other page, the sheets that lie
+    // in the room, and the choice.
+    assert.ok(info.looksChunkGzipBytes < 5.5 * 1024, 'The looks stay under 5.5 KiB gzip');
   });
   await t.test('the ending is optional, outside startup, the core shell and standalone', () => {
     const matches = assetNames.filter((name) => /^ending\.[a-f0-9]{12}\.js$/.test(name));
@@ -647,8 +651,18 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       // #884 Club controls refuse after a save conflict, merged with main after #889: 1,443,942
       // -> 1,444,194 (+252; 1.32 MiB + 60,073.68). Excess 233.68; 939 x 64 would leave 22.32, so
       // 1.32 MiB + 60,160 (940 x 64) leaves 86.32. No feature room.
-      contentBytes.shellBytes < 1.32 * 1024 * 1024 + 60160,
-      'Precached code and shell excluding official content stay under 1.32 MiB + 60,160 bytes',
+      // Hints that try a choice (+6 KB) and the club engines kept once instead of also inside the
+      // validation worker (-24 KB): about 18 KB of room under the same ceiling (2026-12-26).
+      // The looks cover every page (owner decision, 25 December 2026), so their file (17,600 bytes
+      // before this composition) joins the precached shell: a page opened offline after an update
+      // stands in the same room. Measured 1,462,991 on main after #1023 (1.32 MiB + 78,870.68);
+      // ceiling 1.32 MiB + 79,168 (1237 x 64) leaves 297.32, of which #1029 (an old opt-out that cannot be stored) takes
+      // 215 when both are on main. Startup gzip and content limits unchanged. No feature room.
+      // Those two notes add up to about 17,400 bytes of room in #1036. Hints beside the board, the games
+      // on a phone, choices that cannot be kept and quicker hints then use it: 1,462,314 measured,
+      // 974 left under the same ceiling (2026-12-26). No feature room.
+      contentBytes.shellBytes < 1.32 * 1024 * 1024 + 79168,
+      'Precached code and shell excluding official content stay under 1.32 MiB + 79,168 bytes',
     );
   });
   await t.test('official definitions and editorial data stay within their byte budget', () => {
@@ -682,7 +696,8 @@ test('shell and content stay inside the existing ceilings', async (t) => {
     // Archive vault rooms plus Games Room polish measured 34,079 on 2026-09-27: +320.
     // Desk attribution targets (#501, unreleased) measured 34,112: +384.
     // #580 Duel short-landscape layout measures 34,157 -> 34,427 gzip (+270): +672 in total.
-    ['alibi.', 33 * 1024 + 672],
+    // Five games fit one phone screen, both ways round, 2026-12-26: 34,244 -> 34,637: +864 in total.
+    ['alibi.', 33 * 1024 + 864],
   ]) {
     await t.test(`${prefix} asset stays within its download budget`, () => {
       const files = fs

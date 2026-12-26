@@ -104,6 +104,7 @@ function fixture({ verified = true, busy = false } = {}) {
     deferred: null,
   });
   vm.runInContext(host, context);
+  log.local = 0; // opening the page tries once whether a consent choice would fit; count from here on
   const draft = draftOf();
   const api = vm.runInContext(
     `(() => {

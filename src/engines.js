@@ -242,12 +242,14 @@
   }
   function trailIssues(p, s) {
     const out = [],
-      n = p.size;
+      n = p.size,
+      where = range(n * n + 2).map(() => []);
+    s.cells.forEach((v, i) => where[v]?.push(i));
     for (let v = 1; v <= n * n; v++) {
-      const ix = range(n * n).filter((i) => s.cells[i] === v);
+      const ix = where[v];
       if (ix.length > 1) out.push(issue(`${v} appears more than once.`, ix));
-      const a = s.cells.indexOf(v),
-        b = s.cells.indexOf(v + 1);
+      const a = ix[0],
+        b = where[v + 1][0];
       if (a >= 0 && b >= 0 && !adj(a, n).includes(b))
         out.push(issue(`${v} and ${v + 1} need to share an edge.`, [a, b]));
     }

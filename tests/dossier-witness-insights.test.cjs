@@ -76,14 +76,54 @@ test('a linked clue carries a known room across to the object', () => {
   assert.match(h.message, /Ann was in the hall, so Ann carried the key/);
 });
 
-test('witness hints rule out an innocent person, never the culprit', () => {
+test('a full Alibi file leads to the final answer, and a wrong one to its fault', () => {
+  for (const p of official.filter((q) => q.type === 'dossier')) {
+    const n = p.size,
+      fill = (answer) => {
+        const s = C.registry.dossier.initial(p);
+        answer.forEach((v, i) => (s.marks[Math.floor(i / n) * n * n + (i % n) * n + v] = 1));
+        return I.hint(hidden(p), s);
+      },
+      done = fill(p.solution);
+    assert.equal(done.rule, 'Name the person', p.id);
+    assert.ok(done.message.includes(p.question || 'Who carried the missing object?'), p.id);
+    // The answer itself stays the player's to give.
+    for (const name of p.people) assert.ok(!done.message.includes(name), p.id);
+    for (let a = 0; a < n; a++)
+      for (let b = 0; b < a; b++) {
+        const other = p.solution.slice();
+        [other[a], other[b]] = [other[b], other[a]];
+        const h = fill(other);
+        assert.match(h.rule, /^Revisit/, `${p.id}: ${h.message}`);
+      }
+  }
+});
+
+test('after a wrong name a witness hint still tests everybody', () => {
   for (const p of official.filter((q) => q.type === 'witness')) {
-    const h = I.deduction(hidden(p), C.registry.witness.initial(p));
-    assert.equal(h?.rule, 'Test one person', p.id);
-    assert.match(h.message, /^Suppose /, p.id);
-    const named = p.people.findIndex((name) => h.message.startsWith(`Suppose ${name} `));
-    assert.notEqual(named, -1, `${p.id}: the suspect is named`);
-    assert.notEqual(named, p.solution, p.id);
-    assert.notEqual(p.statements.filter((c) => C.extras.truth(c, named)).length, p.trueCount, p.id);
+    const s = C.registry.witness.initial(p),
+      fresh = I.hint(p, s);
+    s.accused = (p.solution + 1) % p.people.length;
+    assert.deepEqual(I.hint(p, s), fresh, p.id);
+  }
+});
+
+test('a witness hint tests every innocent person and leaves the answer to the player', () => {
+  for (const p of official.filter((q) => q.type === 'witness')) {
+    const h = I.hint(hidden(p), C.registry.witness.initial(p)),
+      lines = h.message.split('\n');
+    assert.equal(h.rule, 'Test each person', p.id);
+    assert.equal(lines.length, p.people.length, p.id);
+    p.people
+      .filter((_, who) => who !== p.solution)
+      .forEach((name, i) => {
+        const who = p.people.indexOf(name),
+          right = p.statements.flatMap((c, k) => (C.extras.truth(c, who) ? [k + 1] : []));
+        assert.ok(lines[i].startsWith(`Suppose ${name} `), `${p.id}: ${lines[i]}`);
+        assert.ok(lines[i].includes(right.length ? ` ${right.join(', ')} would` : 'no account'));
+        assert.notEqual(right.length, p.trueCount, p.id);
+      });
+    assert.match(lines.at(-1), /^That leaves one person\./);
+    assert.ok(!h.message.includes(`Suppose ${p.people[p.solution]} `), p.id);
   }
 });
