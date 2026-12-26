@@ -1,0 +1,20 @@
+{
+  "source": "433605be3b9ab1344b1ef2966b24d0d0f35ad530",
+  "tree": "3f11d1f0dd4e7b410534d83e5b9de8ae1b8338e4",
+  "files": 649,
+  "raw_bytes": 104851812,
+  "archive_bytes": 94555254,
+  "archive_sha256": "fde3b52d67266ba10e219cb2bcb5e29071b3c3158ae819dfc248487709bebb98",
+  "manifest_sha256": "67c1d44515e050e9439cf2628ec5275e0a97c500c9b4ee0d7a01dc2385044bf0",
+  "pack_digest_s": 4.902715143000023,
+  "local_copy_restore_validate_s": [
+    2.3266091069999675,
+    3.2187120170001435,
+    2.4671260330001132,
+    2.9960476450000897
+  ],
+  "runner_sum_local_s": 15.911209945000337,
+  "ideal_parallel_local_path_s": 8.121427160000167,
+  "specialist_executions_measured": 0,
+  "hosted_transport_measured": false
+}

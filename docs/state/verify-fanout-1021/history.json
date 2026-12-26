@@ -1,0 +1,541 @@
+{
+  "source": "first-parent deltas replayed against currently inventoried rules, not historical jobs",
+  "head": "433605be3b9ab1344b1ef2966b24d0d0f35ad530",
+  "deltas": 32,
+  "modeled": 32,
+  "cohort_size_histogram": {
+    "0": 1,
+    "4": 31
+  },
+  "modeled_verify_calls_before": 124,
+  "modeled_verify_calls_shared": 31,
+  "rows": [
+    {
+      "head": "433605be3b9ab1344b1ef2966b24d0d0f35ad530",
+      "paths": 3,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "def29ddfc792818de19614525ad2d7b1ff385f71",
+      "paths": 3,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "reducer-guards"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "ea02040c5e166c472707b189a7e7bb45fd19af41",
+      "paths": 11,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "fbc3d4e5b1961b404d9c9165b062694b2acb46ff",
+      "paths": 19,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "5203bb4a2dfaeff60b40712ebe4d90c07d919fab",
+      "paths": 3,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "a1493eb0cbcf2719401a7f15740e1d739af49c29",
+      "paths": 5,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "c8047de90aaed8a4bf0647d1e102ffc6aceed768",
+      "paths": 3,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "4399fb4c4e45dd87ff56380c2c0c365e16d515c7",
+      "paths": 5,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "97766571a521b77d2baee77661f2dabfbd75b7c5",
+      "paths": 3,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "cd09a7b5bf0a794e6a6e50c3ad9c51b83ffc367a",
+      "paths": 5,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "fe02b018f9ded1f694c366188b75318ead2d44ab",
+      "paths": 11,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "d509e62455acc75fd8cf91f2fd1c2511bad01907",
+      "paths": 2,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "15a7ea9a37a218c3128f4d47aabd43f7dfd46402",
+      "paths": 11,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "5880571f612cb77f712a584155d6ed9ed3e484ca",
+      "paths": 16,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred",
+        "reducer-guards"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "05a43a634b0b1c3964dee983e1a664486b39aca2",
+      "paths": 11,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred",
+        "reducer-guards"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "aedab50c158d5e1c206e5a5993d73459656d0a99",
+      "paths": 14,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred",
+        "reducer-guards"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "73b8b858167764c3b25e86aa4e886957f552c223",
+      "paths": 9,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred",
+        "reducer-guards"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "9bac1bda54854e9b148278ea28fcd01f0a436dfe",
+      "paths": 18,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred",
+        "reducer-guards"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "ea11f8bd7931f95b02f9b4ba66b4e66243996989",
+      "paths": 7,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "6d781ca6969e7c58cfd5d6fb6bf240ac8ad15087",
+      "paths": 4,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "95b04ffa9e7c2a6201946162816294266b41adca",
+      "paths": 9,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "405b4cbd4507ad02fdfc9e5d07d7d2b4910aa9cb",
+      "paths": 8,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "bfb4ae7b7ea6ab38fe437b0edd64e54a647136df",
+      "paths": 30,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred",
+        "reducer-guards"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "58b28fc91e666f8ef1d3d62ad1763f5bc7edc5e5",
+      "paths": 18,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "b6c50d06b05156f114162b15e83ad2828f04e299",
+      "paths": 12,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred",
+        "reducer-guards"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "d305a44e826b361c1879d65f35aaf84bc5418cb7",
+      "paths": 3,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "0316e5d5e3608101154fd3cc9129d25aa07b9595",
+      "paths": 3,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "2f14090ca42ea665183d2d220eef14ec4c46952c",
+      "paths": 7,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "b541746ea05a6fdcdfc2523c439fff9f98a74627",
+      "paths": 10,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "a3dbc12be281f84bd8641d8e08d1efea4668a216",
+      "paths": 2,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "1286dc9bfbd7d941033231d7de50cb007a460ac2",
+      "paths": 3,
+      "families": [
+        "afterlight-controls",
+        "club-level-import",
+        "escape-rehearsal",
+        "interlock-controls",
+        "lattice-controls",
+        "practice-deferred"
+      ],
+      "cohort": [
+        "afterlight-controls",
+        "club-level-import",
+        "interlock-controls",
+        "lattice-controls"
+      ]
+    },
+    {
+      "head": "9443de04a86db68593dfb19f814ad91f7352f20d",
+      "paths": 1,
+      "families": [],
+      "cohort": []
+    }
+  ]
+}

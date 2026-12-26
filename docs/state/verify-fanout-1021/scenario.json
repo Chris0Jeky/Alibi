@@ -1,0 +1,17 @@
+{
+  "aggregate_old_verify_segment_s": 1231.6,
+  "local_pack_restore_s": 15.911209945000337,
+  "historical_component_only_sensitivity_not_a_forecast": true,
+  "assumed_future_single_verify_s": [
+    243.5,
+    368.3
+  ],
+  "aggregate_upload_plus_4_download_bytes": 472776270,
+  "assumed_effective_Mbps": 100.0,
+  "modeled_transfer_runner_s": 37.8221016,
+  "runner_s_margin_before_unmeasured_setup_queue_and_contention": [
+    809.5666884549996,
+    934.3666884549996
+  ],
+  "break_even_effective_Mbps_before_unmeasured_costs_conservative_single_verify": 4.463370538279738
+}
