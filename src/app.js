@@ -2357,7 +2357,7 @@
       return;
     }
     const lc = (i, content, cls = '', attrs = '') =>
-      `<button class="lesson-cell ${cls}" data-action="lesson-tap" data-cell="${i}" ${/^(<|$)/.test(content) ? `aria-label="Square ${i + 1}${cls && (cls === 'target' ? ', try here' : ', marked')}"` : ''} ${attrs}>${content}</button>`;
+      `<button class="lesson-cell ${cls}" data-action="lesson-tap" data-cell="${i}" title="Square ${i + 1} ${cls}" ${attrs}>${content}</button>`;
     let demo = '';
     if (l.type === 'scene')
       demo = `<div class="lesson-options">${B('Iris', 'lesson-person', 'scene', l.selected ? '' : 'secondary')}</div><div class="lesson-grid" style="--cols:3">${range(

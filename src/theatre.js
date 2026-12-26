@@ -216,11 +216,9 @@
     clearTimeout(filmTimer);
     if (!filmDialog) return;
     const video = filmDialog.querySelector('video');
-    if (video) {
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
-    }
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
     filmDialog.close();
     filmDialog.remove();
     filmDialog = null;
@@ -234,15 +232,12 @@
     closeFilm();
     const dialog = (filmDialog = document.createElement('dialog'));
     dialog.className = 'theatre-dialog';
-    dialog.setAttribute('aria-labelledby', 'film-title');
-    dialog.innerHTML = `<button type="button" class="btn secondary" data-close-film>Close film</button><h2 id="film-title">${escape(item.title)}</h2><video controls playsinline preload="none" poster="${escape(G.ALIBI_MEDIA?.['club-reading-room'])}" aria-label="${escape(item.title)}"></video><p role="status">${G.navigator.onLine === false ? 'This film needs a connection. Your rooms and games remain available offline.' : 'Loading this short film…'}</p><p>Original Alibi motion study · no spoken audio. Lamplight, geometric worlds and small moments of discovery. Explore the same worlds in the Quiet Wing.</p><a href="#/quiet/folio">Open the Field notes collection ↗</a>`;
+    dialog.ariaLabel = item.title;
+    dialog.innerHTML = `<button class="btn secondary" data-close-film>Close film</button><h2>${escape(item.title)}</h2><video controls playsinline preload="none" poster="${escape(G.ALIBI_MEDIA?.['club-reading-room'])}" aria-label="${escape(item.title)}"></video><p role="status">${G.navigator.onLine === false ? 'This film needs a connection. Your rooms and games remain available offline.' : 'Loading this short film…'}</p><p>Original Alibi motion study · no spoken audio. Lamplight, geometric worlds and small moments of discovery. Explore the same worlds in the Quiet Wing.</p><a href="#/quiet/folio">Open the Field notes collection ↗</a>`;
     document.body.append(dialog);
     dialog.showModal();
     dialog.querySelector('[data-close-film]').onclick = closeFilm;
-    dialog.addEventListener('cancel', (e) => {
-      e.preventDefault();
-      closeFilm();
-    });
+    dialog.oncancel = closeFilm;
     const video = dialog.querySelector('video'),
       status = dialog.querySelector('[role=status]');
     if (G.navigator.onLine !== false && !G.ALIBI_CONFIG?.standalone) {

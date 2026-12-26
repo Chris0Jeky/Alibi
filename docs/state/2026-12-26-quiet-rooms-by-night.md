@@ -16,6 +16,7 @@ Branch `fix/rooms-and-dialogs`. The Quiet Wing, the castle, the two labs and the
 - **Escape rooms:** objects and actions stood in one loose row, with bullets beside buttons that touched. Each object
   is a card now. An empty answer line no longer shows as a green bar, and buttons in the castle do not touch.
 - **Labs:** the second row of buttons touched the first, and the note under the feedback buttons touched them.
+- **Lessons:** the empty squares of a lesson had no name for a screen reader; they are "Square 1 target" and so on.
 - **The film window** on the front page had grey words on dark blue (2.4 to 1 in Paper) and no name for a screen reader.
 - The greenhouse painting in the garden shows no black edge.
 
@@ -29,5 +30,4 @@ film window. The previous source fails it.
 
 ## Not verified
 
-A physical phone, Safari, Firefox, a screen reader. The restore, import and removal dialogs were read in the source
-and share the styles of those that were opened. Drawings with words in them are not measured.
+A physical phone, Safari, Firefox, a screen reader. Drawings with words in them are not measured.
