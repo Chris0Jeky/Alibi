@@ -2196,6 +2196,10 @@
     const reasoning = await loadReasoning();
     if (!reasoning) return;
     const hint = reasoning.hint(current.puzzle, current.state, performance.now() + 2500);
+    if (current.puzzle.type === 'dossier' && hint?.cells.length) {
+      dossierTab = Math.floor(hint.cells[0] / current.puzzle.size ** 2);
+      render();
+    }
     if (current.puzzle.type === 'aquarium') {
       queryAll('.hint-focus').forEach((el) => el.classList.remove('hint-focus'));
       for (const i of hint?.cells || []) byId(`cell-${i}`)?.classList.add('hint-focus');

@@ -612,16 +612,16 @@
           "values": [
             "schoolroom",
             "inn",
-            "workshop",
-            "bakery"
+            "bakery",
+            "workshop"
           ]
         },
         {
           "name": "Carried",
           "values": [
-            "handbells",
-            "brown paper parcel",
             "storm lantern",
+            "brown paper parcel",
+            "handbells",
             "camera"
           ]
         }

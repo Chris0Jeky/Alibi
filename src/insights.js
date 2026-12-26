@@ -246,24 +246,31 @@
         );
       }
     }
-    return null;
+    // Both grids are full, and a broken clue was reported before this.
+    if (X.dossierAssignments(p, s).some((v) => v < 0)) return null;
+    return {
+      rule: 'Name the person',
+      message: `Both grids are full and every clue fits. One thing is left: ${p.question || 'Who carried the missing object?'} Choose a name in the final deduction, below the grids.`,
+      cells: [],
+    };
   }
-  // Witness statements: test one suspect against "exactly N accounts are true" and say why it fails.
-  function witnessDeduction(p, s) {
-    for (let who = 0; who < p.people.length; who++) {
-      if (who === s.accused) continue;
-      const trueAccounts = p.statements.flatMap((c, i) => (X.truth(c, who) ? [i + 1] : []));
-      if (trueAccounts.length === p.trueCount) continue;
-      const listed = trueAccounts.length
-        ? `account${trueAccounts.length === 1 ? '' : 's'} ${trueAccounts.join(', ')} would be true`
+  // Witness statements: suppose each person in turn, and count the accounts that would be true.
+  function witnessDeduction(p) {
+    const tested = p.people.flatMap((name, who) => {
+      const right = p.statements.flatMap((c, i) => (X.truth(c, who) ? [i + 1] : []));
+      if (right.length === p.trueCount) return [];
+      const listed = right.length
+        ? `account${right.length === 1 ? '' : 's'} ${right.join(', ')} would be true`
         : 'no account would be true';
-      return {
-        rule: 'Test one person',
-        message: `Suppose ${p.people[who]} ${X.witnessAction(p)}: ${listed}. The evidence says exactly ${p.trueCount}, so ${p.people[who]} is ruled out. Test the others the same way.`,
+      return `Suppose ${name} ${X.witnessAction(p)}: ${listed}. The evidence says exactly ${p.trueCount}, so ${name} is ruled out.`;
+    });
+    return (
+      tested.length && {
+        rule: 'Test each person',
+        message: `${tested.join('\n')}\nThat leaves one person. Choose that name below the accounts.`,
         cells: [],
-      };
-    }
-    return null;
+      }
+    );
   }
   // Number trails: a missing number lies on the path between its nearest placed neighbours,
   // so it sits within reach of both through open squares. Distances never use the answer.
@@ -1170,7 +1177,7 @@
     if (p.type === 'trail') return yield* trailSteps(p, s);
     if (p.type === 'scene') return yield sceneDeduction(p, s);
     if (p.type === 'dossier') return yield dossierDeduction(p, s);
-    if (p.type === 'witness') return yield witnessDeduction(p, s);
+    if (p.type === 'witness') return yield witnessDeduction(p) || null;
     if (['sudoku', 'futoshiki'].includes(p.type)) {
       const { groups, candidates } = latinBoard(p, s),
         rules = `row, column${p.type === 'sudoku' ? ', box' : ', inequality chain'}`;
@@ -1639,6 +1646,9 @@
   // What Hint shows: a direct step, else a narrower choice, else a short trial. `until` is when
   // the player has waited long enough, on the clock of performance.now().
   function hint(p, s, until = Infinity) {
+    // After a wrong name, testing everybody says more than "that one is wrong".
+    if (p.type === 'witness' && s.accused != null && !C.registry.witness.complete(p, s))
+      return witnessDeduction(p) || deduction(p, s);
     const direct = deduction(p, s);
     if (
       p.type === 'scene' &&
@@ -1748,13 +1758,22 @@
   // The sheet of a shown step: docked so that the board stays in view, with the squares it speaks of
   // marked there: a solid edge where something goes or is supposed to go, a dotted one elsewhere.
   function walk(box, p, hint) {
-    const list = parts(hint.message),
+    const list =
+        p.type === 'witness'
+          ? hint.message.split('\n').map((text) => ({ text, guess: '' }))
+          : parts(hint.message),
       doc = box.ownerDocument,
       view = doc.defaultView,
       host = box.querySelector('.hint-step') || box,
       sheet = box.closest('dialog'),
-      some = doc.querySelector('[id^="cell-"]'),
-      board = some?.closest('.grid-shell, .tb-sheet, .bridge-map') || some,
+      witness = p.type === 'witness',
+      some = doc.querySelector('[id^="cell-"], [id^="mark-"]'),
+      board =
+        some?.closest('.grid-shell, .tb-sheet, .bridge-map, .logic-table, .statement-list') || some,
+      spot = (i) => {
+        const own = doc.getElementById(`mark-${i}`);
+        return witness ? own?.closest('.statement') : own || doc.getElementById(`cell-${i}`);
+      },
       long = list.length > 1;
     if (!board) return;
     let now = 0;
@@ -1770,12 +1789,15 @@
       count = make('span', 'hint-count'),
       next = make('button', 'btn small'),
       marks = new Map(),
-      // "The box at A4" is the name of a box, not a square.
       named = (text) =>
-        [...text.replace(/box at \w+/g, '').matchAll(/\b([A-Z])(\d+)\b/g)]
-          .map(([, column, line]) => [column.charCodeAt(0) - 65, line - 1])
-          .filter(([x, y]) => x < p.size && y < p.size)
-          .map(([x, y]) => y * p.size + x),
+        witness
+          ? (text.match(/: accounts? ([\d, ]+) would/)?.[1].split(', ') || []).map((x) => x - 1)
+          : p.type === 'dossier'
+            ? [] // "The box at A4" is the name of a box, not a square.
+            : [...text.replace(/box at \w+/g, '').matchAll(/\b([A-Z])(\d+)\b/g)]
+                .map(([, column, line]) => [column.charCodeAt(0) - 65, line - 1])
+                .filter(([x, y]) => x < p.size && y < p.size)
+                .map(([x, y]) => y * p.size + x),
       goal = hint.cells?.length ? hint.cells : named(list[list.length - 1].text);
     const clear = () => {
       for (const [el, cls] of marks) el.classList.remove(cls);
@@ -1785,7 +1807,7 @@
       if (hint.tank === undefined)
         // A tank is marked already.
         for (const i of cells) {
-          const el = doc.getElementById(`cell-${i}`);
+          const el = spot(i);
           if (el && !marks.has(el)) marks.set(el, cls);
         }
     };
@@ -1803,8 +1825,12 @@
       if (!target) return;
       if (target.closest('.zoomed'))
         target.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
-      const low = target.getBoundingClientRect().bottom - edge;
-      if (low > 0) scroll(low + 8);
+      // All the marks if they fit, else from the first one on.
+      const spans = [...marks.keys()].map((el) => el.getBoundingClientRect()),
+        low = Math.max(...spans.map((x) => x.bottom)) + 8 - edge,
+        room = Math.min(...spans.map((x) => x.top)) - 8;
+      if (low > 0)
+        scroll(Math.max(target.getBoundingClientRect().bottom + 8 - edge, Math.min(low, room)));
     };
     // The words give way, never the buttons under them or the board above.
     const fit = () => {

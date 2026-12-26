@@ -125,6 +125,20 @@ test('what a chapter reveals is what its board shows', () => {
     who = parcels.solution.slice(4).indexOf(parcels.targetItem);
   assert.equal(parcels.categories[1].values[parcels.targetItem], 'brown paper parcel');
   assert.equal(parcels.people[who], 'Nell');
+  // Each person ends up where their work is, with something that is theirs to carry.
+  assert.deepEqual(
+    parcels.people.map((name, i) => [
+      name,
+      parcels.categories[0].values[parcels.solution[i]],
+      parcels.categories[1].values[parcels.solution[4 + i]],
+    ]),
+    [
+      ['Nell', 'schoolroom', 'brown paper parcel'],
+      ['Bram', 'inn', 'handbells'],
+      ['Posy', 'workshop', 'storm lantern'],
+      ['Hugh', 'bakery', 'camera'],
+    ],
+  );
   assert.equal(parcels.categories[0].values[parcels.solution[who]], 'schoolroom');
   assert.match(
     found('dossier-parcels'),

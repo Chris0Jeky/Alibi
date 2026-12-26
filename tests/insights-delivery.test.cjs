@@ -31,7 +31,8 @@ test('reasoning ships once as a bounded hashed chunk in the offline shell, outsi
   // Tidal Bridges to their last bridge (2026-12-26): 14,303. Raised to 14.25 KiB, 289 left.
   // The sheet that keeps the board in view and tells a step at a time (2026-12-26): 15,741. Raised to
   // 15.5 KiB, 131 left. It is here and not in the startup code because only Hint uses it.
-  assert.ok(info.insightsChunkGzipBytes < 15.5 * 1024);
+  // What is left at the end of a record, and every person of a witness file: 16,049. Raised to 16 KiB, 335 left.
+  assert.ok(info.insightsChunkGzipBytes < 16 * 1024);
   assert.ok(read('dist/sw.js').includes(`"./assets/${chunks[0]}"`));
   assert.ok(!read('dist/index.html').includes(chunks[0]));
   const app = read(

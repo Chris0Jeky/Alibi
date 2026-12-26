@@ -4,8 +4,8 @@ from playwright.sync_api import expect, sync_playwright
 
 URL = os.environ.get('ALIBI_URL', 'http://127.0.0.1:8797').rstrip('/')
 SHOTS = os.environ.get('HINT_SHOTS')
-LONG = ['curated-scene-05', 'interlock-trail-09', 'interlock-aquarium-06']
-SHORT = ['sudoku-06', 'nonogram-01', 'binary-01', 'lightup-01', 'bridges-01', 'network-01', 'aquarium-01']
+LONG = ['curated-scene-05', 'interlock-trail-09', 'interlock-aquarium-06', 'bellweather-witness-03', 'stroke-witness-last']
+SHORT = ['sudoku-06', 'nonogram-01', 'binary-01', 'lightup-01', 'bridges-01', 'network-01', 'aquarium-01', 'dossier-01']
 AQUARIUM = ['interlock-aquarium-06', 'aquarium-01']
 SEEN = """() => {
   const sheet = document.querySelector('dialog[open]').getBoundingClientRect(), shown = (e) => {
@@ -29,6 +29,10 @@ SEEN = """() => {
 def check(value, label, found=''):
     assert value, (label, found)
     print('PASS', label, flush=True)
+
+
+def hint_value(page):
+    return page.evaluate('() => { const c = AlibiDiagnostics.getCurrent(); return AlibiCore.insights.hint(c.puzzle, c.state).mark.value; }')
 
 
 def shoot(page, name):
@@ -72,13 +76,18 @@ with sync_playwright() as pw:
             next_step, texts = sheet.locator('.hint-turn .btn').last, []
             for k in range(last):
                 seen = page.evaluate(SEEN)
+                # A list of accounts can be taller than a small screen; then the first ones stay in view.
                 label = f'{name}step {k + 1} of {last} '
-                check(seen['inside'] and seen['buttons'] and not seen['wide'] and not seen['hidden'], label + 'covers no marked square and no button', seen)
+                check(seen['inside'] and seen['buttons'] and not seen['wide'] and (not seen['hidden'] or 'witness' in puzzle and height < 700 and len(seen['hidden']) < seen['marks']), label + 'covers no marked square and no button', seen)
                 if puzzle in AQUARIUM:
                     check(seen['marks'] and not seen['all'], label + 'keeps the marks of its tank', seen)
                 else:
                     check(set(seen['words']) <= set(seen['all']), label + 'marks the squares it names', seen)
-                    if k == last - 1:
+                    if 'witness' in puzzle:  # Its accounts are marked, not squares.
+                        numbers = page.locator('.statement.hint-if .speaker').all_inner_texts()
+                        told_of = seen['text'].split('account', 1)[1].split(' would')[0].lstrip('s ').split(', ') if ' would be true' in seen['text'] and 'no account' not in seen['text'] else []
+                        check([n.split(' ')[1] for n in numbers] == told_of, label + 'marks the accounts it names', [numbers, told_of])
+                    elif k == last - 1:
                         check(seen['solid'], label + 'has a solid edge where something goes', seen)
                     if 'While supposing' in seen['text']:
                         check(len(seen['solid']) == 1 and seen['solid'][0] in seen['words'], label + 'keeps the supposed square', seen)
@@ -102,6 +111,25 @@ with sync_playwright() as pw:
             expect(sheet).to_have_count(0)
             expect(page.locator('.hint-at, .hint-if')).to_have_count(0)
             check(True, name + 'closing it clears the marks')
+        # A hint about the second grid of an Alibi file opens that grid.
+        page.evaluate('() => { location.hash = "#/play/dossier-01@1"; }')
+        page.wait_for_function('() => AlibiDiagnostics.getCurrent()?.puzzle.id === "dossier-01"')
+        for turn in range(40):
+            page.locator('[data-action="hint"]:visible').first.click()
+            page.locator('dialog.hint-walk, dialog[open] .hint-step').first.wait_for()
+            page.get_by_text('Show the step', exact=True).click()
+            page.locator('.hint-told').wait_for()
+            marked = page.locator('.logic-cell.hint-at')
+            expect(marked).to_have_count(1)
+            cell = int(marked.get_attribute('data-cell'))
+            told_yes = hint_value(page)
+            page.keyboard.press('Escape')
+            if cell >= page.evaluate('() => AlibiDiagnostics.getCurrent().puzzle.size ** 2'):
+                break
+            for _ in range(1 if told_yes else 2):
+                page.locator(f'#mark-{cell}').click()
+        size = page.evaluate('() => AlibiDiagnostics.getCurrent().puzzle.size')
+        check(cell >= size * size, f'{width}x{height}: a hint about the second grid opens it', [turn, cell])
         # A wrong entry: the sheet names it at once, beside the board.
         page.evaluate('() => { location.hash = "#/play/sudoku-06@1"; }')
         page.wait_for_function('() => AlibiDiagnostics.getCurrent()?.puzzle.id === "sudoku-06"')
