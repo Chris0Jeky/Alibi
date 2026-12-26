@@ -39,3 +39,7 @@ python tests/browser_library_paging.py /path/to/base/dist /path/to/candidate/dis
 ```
 
 For keyboard coverage, serve the built candidate locally and set `ALIBI_URL` when running `python tests/browser_library_focus.py`. The expensive paired benchmark is deliberately manual; the added identity guard runs inside the existing keyboard pass.
+
+## Follow-up release gate
+
+The first full Node run passed 2,769 of 2,775 tests. Four source-level focus/update checks assumed the original DOM accessors; those accessors were restored rather than weakening the checks. The remaining two failures required refreshing the existing source fingerprints and marking the paired benchmark as manual. All six now pass in the targeted rerun (10/10 tests total). The measured table above belongs to the named earlier app blob; the follow-up app blob is `cd903e9c51b3c190a8a0bd6c1467af623b8a14f5`. Whole-suite and paired-browser verification of this precise revision is pending.

@@ -736,12 +736,13 @@
             C.insights.techniques(p).some(([rule]) => rule === library.technique),
         );
     }
-    const catalog = packs,
+    const filterAttrs = (id) => `id="library-${id}" data-focus-fallback="library-filter-status"`,
+      catalog = packs,
       favorites = prefs.favorites,
       cards = (from) => ps.slice(from, library.limit).map(puzzleCard).join(''),
       more = () =>
         ps.length > library.limit
-          ? `<div class="show-more">${B(`Show ${Math.min(24, ps.length - library.limit)} more puzzles`, 'show-more', 'arrow', 'secondary', 'id="library-show-more" data-focus-fallback="library-filter-status"')}</div>`
+          ? `<div class="show-more">${B(`Show ${Math.min(24, ps.length - library.limit)} more puzzles`, 'show-more', 'arrow', 'secondary', filterAttrs('show-more'))}</div>`
           : '';
     // Keep mounted cards (including their focus and decoded previews) when paging.
     // A cross-tab pack update or unsettled favorite invalidates this filtered snapshot.
@@ -783,7 +784,7 @@
             )
             .join('')}</div>`
         : ''
-    }<div id="library-filter-status" class="filter-meta" tabindex="-1"><span>${finding ? `Finding puzzles that use ${esc(library.technique)}…` : `${ps.length} puzzle${ps.length === 1 ? '' : 's'}${library.technique ? ` whose hints use ${esc(library.technique)}` : ''}${ps.length ? ` · ${m ? 'Choose a level below.' : 'No locked levels. Follow your curiosity.'}` : ''}`}</span>${B('Reset filters', 'reset-filters', '', 'ghost small', 'id="library-reset-filters" data-focus-fallback="library-filter-status"')}</div></div><div class="puzzle-grid">${ps.length ? cards(0) : finding ? '' : `<div class="empty"><h2>No matches just yet.</h2><p>Try a different title, ${m ? 'difficulty' : 'puzzle type'} or progress filter.</p>${B('Reset filters', 'reset-filters', 'refresh', 'secondary', 'id="library-clear-filters" data-focus-fallback="library-filter-status"')}</div>`}</div>${more()}<p class="cover-note">Difficulty and time labels are estimates. Previews show saved marks or decorative art, never solutions.</p>`;
+    }<div id="library-filter-status" class="filter-meta" tabindex="-1"><span>${finding ? `Finding puzzles that use ${esc(library.technique)}…` : `${ps.length} puzzle${ps.length === 1 ? '' : 's'}${library.technique ? ` whose hints use ${esc(library.technique)}` : ''}${ps.length ? ` · ${m ? 'Choose a level below.' : 'No locked levels. Follow your curiosity.'}` : ''}`}</span>${B('Reset filters', 'reset-filters', '', 'ghost small', filterAttrs('reset-filters'))}</div></div><div class="puzzle-grid">${ps.length ? cards(0) : finding ? '' : `<div class="empty"><h2>No matches just yet.</h2><p>Try a different title, ${m ? 'difficulty' : 'puzzle type'} or progress filter.</p>${B('Reset filters', 'reset-filters', 'refresh', 'secondary', filterAttrs('clear-filters'))}</div>`}</div>${more()}<p class="cover-note">Difficulty and time labels are estimates. Previews show saved marks or decorative art, never solutions.</p>`;
   }
   function casebooksPage() {
     const b = books.find((b) => b.id === route.id);
@@ -1650,7 +1651,7 @@
     appendLibraryPage = null;
     globalThis.AlibiUsageSlot?.(true);
     if (route.page === 'quiet') {
-      if (!byId('quiet-host')) {
+      if (!document.getElementById('quiet-host')) {
         $('#app').innerHTML =
           '<div id="quiet-update"></div><div id="quiet-host"><p style="padding:24px">Opening activity…</p></div>';
         AlibiDelivery.observe();
@@ -1732,7 +1733,7 @@
       if (current?.completedAt && !current.rehearsal && !$('.tb'))
         envelope('solved', () => {}, blankBoard);
       {
-        const mainEl = byId('main');
+        const mainEl = document.getElementById('main');
         if (mainEl) mainEl.inert = updateRequested;
       }
       for (const [key, open] of disclosures) {
@@ -1759,7 +1760,9 @@
         }
       }
       if (focusID || focusMatchIndex >= 0) {
-        const el = focusID ? byId(focusID) : queryAll(focusSelector)[focusMatchIndex];
+        const el = focusID
+          ? document.getElementById(focusID)
+          : document.querySelectorAll(focusSelector)[focusMatchIndex];
         if (isFocusTarget(el)) {
           el.focus({ preventScroll: true });
           if (
@@ -1772,7 +1775,7 @@
               el.setSelectionRange(...selection);
             } catch {}
         } else {
-          const fallback = byId(focusFallbackID) || $('#main');
+          const fallback = document.getElementById(focusFallbackID) || $('#main');
           if (isFocusTarget(fallback)) {
             fallback.focus();
             usedFocusFallback = true;
