@@ -3385,10 +3385,6 @@ html[data-reduced='true'] *:after {
   .top-actions {
     gap: 9px;
   }
-  .round {
-    width: 36px;
-    height: 36px;
-  }
   .main {
     padding: 26px 24px 95px;
   }
@@ -4489,10 +4485,12 @@ html[data-reduced='true'] *:after {
     font-size: 12px;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 374px) {
   .device-status {
     display: none;
   }
+}
+@media (max-width: 360px) {
   .board-card {
     padding: 16px 12px;
   }

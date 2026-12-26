@@ -3,10 +3,14 @@ on:
   pull_request:
     paths:
       - 'src/**'
+      - 'content/**'
+      - 'package.json'
+      - 'package-lock.json'
       - 'tools/build*.cjs'
       - 'tools/serve.cjs'
       - 'tests/browser_safari_firefox.py'
       - 'tests/browser_looks.py'
+      - 'tools/ci-setup-phase.cjs'
       - 'tools/ci-ubuntu-sources.sh'
       - 'requirements-dev.txt'
       - '.github/workflows/safari-firefox.yml'

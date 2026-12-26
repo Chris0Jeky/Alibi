@@ -4803,7 +4803,7 @@
           // The first version to arrive waits for a moment too, and is not an update.
           waitingUpdate = !!(registration.waiting && registration.active);
           offlineReady = !!registration.active || !!navigator.serviceWorker.controller;
-          if (!/play|salon/.test(route.page) || was !== waitingUpdate) render();
+          if (!/#.(play|salon)./.test(location.hash) || was !== waitingUpdate) render();
         }
         registration.addEventListener('updatefound', () => {
           const w = registration.installing;

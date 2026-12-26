@@ -6,7 +6,7 @@ Each part covers something that differed there, or that only a real server stopp
 * a tap that opens or closes a dialog draws no ring round a heading or a whole page, and the keyboard
   still draws one round a button;
 * one puzzle of all thirteen families is solved by its own controls;
-* a first visit to the Games Room: no press is lost while the offline copy is being put away;
+* a first visit: neither a puzzle nor a game is drawn again under a finger when the offline copy is ready;
 * with the server gone, a reload still opens a puzzle, the library and the Games Room.
 
 Playwright's WebKit is Safari's engine on Linux, not Safari on an iPhone, and its fonts are Linux fonts.
@@ -32,8 +32,12 @@ PAGES = 'home library library/sudoku casebooks journal settings workshop about c
 FAMILIES = 'scene sudoku nonogram binary futoshiki dossier witness lightup tents aquarium network trail bridges'.split()
 
 WIDE = """() => {
-  const settings = document.querySelector('.topbar [data-page="settings"]').getBoundingClientRect();
-  return { page: document.documentElement.scrollWidth - innerWidth, margin: innerWidth - settings.right };
+  const settings = document.querySelector('.topbar [data-page="settings"]').getBoundingClientRect(),
+    { scrollWidth, clientWidth } = document.documentElement, status = document.querySelector('.device-status');
+  // The longest of its lines, for a browser that cannot keep saves.
+  status.lastChild.data = 'This session only';
+  return { page: scrollWidth - clientWidth, margin: clientWidth - settings.right,
+    long: clientWidth - document.querySelector('.topbar [data-page="settings"]').getBoundingClientRect().right };
 }"""
 FOCUS = """() => {
   let on = document.activeElement;
@@ -113,7 +117,7 @@ def narrow(name, browser, url, errors):
             page = visit.go(route)
             page.wait_for_timeout(200)
             found = page.evaluate(WIDE)
-            check(found['page'] <= 1 and found['margin'] >= 8, f'{name} {width} px, {route}: the page and its top bar fit {found}')
+            check(found['page'] <= 1 and min(found['margin'], found['long']) >= 8, f'{name} {width} px, {route}: the page and its top bar fit {found}')
         page = visit.go('library')
         page.locator('[data-action="browse-all"]').first.click()
         page.locator('.filter-top select').first.wait_for()
@@ -171,30 +175,18 @@ def families(name, browser, url, errors):
 
 
 def first_visit(name, browser, url, errors):
-    steps = '() => AlibiClub.diagnostics().state.runs.archive.log.length'
-    place = """(way) => {
-      const r = document.querySelector(`[data-action="club-walk"][data-value="${way}"]`).getBoundingClientRect();
-      return [r.x + r.width / 2, r.y + r.height / 2];
-    }"""
-    lost = 0
-    for _ in range(5):
-        visit = Visit(browser, url, errors, 1280, 900, offline=True)
+    # A page drawn again while a finger rests on a button replaces the button, and the press is lost.
+    for route, button in (('salon/archive', '[data-action="club-walk"]'), ('play/sudoku-01', '[data-action="hint"]')):
+        visit = Visit(browser, url, errors, offline=True)
         page = visit.page
-        page.goto(url + '/#/salon/archive')
-        until(page, """() => document.querySelector('[data-action="club-walk"]')""")
-        page.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo({ top: 500, behavior: 'instant' }); }")
-        # As long as a finger rests: a page drawn again in between takes the button away with the press.
-        for press in range(25):
-            before = page.evaluate(steps)
-            page.mouse.move(*page.evaluate(place, ('right', 'left')[press % 2]))
-            page.mouse.down()
-            page.wait_for_timeout(90)
-            page.mouse.up()
-            page.wait_for_timeout(60)
-            lost += page.evaluate(steps) == before
-        until(page, '() => navigator.serviceWorker.controller && AlibiDiagnostics.getStatus().offlineReady')
+        page.goto(f'{url}/#/{route}')
+        until(page, '(button) => Boolean(window.held = document.querySelector(button))', button)
+        before = page.evaluate('() => Boolean(navigator.serviceWorker.controller)')
+        until(page, '() => navigator.serviceWorker.controller && AlibiDiagnostics.getStatus().offlineReady', timeout=90000)
+        page.wait_for_timeout(1500)
+        check(not before, f'{name}: {route} opens before its offline copy is ready')
+        check(page.evaluate('() => held.isConnected'), f'{name}: and is not drawn again when the copy arrives')
         visit.close()
-    check(not lost, f'{name}: {lost} of 125 presses lost on five first visits to the Archive')
 
 
 def offline(name, browser, errors):

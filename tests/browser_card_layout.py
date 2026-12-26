@@ -57,7 +57,8 @@ FAULTS = r"""() => {
       drop = card.firstElementChild.getBoundingClientRect().top - card.getBoundingClientRect().top - parseFloat(s.paddingTop) - parseFloat(s.borderTopWidth);
     if (drop > 1.5) faults.add(`the picture of ${name(card)} starts ${Math.round(drop)} px down`);
   }
-  if (document.documentElement.scrollWidth > innerWidth + 1) faults.add('the page scrolls sideways');
+  // A phone's innerWidth grows with a page that is too wide; the width of the root does not.
+  if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) faults.add('the page scrolls sideways');
   return { words, cards, faults: [...faults] };
 }"""
 
