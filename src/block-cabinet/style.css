@@ -277,7 +277,7 @@
   border-radius: 999px;
   background: #f1d994;
   color: #173027;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 750;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -328,7 +328,7 @@
 }
 .bc-selection-label {
   color: var(--bc-gold);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -666,7 +666,7 @@
     height: 110px;
   }
   .bc-scoreboard span {
-    font-size: 9px;
+    font-size: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

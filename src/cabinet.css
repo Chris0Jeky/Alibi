@@ -408,7 +408,7 @@ html[data-theme='night'] .book-number {
   .book-number {
     top: 10px;
     left: 8px;
-    font-size: 9px;
+    font-size: 10px;
     padding: 4px 6px;
   }
   .book-cover .case-art {
@@ -618,6 +618,16 @@ html[data-theme='night'] .book-number {
 }
 
 @media (max-width: 700px) {
+  .card-family-symbol {
+    top: 7px;
+    left: 7px;
+    width: 30px;
+    height: 30px;
+  }
+  .card-family-symbol .icon {
+    width: 18px;
+    height: 18px;
+  }
   .card-art .badge {
     bottom: 4px;
   }

@@ -14,6 +14,16 @@
   margin: auto;
   gap: 2px;
 }
+.region-board ~ p {
+  margin-top: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+.club-boardpanel:has(> .region-board) > h2 {
+  margin: 0 0 14px;
+  text-align: center;
+}
 .region-cell {
   position: relative;
   aspect-ratio: 1;
@@ -27,6 +37,7 @@
   font-size: 28px;
 }
 .region-cell small {
+  color: inherit;
   position: absolute;
   top: 1px;
   left: 4px;
@@ -73,8 +84,8 @@ body.club-experiment {
   margin-left: 12px;
   padding-left: 12px;
   border-left: 1px solid var(--line);
-  color: #89754e;
-  font-size: 9px;
+  color: #77643f;
+  font-size: 10px;
   white-space: nowrap;
 }
 .club-weather {
@@ -86,7 +97,7 @@ body.club-experiment {
 .club-weather small {
   display: block;
   margin-top: 7px;
-  font-size: 9px;
+  font-size: 10px;
   color: var(--muted);
 }
 .weather-dot {
@@ -137,7 +148,7 @@ body.club-experiment {
   display: flex;
   align-items: start;
   justify-content: space-between;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 1.8px;
   color: #d5cdad;
 }
@@ -154,7 +165,7 @@ body.club-experiment {
   height: 45px;
   text-align: center;
   padding: 7px 0;
-  font-size: 9px;
+  font-size: 10px;
   line-height: 15px;
   transform: rotate(12deg);
 }
@@ -163,7 +174,7 @@ body.club-experiment {
   flex: 1;
 }
 .hero-copy .eyebrow {
-  font-size: 9px;
+  font-size: 10px;
   color: #d8bc80;
   margin-bottom: 14px;
 }
@@ -241,7 +252,7 @@ body.club-experiment {
   transform: rotate(0.45deg);
 }
 .club-letter .eyebrow {
-  font-size: 9px;
+  font-size: 10px;
   color: var(--muted);
 }
 .paperclip {
@@ -289,7 +300,7 @@ body.club-experiment {
   font-family: var(--club-serif);
   font-style: italic;
   font-size: 18px;
-  color: #9a7950;
+  color: #8f5f37;
   transform: rotate(-3deg);
 }
 .club-letter > .btn {
@@ -315,7 +326,7 @@ body.club-experiment {
 }
 .club-underhero > span:last-child {
   letter-spacing: 1.5px;
-  font-size: 8px;
+  font-size: 10px;
 }
 .club-section {
   margin: 34px 0;
@@ -335,7 +346,7 @@ body.club-experiment {
   margin-top: 7px;
 }
 .club-section-head .eyebrow {
-  font-size: 9px;
+  font-size: 10px;
 }
 .section-number {
   align-self: center;
@@ -410,7 +421,7 @@ body.club-experiment {
   position: absolute;
   bottom: 10px;
   left: 13px;
-  font-size: 7px;
+  font-size: 10px;
   letter-spacing: 1.8px;
   color: #526960aa;
 }
@@ -445,7 +456,9 @@ body.club-experiment {
   padding: 18px 17px 20px;
 }
 .gamecard-copy small {
-  font-size: 8px;
+  display: block;
+  font-size: 10px;
+  line-height: 1.5;
   letter-spacing: 1px;
   color: var(--muted);
 }
@@ -498,7 +511,7 @@ body.club-experiment {
   color: #52665e;
 }
 .club-daily .chip {
-  font-size: 8px;
+  font-size: 10px;
   color: #587267;
   border-color: #c0cabc;
   background: #e8ece0;
@@ -533,17 +546,19 @@ body.club-experiment {
   height: 93px;
 }
 .club-category .engraving-no {
-  font-size: 6px;
+  font-size: 10px;
   left: 9px;
   bottom: 7px;
+}
+.club-category > :is(strong, small) {
+  margin: 0 12px;
 }
 .club-category > strong {
   font-size: 12px;
 }
 .club-category > small {
-  font-size: 9px;
+  font-size: 10px;
   color: var(--muted);
-  display: block;
   margin-top: 6px;
   line-height: 1.5;
 }
@@ -593,7 +608,7 @@ body.club-experiment {
   color: var(--muted);
 }
 .club-gameheading .eyebrow {
-  font-size: 9px;
+  font-size: 10px;
 }
 .club-playlayout {
   display: grid;
@@ -631,7 +646,7 @@ body.club-experiment {
   transform: rotate(-4deg);
 }
 .desk-note .eyebrow {
-  font-size: 8px;
+  font-size: 10px;
 }
 .desk-note h2 {
   font-family: var(--club-serif);
@@ -653,9 +668,12 @@ body.club-experiment {
 }
 .club-rules {
   border-top: 1px solid var(--line);
-  padding: 14px 0;
+  padding: 10px 18px;
   font-size: 12px;
   line-height: 1.8;
+}
+.club-rules[open] {
+  padding-bottom: 18px;
 }
 .club-rules summary {
   font-size: 12px;
@@ -666,7 +684,7 @@ body.club-experiment {
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
-  padding: 4px 1px;
+  padding: 4px 0;
 }
 .club-rules p {
   margin-top: 12px;
@@ -750,6 +768,7 @@ body.club-experiment {
   color: #b36f51;
 }
 .tic-player-mark.tic-o {
+  color: #9c5638;
   border: 2px solid #b36f51;
 }
 .tic-grid.tictactoe-grid {
@@ -830,7 +849,7 @@ body.club-experiment {
 }
 .duel-scores small {
   display: block;
-  font-size: 9px;
+  font-size: 10px;
   margin-top: 4px;
   color: var(--muted);
 }
@@ -843,7 +862,7 @@ body.club-experiment {
 .versus {
   align-self: center;
   text-align: center;
-  font-size: 8px !important;
+  font-size: 10px !important;
   letter-spacing: 1px;
   color: var(--muted);
 }
@@ -972,7 +991,7 @@ body.club-experiment {
   margin-bottom: 20px;
 }
 .seed-label {
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 1px;
   max-width: 45%;
   overflow-wrap: anywhere;
@@ -1028,9 +1047,9 @@ body.club-experiment {
   position: absolute;
   bottom: 2px;
   right: 4px;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 650;
-  color: #406453;
+  color: #34543f;
 }
 .borough-cell:disabled {
   opacity: 1;
@@ -1059,7 +1078,7 @@ body.club-experiment {
   margin: 25px auto 0;
 }
 .plan-tray > .eyebrow {
-  font-size: 8px;
+  font-size: 10px;
   display: flex;
   justify-content: space-between;
   color: var(--muted);
@@ -1353,7 +1372,7 @@ body.club-experiment {
   min-height: 19px;
   color: var(--muted);
   text-align: center;
-  font-size: 8px;
+  font-size: 10px;
   line-height: 1.2;
 }
 .domino-draw-row {
@@ -1517,7 +1536,7 @@ body.club-experiment {
 }
 .block-piece small {
   color: var(--muted);
-  font-size: 8px;
+  font-size: 10px;
 }
 .archive-header {
   display: flex;
@@ -1526,7 +1545,7 @@ body.club-experiment {
   margin-bottom: 23px;
 }
 .archive-header .eyebrow {
-  font-size: 8px;
+  font-size: 10px;
 }
 .archive-header h2 {
   font-family: var(--club-serif);
@@ -1781,19 +1800,19 @@ body.club-experiment {
   margin: 8px 0;
 }
 .club-stamp > span {
-  font-size: 9px;
+  font-size: 10px;
   color: var(--muted);
   line-height: 1.7;
   min-height: 35px;
 }
 .club-stamp small {
-  font-size: 7px;
+  font-size: 10px;
   letter-spacing: 1.8px;
   margin-top: 13px;
   color: var(--muted);
 }
 .local-label {
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 1px;
   border: 1px solid var(--line);
   padding: 8px;
@@ -1850,7 +1869,7 @@ body.club-experiment {
   display: flex;
   justify-content: space-between;
   gap: 15px;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 1.6px;
   color: #b6c4bb;
 }
@@ -1899,7 +1918,7 @@ body.club-experiment {
   border-right: 1px solid var(--line);
 }
 .lab-instruments .eyebrow {
-  font-size: 8px;
+  font-size: 10px;
 }
 .lab-instruments strong {
   font-family: var(--club-serif);
@@ -1909,7 +1928,7 @@ body.club-experiment {
   margin: 12px 0;
 }
 .lab-instruments small {
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.7;
   color: var(--muted);
   display: block;
@@ -1973,7 +1992,7 @@ body.club-experiment {
   justify-content: center;
   padding: 4px;
   white-space: normal;
-  font-size: clamp(8px, 1.05vw, 12px);
+  font-size: clamp(10px, 1.05vw, 12px);
   letter-spacing: 2px;
   line-height: 1.6;
   color: #71948a;
@@ -2169,7 +2188,7 @@ body.club-experiment {
     padding: 17px;
   }
   .duel-modes > .btn {
-    font-size: 9px;
+    font-size: 10px;
   }
   .duel-scores {
     gap: 5px;
@@ -2264,11 +2283,11 @@ body.club-experiment {
     line-height: 1.13;
   }
   .club-welcome .eyebrow {
-    font-size: 8px;
+    font-size: 10px;
     letter-spacing: 1.35px;
   }
   .club-new {
-    font-size: 7px;
+    font-size: 10px;
     margin-top: 7px;
     letter-spacing: 1.2px;
   }
@@ -2281,13 +2300,13 @@ body.club-experiment {
   }
   .hero-topline {
     padding: 21px 21px 0;
-    font-size: 8px;
+    font-size: 10px;
     letter-spacing: 1.3px;
   }
   .hero-seal {
     width: 35px;
     height: 35px;
-    font-size: 7px;
+    font-size: 10px;
     line-height: 11px;
     padding: 6px 0;
   }
@@ -2299,7 +2318,7 @@ body.club-experiment {
     letter-spacing: -1.4px;
   }
   .hero-copy .eyebrow {
-    font-size: 8px;
+    font-size: 10px;
     letter-spacing: 1px;
     margin-bottom: 17px;
   }
@@ -2335,7 +2354,7 @@ body.club-experiment {
       linear-gradient(0deg, #102c38, transparent 40%);
   }
   .club-underhero {
-    font-size: 9px;
+    font-size: 10px;
     line-height: 1.7;
     margin: 17px 0 27px;
   }
@@ -2348,15 +2367,14 @@ body.club-experiment {
     letter-spacing: -0.6px;
   }
   .club-section-head .eyebrow {
-    font-size: 7px;
+    font-size: 10px;
     letter-spacing: 1px;
   }
   .club-section-head > .btn {
-    font-size: 9px;
+    font-size: 10px;
     padding: 0;
     min-height: 32px;
-    text-align: right;
-    max-width: 90px;
+    white-space: nowrap;
   }
   .club-section-head {
     gap: 12px;
@@ -2378,8 +2396,8 @@ body.club-experiment {
     padding: 14px 12px 17px;
   }
   .gamecard-copy small {
-    font-size: 6.5px;
-    letter-spacing: 0.7px;
+    font-size: 10px;
+    letter-spacing: 0.3px;
   }
   .gamecard-copy h3 {
     font-size: var(--text-h3);
@@ -2395,10 +2413,7 @@ body.club-experiment {
     line-height: 1.7;
   }
   .engraving-no {
-    font-size: 6px;
-    letter-spacing: 1px;
-    left: 10px;
-    bottom: 9px;
+    display: none;
   }
   .club-daily {
     padding: 18px;
@@ -2421,7 +2436,7 @@ body.club-experiment {
     line-height: 1.8;
   }
   .club-daily .chip {
-    font-size: 6px;
+    font-size: 10px;
     padding: 5px 8px;
   }
   .club-daily > .btn {
@@ -2440,19 +2455,16 @@ body.club-experiment {
     height: 76px;
     width: 85px;
   }
-  .club-category .engraving-no {
-    display: none;
-  }
   .club-category > strong {
     font-size: 10px;
   }
   .club-category > small {
-    font-size: 8px;
+    font-size: 10px;
     line-height: 1.6;
   }
   .club-zen-card {
     display: block;
-    padding: 24px 4px;
+    padding: 24px 20px;
     margin: 26px 0 0;
   }
   .club-zen-card h2 {
@@ -2465,7 +2477,7 @@ body.club-experiment {
     margin: 14px 0 18px;
   }
   .club-zen-card .eyebrow {
-    font-size: 8px;
+    font-size: 10px;
   }
   .club-gameheading {
     display: block;
@@ -2518,7 +2530,7 @@ body.club-experiment {
   .duel-modes .btn {
     padding: 9px 8px;
     min-height: 38px;
-    font-size: 9px;
+    font-size: 10px;
   }
   .duel-modes .btn:nth-child(3) {
     width: 100%;
@@ -2558,7 +2570,7 @@ body.club-experiment {
     font-size: 11px;
   }
   .duel-scores small {
-    font-size: 8px;
+    font-size: 10px;
   }
   .duel-scores strong {
     font-size: 25px;
@@ -2596,9 +2608,6 @@ body.club-experiment {
   .desk-note p {
     font-size: 12px;
   }
-  .club-rules {
-    padding: 11px 4px;
-  }
   .club-local-note {
     font-size: 10px;
   }
@@ -2609,11 +2618,11 @@ body.club-experiment {
   }
 
   .seed-label {
-    font-size: 7px;
+    font-size: 10px;
     letter-spacing: 0.6px;
   }
   .score-value {
-    font-size: 9px;
+    font-size: 10px;
   }
   .score-value strong {
     font-size: 24px;
@@ -2623,14 +2632,14 @@ body.club-experiment {
     padding: 5px;
   }
   .borough-cell small {
-    font-size: 8px;
+    font-size: 10px;
     right: 3px;
   }
   .plan-tray {
     margin-top: 23px;
   }
   .plan-tray > .eyebrow {
-    font-size: 7px;
+    font-size: 10px;
   }
   .plan svg {
     width: 65px;
@@ -2690,10 +2699,10 @@ body.club-experiment {
     gap: 2px;
   }
   .block-piece strong {
-    font-size: 9px;
+    font-size: 10px;
   }
   .block-piece small {
-    font-size: 7px;
+    font-size: 10px;
   }
   .archive-header h2 {
     font-size: 22px;
@@ -2702,7 +2711,7 @@ body.club-experiment {
     gap: 10px;
   }
   .archive-header > span {
-    font-size: 9px;
+    font-size: 10px;
   }
   .archive-grid {
     padding: 4px;
@@ -2728,7 +2737,7 @@ body.club-experiment {
     font-size: 27px;
   }
   .club-stats span {
-    font-size: 8px;
+    font-size: 10px;
     line-height: 1.6;
   }
   .stamp-grid {
@@ -2745,11 +2754,11 @@ body.club-experiment {
     font-size: 15px;
   }
   .club-stamp > span {
-    font-size: 8px;
+    font-size: 10px;
     min-height: 39px;
   }
   .club-stamp small {
-    font-size: 6px;
+    font-size: 10px;
     letter-spacing: 1px;
   }
   .club-two-panels {
@@ -2763,7 +2772,7 @@ body.club-experiment {
     font-size: 25px;
   }
   .local-label {
-    font-size: 7px;
+    font-size: 10px;
     padding: 6px;
     text-align: center;
     line-height: 1.5;
@@ -2779,7 +2788,7 @@ body.club-experiment {
   }
   .atlas-caption {
     padding: 14px 17px;
-    font-size: 7px;
+    font-size: 10px;
     letter-spacing: 0.8px;
     gap: 10px;
     line-height: 1.7;
@@ -2808,14 +2817,14 @@ body.club-experiment {
     padding: 17px;
   }
   .lab-instruments .eyebrow {
-    font-size: 7px;
+    font-size: 10px;
     line-height: 1.7;
   }
   .lab-instruments strong {
     font-size: 25px;
   }
   .lab-instruments small {
-    font-size: 8px;
+    font-size: 10px;
   }
   .assist-bar {
     gap: 5px;
@@ -2831,7 +2840,7 @@ body.club-experiment {
     padding: 7px 8px;
   }
   .derived-candidates {
-    font-size: 8px;
+    font-size: 10px;
     letter-spacing: 1px;
     padding: 2px;
   }
@@ -2861,6 +2870,15 @@ body.club-experiment {
     font-size: 11px;
   }
 }
+@media (max-width: 359px) {
+  .club-stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px 2px;
+  }
+  .club-stats > div:nth-child(2) {
+    border: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .club-gamecard,
   .duel-cell,
@@ -2879,6 +2897,17 @@ body.club-experiment {
 [data-theme='night'] .club-daily h3,
 [data-theme='night'] .club-daily p {
   color: #e1e1c9;
+}
+[data-theme='night'] .club-new {
+  color: #c9ad74;
+}
+[data-theme='night'] .tic-player-mark.tic-x {
+  color: #a9cdd2;
+  border-color: currentColor;
+}
+[data-theme='night'] .tic-player-mark.tic-o {
+  color: #e5a283;
+  border-color: currentColor;
 }
 [data-theme='night'] .club-stamp.earned {
   background: #344c42;
@@ -2914,7 +2943,7 @@ body.club-experiment {
     min-height: 44px;
   }
   .club-letter > .eyebrow {
-    font-size: 8px;
+    font-size: 10px;
   }
 }
 /* Short landscape: Lantern Duel only (#duel-0). Tic-Tac-Toe reuses .duel-grid. */

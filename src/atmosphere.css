@@ -58,6 +58,11 @@ body.zen .folio-invitation {
   object-fit: cover;
   display: block;
 }
+/* The museum's photograph of this painting has a black edge. */
+.museum-atmosphere img[src*='conservatory-study'] {
+  scale: 1.036;
+  clip-path: inset(1.72%);
+}
 .museum-atmosphere figcaption {
   padding: 10px 14px;
   font-size: 10px;
@@ -66,6 +71,7 @@ body.zen .folio-invitation {
   color: #5c7066;
 }
 .museum-atmosphere a {
+  color: #2f5a55;
   text-underline-offset: 3px;
 }
 .quiet-invitation {
@@ -146,7 +152,7 @@ body.zen .folio-invitation {
 }
 .collection-atmosphere small {
   font-size: 12px;
-  color: #65776f;
+  color: #5a6b63;
 }
 @media (max-width: 650px) {
   .quiet-invitation {

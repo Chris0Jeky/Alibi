@@ -20,26 +20,101 @@ table (src/table.js) has its own. It reads the puzzle and changes neither a rule
       bridges: 'Every island is connected.',
     };
 
-  // The board rises and settles once, square by square: along the trail, out from the signal's source,
-  // or down from the first corner.
+  // The board takes one bow, in the way of its own kind: the numbers one after another, the signal out
+  // along its wires, the light out from the lanterns, the water from the bottom up, the picture from
+  // its middle, a tent and then the next, the bridges from island to island.
   function bow(p) {
     const cells = [...doc.querySelectorAll('#app .board-scroll [data-cell]')],
       n = p.size,
-      from = p.type === 'network' ? p.source : 0,
-      steps = cells.map((el) => {
-        const i = Number(el.dataset.cell);
-        return p.type === 'trail'
-          ? parseInt(el.textContent, 10) || 0
-          : Math.abs(Math.floor(i / n) - Math.floor(from / n)) + Math.abs((i % n) - (from % n));
-      }),
-      pace = 620 / Math.max(1, ...steps);
-    cells.forEach((el, k) =>
-      el.animate([{}, { translate: '0 -5px', scale: 1.07, filter: 'brightness(1.12)' }, {}], {
-        duration: 420,
-        delay: steps[k] * pace,
-        easing: 'ease-in-out',
-      }),
-    );
+      at = (el) => Number(el.dataset.cell),
+      far = (a, b) => Math.abs(Math.floor(a / n) - Math.floor(b / n)) + Math.abs((a % n) - (b % n)),
+      has = (q) => cells.filter((el) => el.matches(q)),
+      nearest = (from) => (el) => Math.min(...from.map((one) => far(at(el), at(one)))),
+      // Each part, one after another, within the same short time.
+      play = (list, order, frames, own) => {
+        const steps = list.map(order),
+          pace = 620 / Math.max(1, ...steps);
+        list.forEach((el, k) =>
+          el.animate(frames, {
+            duration: 420,
+            delay: steps[k] * pace,
+            easing: 'ease-in-out',
+            ...own,
+          }),
+        );
+      },
+      drawn = (list) => list.map((el) => el.firstElementChild).filter(Boolean),
+      cell = (order) => (el) => order(el.closest('[data-cell]')),
+      row = (el) => Math.floor(at(el) / n),
+      corner = (el) => row(el) + (at(el) % n),
+      number = (el) => parseInt(el.textContent, 10) || 0,
+      rise = [{}, { translate: '0 -5px', scale: 1.07, filter: 'brightness(1.12)' }, {}],
+      glow = [{}, { filter: 'brightness(1.45) drop-shadow(0 0 7px #ffc95e)' }, {}],
+      turn = (by) => [{}, { rotate: by, scale: 1.25 }, {}];
+    if (p.type === 'network') {
+      // Out along the wires, tile by tile, and not across the walls between them.
+      const reach = new Map([[p.source, 0]]),
+        wires = new Map(cells.map((el) => [at(el), [...el.querySelectorAll('.pipe')]]));
+      for (const [i, step] of reach)
+        for (const wire of wires.get(i)) {
+          const [x, y] = wire.getAttribute('d').split('L')[1].split(' ').map(Number),
+            next = i + (x > 99) - (x < 0) + n * ((y > 99) - (y < 0));
+          if (!reach.has(next)) reach.set(next, step + 1);
+        }
+      play(
+        drawn(cells),
+        cell((el) => reach.get(at(el)) ?? 0),
+        glow,
+      );
+    } else if (p.type === 'lightup') {
+      const lamps = has('.lantern');
+      play(has('.lit'), nearest(lamps), [{}, { filter: 'brightness(1.16)' }, {}]);
+      play(drawn(lamps), () => 0, [{}, { scale: 1.3 }, {}]);
+    } else if (p.type === 'aquarium')
+      play(
+        has('.wet'),
+        (el) => n - row(el) + (at(el) % n) / n,
+        [{}, { translate: '0 -4px', filter: 'brightness(1.1)' }, { translate: '0 2px' }, {}],
+        { duration: 640 },
+      );
+    else if (p.type === 'nonogram') {
+      const mid = (n - 1) / 2;
+      play(has('.filled'), (el) => Math.hypot(row(el) - mid, (at(el) % n) - mid), [
+        {},
+        { scale: 0.55 },
+        { scale: 1.1 },
+        {},
+      ]);
+    } else if (p.type === 'tents') {
+      play(drawn(has('.tent')), cell(corner), [{}, { scale: 1.3, ...glow[1] }, {}], {
+        duration: 600,
+      });
+      play(
+        drawn(has('.tent-tree')),
+        cell(corner),
+        [{}, { rotate: '7deg' }, { rotate: '-5deg' }, {}],
+        {
+          duration: 700,
+        },
+      );
+    } else if (p.type === 'binary') {
+      play(drawn(has('.sun-cell')), cell(corner), turn('90deg'));
+      play(drawn(has('.moon-cell')), cell(corner), turn('-28deg'));
+    } else if (p.type === 'bridges') {
+      const lines = [...doc.querySelectorAll('#app .bridge-lines line')];
+      play(
+        lines,
+        // A pair lies a little to both sides of its islands.
+        (el) => Math.round((el.x1.baseVal.value + el.y1.baseVal.value) / 100) - 2,
+        // Longer than any bridge on a screen: the dash slides in from the first island.
+        [
+          { strokeDasharray: 700, strokeDashoffset: 700 },
+          { strokeDasharray: 700, strokeDashoffset: 0 },
+        ],
+        { duration: 700, fill: 'backwards' },
+      );
+      play(cells, corner, rise);
+    } else play(cells, /^(trail|sudoku|futoshiki)$/.test(p.type) ? number : corner, rise);
   }
 
   G.AlibiEnding = (p, who, next) => {
