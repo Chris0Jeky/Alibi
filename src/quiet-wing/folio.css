@@ -28,7 +28,7 @@
 .folio-tabs button[aria-pressed='true'],
 .folio-piece-grid button[aria-pressed='true'] {
   color: var(--ink);
-  background: #d6dfcb;
+  background: var(--pale);
   box-shadow: inset 0 0 0 1px #748575;
 }
 .folio-model-layout {
@@ -117,6 +117,9 @@
   height: 90px;
   object-fit: contain;
   mix-blend-mode: multiply;
+}
+.night .folio-piece-grid img {
+  mix-blend-mode: normal;
 }
 .folio-piece-grid [hidden] {
   display: none !important;
