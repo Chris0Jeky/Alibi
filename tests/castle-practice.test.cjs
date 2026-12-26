@@ -6,6 +6,15 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const { load } = require('../tools/official-catalogue.cjs');
 
+// The practice tests use the same reviewed official source bytes. Validate and
+// solve the entire catalogue once in this disposable test process, then return
+// a deep copy on every call so edits and adapters cannot leak across cases.
+let validatedCatalogue;
+function freshCatalogue() {
+  validatedCatalogue ??= load(process.cwd(), true);
+  return structuredClone(validatedCatalogue);
+}
+
 function practiceApi() {
   const env = {};
   vm.runInNewContext(fs.readFileSync(require.resolve('../src/castle-practice.js'), 'utf8'), env);
@@ -25,9 +34,21 @@ function runFor(puzzle, fields = {}) {
   };
 }
 
+test('validated catalogue fixture keeps nested mutations isolated between callers', () => {
+  const a = freshCatalogue();
+  const b = freshCatalogue();
+  assert.deepEqual(a, b);
+  const original = b.puzzles[0].title;
+  a.puzzles[0].title = 'Changed for one local test';
+  a.puzzles.pop();
+  assert.equal(b.puzzles[0].title, original);
+  assert.equal(freshCatalogue().puzzles[0].title, original);
+  assert.equal(freshCatalogue().puzzles.length, b.puzzles.length);
+});
+
 test('the catalogue exposes every family through one stable Castle room and three real starters', async () => {
   const api = practiceApi(),
-    catalogue = load(process.cwd()),
+    catalogue = freshCatalogue(),
     adapter = api.create({ catalogue, readRuns: async () => [] }),
     snapshot = await adapter.snapshot();
   assert.equal(api.ROOM_BINDINGS.length, 13);
@@ -48,7 +69,7 @@ test('the catalogue exposes every family through one stable Castle room and thre
 
 test('only exact official definitions count, with historical first completion and one record per revision', async () => {
   const api = practiceApi(),
-    catalogue = load(process.cwd()),
+    catalogue = freshCatalogue(),
     puzzle = catalogue.puzzles.find((candidate) => candidate.id === 'curated-aquarium-01'),
     key = `${puzzle.id}@${puzzle.revision}`,
     records = [
@@ -89,7 +110,7 @@ test('only exact official definitions count, with historical first completion an
 
 test('three distinct first official solves reveal optional room detail without creating evidence or rewards', async () => {
   const api = practiceApi(),
-    catalogue = load(process.cwd()),
+    catalogue = freshCatalogue(),
     puzzles = ['curated-binary-01', 'curated-binary-02', 'curated-binary-05'].map((id) =>
       catalogue.puzzles.find((puzzle) => puzzle.id === id),
     ),
@@ -112,7 +133,7 @@ test('three distinct first official solves reveal optional room detail without c
 
 test('a malformed committed read makes the adapter unavailable and open accepts any bound official puzzle', async () => {
   const api = practiceApi(),
-    catalogue = load(process.cwd()),
+    catalogue = freshCatalogue(),
     puzzle = catalogue.puzzles.find((candidate) => candidate.id === 'curated-binary-16'),
     opened = [],
     adapter = api.create({
@@ -135,7 +156,7 @@ test('a malformed committed read makes the adapter unavailable and open accepts 
 test('a saved Vault completion counts from its listing before load, after load failure, and after the definition arrives', async () => {
   const api = practiceApi(),
     { listing } = require('../tools/build-official-content.cjs'),
-    catalogue = load(process.cwd()),
+    catalogue = freshCatalogue(),
     full = catalogue.puzzles.find((puzzle) => puzzle.id === 'vault-binary-01'),
     entry = listing(full),
     puzzles = catalogue.puzzles.map((puzzle) => (puzzle === full ? entry : puzzle)),
