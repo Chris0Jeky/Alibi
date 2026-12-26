@@ -102,6 +102,8 @@ def main():
                 )
 
                 # Each page moves to its first new puzzle, including the final page.
+                # Append must keep the mounted first card and its decoded artwork.
+                first_mounted = page.locator(".puzzle-card").first.element_handle()
                 expected_cards = 24
                 while page.locator("#library-show-more").count():
                     first_new_index = expected_cards
@@ -117,6 +119,11 @@ def main():
                     page.locator("#library-show-more").count() == 0,
                     f"Final pagination control is removed at {width}px",
                 )
+                check(
+                    first_mounted.evaluate("(card) => card === document.querySelector('.puzzle-card')"),
+                    f"Pagination keeps the first mounted card at {width}px",
+                )
+                first_mounted.dispose()
                 screenshot = OUT / f"library-focus-{width}.png"
                 page.screenshot(path=str(screenshot))
                 screenshots.append(str(screenshot.resolve()))
