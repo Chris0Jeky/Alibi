@@ -423,7 +423,7 @@ body.club-experiment {
   left: 13px;
   font-size: 10px;
   letter-spacing: 1.8px;
-  color: #526960aa;
+  color: #4a6058;
 }
 .portrait-duel {
   background: #dce5dc;
@@ -1845,7 +1845,7 @@ body.club-experiment {
   font-family: var(--club-serif);
   font-size: 22px;
   font-style: italic;
-  color: #9d9777;
+  color: var(--muted);
 }
 .club-warning {
   padding: 15px 20px;

@@ -7,6 +7,19 @@ from playwright.sync_api import sync_playwright, expect
 BASE = os.environ.get('ALIBI_URL', 'http://127.0.0.1:8797/').rstrip('/') + '/'
 
 
+# The words of the waiting screen and of its way out, too close to the first ground behind them.
+FAINT = r"""([look, theme]) => {
+  Object.assign(document.documentElement.dataset, { look, theme, reduced: 'true' });
+  const parts = (css) => { const m = css.match(/[\d.]+/g).map(Number); return m.length < 4 ? [...m, 1] : m; },
+    light = (c) => c.slice(0, 3).map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0),
+    ground = (el) => { for (; el; el = el.parentElement) { const c = parts(getComputedStyle(el).backgroundColor); if (c[3] > 0.5) return c; } return [255, 255, 255]; };
+  return [...document.querySelectorAll('.boot :is(h1, p, .busy), #boot-recovery :is(h2, p, button)')].flatMap((el) => {
+    const [hi, lo] = [light(parts(getComputedStyle(el).color)), light(ground(el))].sort((a, b) => b - a), ratio = (hi + 0.05) / (lo + 0.05);
+    return ratio < 4.5 ? [`${ratio.toFixed(2)} ${el.textContent.trim().slice(0, 30)}`] : [];
+  });
+}"""
+
+
 def check_named_pages(page, load):
     """Assert actual app content, not merely absence of the unknown-route guard."""
     cases = [
@@ -84,6 +97,11 @@ def main():
         page.goto(BASE)
         page.locator('#boot-recovery').wait_for(timeout=16000)
         expect(page.get_by_role('button', name='Retry opening')).to_be_visible()
+        for look in ('lamp', 'desk', 'book'):
+            for theme in ('light', 'night'):
+                faint = page.evaluate(FAINT, [look, theme])
+                assert not faint, f'the waiting screen can be read, {look} {theme}: {faint}'
+        page.evaluate("delete document.documentElement.dataset.theme")
         page.unroute('**/assets/alibi.*.js')
         page.get_by_role('button', name='Refresh app files').click()
         page.wait_for_function('() => !!globalThis.AlibiDiagnostics')

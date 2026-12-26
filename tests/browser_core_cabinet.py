@@ -292,7 +292,7 @@ def play_order_checks(page, width):
         box = page.evaluate("""() => {
             const top = (s) => document.querySelector(s)?.getBoundingClientRect().top;
             const board = document.querySelector('.grid-shell, .bridge-map').getBoundingClientRect();
-            const later = ['.people-palette', '.board-instruction', '.controls'].map(top).filter((y) => y !== undefined);
+            const later = ['.people-palette', '.board-instruction', '.controls > *'].map(top).filter((y) => y !== undefined);
             return {bottom: board.bottom, first: Math.min(...later), tools: top('.main-tools'),
                 back: document.querySelectorAll('[data-action="back-to-collection"]').length,
                 undo: document.querySelectorAll('[data-action="undo"]').length};
