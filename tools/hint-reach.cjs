@@ -14,24 +14,44 @@ const I = require('../src/insights.js');
 const { load } = require('./official-catalogue.cjs');
 
 function walk(p) {
-  const R = C.registry[p.type],
-    s = R.initial(p),
-    first = I.deduction(p, s),
+  const R = C.registry[p.type];
+  let s = R.initial(p);
+  const first = I.hint(p, s),
     // Only single-cell value hints can be applied; other families explain without a move.
     applicable = (h) => Array.isArray(s.cells) && h?.value !== undefined && h.cells?.length === 1;
-  let steps = 0;
+  let steps = 0,
+    wrong = '';
   for (let h = first; applicable(h) && steps <= s.cells.length; steps++) {
+    const answer = p.solution[h.cells[0]];
+    // An open square in a stored answer means the same as a crossed one.
+    if (Math.max(answer, 0) !== h.value) wrong ||= `${p.id}: ${h.message}`;
     s.cells[h.cells[0]] = h.value;
-    h = I.deduction(p, s);
+    h = I.hint(p, s);
   }
+  const solved = R.complete(p, s);
+  // Where hints stop, the player can press "Reveal one step" and ask on. How often, to the end?
+  let reveals = 0;
+  if (applicable(first) || (!first && Array.isArray(s.cells)))
+    while (!R.complete(p, s) && reveals < 20) {
+      const h = I.hint(p, s);
+      if (applicable(h)) s.cells[h.cells[0]] = h.value;
+      else {
+        const { action } = C.hint(p, s);
+        if (h || !action) break;
+        s = R.reduce(p, s, action);
+        reveals++;
+      }
+    }
   return {
     id: p.id,
     type: p.type,
     difficulty: p.difficulty,
     silent: !first || /^Revisit/.test(first.rule),
+    wrong,
     steps: applicable(first) ? steps : null,
     // The engine's own completion rule, so walls, trees and optional crosses do not count.
-    solved: R.complete(p, s),
+    solved,
+    reveals: R.complete(p, s) ? reveals : null,
   };
 }
 
@@ -40,10 +60,19 @@ function measure(puzzles) {
   for (const p of puzzles) {
     if (!C.registry[p.type]) continue;
     const r = walk(p),
-      f = (families[p.type] ??= { boards: 0, silent: 0, solvedByHints: 0, steps: [] });
+      f = (families[p.type] ??= {
+        boards: 0,
+        silent: 0,
+        solvedByHints: 0,
+        reveals: [],
+        wrong: [],
+        steps: [],
+      });
     f.boards++;
     if (r.silent) f.silent++;
     if (r.solved) f.solvedByHints++;
+    if (!r.solved) f.reveals.push(r.reveals);
+    if (r.wrong) f.wrong.push(r.wrong);
     if (r.steps !== null) f.steps.push(r.steps);
   }
   for (const f of Object.values(families)) {

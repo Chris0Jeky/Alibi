@@ -103,8 +103,12 @@ test('the existing published catalogue and compatibility definitions are unchang
   const { load } = require('../tools/official-catalogue.cjs');
   const baseline = require('../content/curation/editorial/sunrise-baseline.json');
   const registry = require('../content/official-packs.json');
-  const earlier = registry.packs.filter((file) => file !== 'extra/sunrise-studies.json');
-  const existing = load(process.cwd(), false).puzzles.filter((p) => !p.id.startsWith('sunrise-'));
+  // The Sunrise pack and what came after it.
+  const added = ['extra/sunrise-studies.json', 'extra/case-thirteenth-stroke.json'];
+  const earlier = registry.packs.filter((file) => !added.includes(file));
+  const existing = load(process.cwd(), false).puzzles.filter(
+    (p) => !/^(sunrise|stroke)-/.test(p.id),
+  );
   assert.deepEqual(earlier, baseline.packPaths);
   assert.equal(existing.length, baseline.puzzleCount);
   assert.equal(Q.definitionHash(existing), baseline.definitionsSha256);
@@ -238,5 +242,5 @@ test('the catalogue news links both Sunrise tracks and reflects their live famil
   assert.match(html, /TWELVE NEW 7 × 7 STUDIES/);
   assert.match(html, /data-page="library" data-id="futoshiki"/);
   assert.match(html, /Explore all 85 Sun & Moon puzzles/);
-  assert.match(html, /Explore all 63 Futoshiki puzzles/);
+  assert.match(html, /Explore all 64 Futoshiki puzzles/);
 });

@@ -17,8 +17,8 @@ definition and revision safeguards.
 
 ## Current casebook framing
 
-Bellweather is a continuous six-record mystery and The unfinished invitation is a continuous
-eight-record mystery. Briar House, Night Train and Glasshouse are anthologies of standalone
+Bellweather is a continuous six-record mystery. The unfinished invitation and The thirteenth
+stroke are continuous eight-record mysteries. Briar House, Night Train and Glasshouse are anthologies of standalone
 records. Their frames should describe that distinction without implying a causal continuation
 that the published records do not provide.
 
