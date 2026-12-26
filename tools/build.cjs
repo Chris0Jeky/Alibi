@@ -33,6 +33,17 @@ also the answer for service-worker-controlled navigations: the cached root
 shell would resolve its `./assets/` URLs against the alias directory base
 and fail to boot (issue #244). */
 const PATH_ROUTE_ALIASES = { __proto__: null, privacy: 'privacy', about: 'about', login: 'login' };
+// Consecutive IDs that agree up to their last hyphen become one run: the shared head, then the tails.
+function sharedPrefixes(ids) {
+  const runs = [];
+  for (const id of ids) {
+    const cut = id.lastIndexOf('-') + 1,
+      head = id.slice(0, cut);
+    if (runs.at(-1)?.[0] !== head) runs.push([head]);
+    runs.at(-1).push(id.slice(cut));
+  }
+  return runs.map((run) => run.join(' ')).join('|');
+}
 function pathRouteAliasScript(target) {
   // Runs before the no-JavaScript meta refresh below can fire: drop the
   // refresh, then forward to the explicit fragment when one is present so a
@@ -207,9 +218,9 @@ function build() {
       `globalThis.ALIBI_CHALLENGE_DATA=${JSON.stringify(require('./challenge-catalogue.cjs').validation(require('./challenge-catalogue.cjs').load(ROOT)))};`,
       read(path.join(SRC, 'challenges.js')),
       castleValidation,
-      // Validated IDs cannot contain spaces. Keep all collision identities while avoiding
-      // one pair of quotes per ID in the precached validation worker.
-      `globalThis.ALIBI_CATALOG={puzzles:${JSON.stringify(catalog.puzzles.map((p) => p.id).join(' '))}.split(' ').map(id=>({id}))};`,
+      // Validated IDs cannot contain spaces or bars. Keep all collision identities in order, but
+      // write what neighbours share only once: "vault-sudoku- 01 02|aquarium- 01".
+      `globalThis.ALIBI_CATALOG={puzzles:${JSON.stringify(sharedPrefixes(catalog.puzzles.map((p) => p.id)))}.split('|').flatMap(run=>{const [head,...tails]=run.split(' ');return tails.map(tail=>({id:head+tail}))})};`,
       read(path.join(SRC, 'validator-worker.js')),
     ].join('\n'),
     worker = require('esbuild').transformSync(workerSource, {
