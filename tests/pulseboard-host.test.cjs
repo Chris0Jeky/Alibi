@@ -161,6 +161,9 @@ function page({
       document.readyState = 'interactive';
       for (const fn of docListeners.DOMContentLoaded || []) fn({ type: 'DOMContentLoaded' });
     },
+    emit(type) {
+      for (const fn of windowListeners[type] || []) fn({ type });
+    },
     listeners: () => Object.keys(windowListeners).length + Object.keys(docListeners).length,
   };
 }
@@ -425,8 +428,8 @@ test('application lifecycle calls the journey helper with fixed names and elapse
 });
 
 // The real pinned SDK and the real host glue together, on the registered origin at phone width.
-function integrated(local = storage()) {
-  const h = page({ hash: '#/settings', readyState: 'loading', local });
+function integrated(local = storage(), navigator = {}, readyState = 'loading') {
+  const h = page({ hash: '#/settings', readyState, local });
   const timers = [];
   const fetches = [];
   const store = () => {
@@ -439,7 +442,7 @@ function integrated(local = storage()) {
     };
   };
   Object.assign(h.context, {
-    navigator: {},
+    navigator,
     innerWidth: 390,
     innerHeight: 844,
     sessionStorage: store(),
@@ -460,7 +463,11 @@ function integrated(local = storage()) {
   vm.runInContext(sdkSource, h.context, { filename: 'observatory/pulseboard.js' });
   const panel = node('section', h.document);
   panel.id = 'usage-sharing-slot';
-  return { ...h, fetches, panel };
+  // Every timer the page has set so far fires, the SDK's delayed flush among them.
+  const flush = () => {
+    for (const { fn } of timers.splice(0)) fn();
+  };
+  return { ...h, fetches, panel, flush };
 }
 
 test('the real SDK renders its notice in flow and its Beta button inline in Settings, never fixed', () => {
@@ -583,6 +590,55 @@ test('the real SDK honours a migrated opt-out: no notice, every category off, no
     h.fetches.every((f) => f.url.includes('/v1/consent/')),
     'at most the region hint',
   );
+});
+
+// A browser runs both deferred scripts while readyState is 'interactive', so the SDK starts at once,
+// before DOMContentLoaded lets the host reach it (#401).
+const unwritable = () => {
+  const local = storage({ [OLD]: '{"allow":false}' });
+  local.setItem = () => {
+    throw new Error('QuotaExceededError');
+  };
+  return local;
+};
+
+test('an old opt-out that cannot be recorded is kept from the first script on: no request at all', () => {
+  const local = unwritable();
+  const h = integrated(local, {}, 'interactive');
+  assert.deepEqual(h.fetches, [], 'the SDK asks and counts nothing while it starts');
+  h.ready();
+  h.emit('pagehide');
+  h.flush();
+  assert.deepEqual(h.fetches, [], 'nor when the page is left before the first flush');
+  assert.equal(local.map.has(OLD), true, 'the old opt-out stays for the next visit');
+});
+
+test('that player can still turn sharing on for the page', () => {
+  const local = unwritable();
+  const h = integrated(local, {}, 'interactive');
+  h.ready();
+  const before = h.context.Pulseboard.consent.get();
+  assert.equal(before.decided, true);
+  assert.equal(before.counts || before.diagnostics || before.journeys, false);
+  assert.equal(before.blocked, false, 'the switches in Settings are not locked');
+  assert.equal('globalPrivacyControl' in h.context.navigator, false, 'the browser is as it was');
+  assert.equal(h.context.Pulseboard.consent.set({ counts: true }).counts, true);
+  assert.equal(h.context.Pulseboard.count('page.view'), true);
+  h.flush();
+  assert.equal(h.fetches.length, 1);
+  assert.match(h.fetches[0].url, /\/v1\/collect-stat\/alibi$/);
+});
+
+test("a browser's own Global Privacy Control outlasts a failed opt-out", () => {
+  const local = unwritable();
+  // Browsers answer from Navigator.prototype.
+  const browser = Object.create({ globalPrivacyControl: true });
+  const h = integrated(local, browser, 'interactive');
+  h.ready();
+  assert.equal(h.context.Pulseboard.consent.get().blocked, true);
+  assert.equal(h.context.Pulseboard.consent.set({ counts: true }).counts, false);
+  h.flush();
+  assert.deepEqual(h.fetches, []);
 });
 
 test('the Settings panel and its notice hint show only while the SDK shows something', () => {
