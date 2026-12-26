@@ -464,6 +464,301 @@
       }
     return null;
   }
+  // Crime scenes again, for the boards where nobody has one square left yet. Every step here only
+  // takes squares away and remembers why, so the story told is the part that leads to the answer.
+  function sceneAhead(p, s, until) {
+    const assist = root.AlibiAssist,
+      n = p.size,
+      lineOf = [(c) => Math.floor(c / n), (c) => c % n],
+      name = (id) => p.people.find((x) => x.id === id).name,
+      ids = p.people.map((x) => x.id),
+      apart = (c, d) => lineOf[0](c) !== lineOf[0](d) && lineOf[1](c) !== lineOf[1](d),
+      either = (words) => words.join(', ').replace(/, ([^,]*)$/, ' or $1'),
+      squares = (cells) => either(cells.map((c) => at(c, n)));
+    // One branch of thought: who can still stand where, and which step took each square.
+    const branch = (from) => ({
+      left: new Map(ids.map((id) => [id, from ? from.left.get(id).slice() : []])),
+      why: new Map(ids.map((id) => [id, new Map(from?.why.get(id))])),
+    });
+    const start = branch(),
+      known = new Set(); // the steps every branch stands on
+    let count = 0;
+    for (const id of ids)
+      start.left.set(
+        id,
+        Number.isInteger(s.placements[id])
+          ? [s.placements[id]]
+          : C.range(n * n).filter((c) => !assist.reason(p, s, c, null, id)),
+      );
+    const fresh = new Map(start.left);
+    const causes = (b, id, test) =>
+      [...b.why.get(id)].filter(([c]) => test(c)).map(([, step]) => step);
+    // Takes the squares of one person that fail the test; `because` gives the steps it stands on.
+    const cut = (b, id, keep, text, because) => {
+      const before = b.left.get(id),
+        after = before.filter(keep);
+      if (after.length === before.length) return null;
+      const gone = before.filter((c) => !after.includes(c)),
+        from = new Set(because(gone));
+      // "Only here" and "nowhere" also stand on everything that took this person's squares before.
+      if (after.length < 2) for (const x of b.why.get(id).values()) from.add(x);
+      const step = { id, text, gone, after, from: [...from], order: (count += 1) };
+      for (const c of gone) b.why.get(id).set(c, step);
+      b.left.set(id, after);
+      if (b === start) known.add(step);
+      return step;
+    };
+    const RULES = [
+      // A clue about two people.
+      function* (b) {
+        for (const cl of p.clues.filter((x) => x.other))
+          for (const [me, them, fits] of [
+            [cl.who, cl.other, (c, d) => C.scenePair(p, cl, c, d)],
+            [cl.other, cl.who, (c, d) => C.scenePair(p, cl, d, c)],
+          ]) {
+            const works = (c) => b.left.get(them).some((d) => apart(c, d) && fits(c, d));
+            yield () =>
+              cut(b, me, works, C.clueText(p, cl), (gone) =>
+                causes(b, them, (d) => gone.some((c) => apart(c, d) && fits(c, d))),
+              );
+          }
+      },
+      // A row or column that only one person can take, or that one person needs.
+      function* (b) {
+        for (const axis of [0, 1])
+          for (let line = 0; line < n; line++) {
+            const here = (c) => lineOf[axis](c) === line,
+              can = ids.filter((id) => b.left.get(id).some(here));
+            if (can.length === 1)
+              yield () =>
+                cut(
+                  b,
+                  can[0],
+                  here,
+                  `${lineName(axis, line)} must hold ${name(can[0])}: nobody else has a square left in it.`,
+                  () => ids.filter((id) => id !== can[0]).flatMap((id) => causes(b, id, here)),
+                );
+            const needs = ids.find((id) => b.left.get(id).length && b.left.get(id).every(here));
+            if (needs)
+              for (const id of ids)
+                if (id !== needs)
+                  yield () =>
+                    cut(
+                      b,
+                      id,
+                      (c) => !here(c),
+                      `${name(needs)} needs ${lineName(axis, line)
+                        .toLowerCase()
+                        .replace(/ (.)$/, (x) =>
+                          x.toUpperCase(),
+                        )}, so nobody else can stand there.`,
+                      () => causes(b, needs, (c) => !here(c)),
+                    );
+          }
+      },
+      // Two people who share two rows or columns between them.
+      function* (b) {
+        for (const axis of [0, 1])
+          for (let i = 0; i < n; i++)
+            for (let j = i + 1; j < n; j++) {
+              const here = (c) => [i, j].includes(lineOf[axis](c)),
+                two = ids.filter((id) => b.left.get(id).length && b.left.get(id).every(here));
+              if (two.length !== 2) continue;
+              const label = [i, j]
+                .map((line) => lineName(axis, line).slice(axis ? 7 : 4))
+                .join(' and ');
+              for (const id of ids)
+                if (!two.includes(id))
+                  yield () =>
+                    cut(
+                      b,
+                      id,
+                      (c) => !here(c),
+                      `${name(two[0])} and ${name(two[1])} need ${axis ? 'columns' : 'rows'} ${label} between them, so nobody else can stand there.`,
+                      () => two.flatMap((x) => causes(b, x, (c) => !here(c))),
+                    );
+            }
+      },
+      // The victim shares a room with exactly one suspect.
+      function* (b) {
+        const v = p.victim,
+          room = (c) => p.rooms[c],
+          fixed = (id) => b.left.get(id).length === 1,
+          text = `${name(v)} shared a room with exactly one suspect.`;
+        yield () =>
+          cut(
+            b,
+            v,
+            (c) => {
+              const sure = ids.filter(
+                  (id) => id !== v && fixed(id) && room(b.left.get(id)[0]) === room(c),
+                ),
+                can = ids.filter(
+                  (id) =>
+                    id !== v && b.left.get(id).some((d) => apart(c, d) && room(d) === room(c)),
+                );
+              return can.length && sure.length < 2;
+            },
+            text,
+            (gone) =>
+              ids
+                .filter((id) => id !== v)
+                .flatMap((id) =>
+                  causes(b, id, (d) => fixed(id) || gone.some((c) => room(c) === room(d))),
+                ),
+          );
+        if (!fixed(v)) return;
+        const here = (c) => room(c) === room(b.left.get(v)[0]),
+          mate = ids.find((id) => id !== v && fixed(id) && here(b.left.get(id)[0]));
+        const could = ids.filter((id) => id !== v && b.left.get(id).some(here));
+        if (could.length === 1)
+          yield () =>
+            cut(b, could[0], here, text, () => [
+              ...causes(b, v, () => true),
+              ...ids
+                .filter((id) => id !== v && id !== could[0])
+                .flatMap((id) => causes(b, id, here)),
+            ]);
+        if (mate)
+          for (const id of ids)
+            if (id !== v && id !== mate)
+              yield () =>
+                cut(
+                  b,
+                  id,
+                  (c) => !here(c),
+                  text,
+                  () => [v, mate].flatMap((x) => causes(b, x, () => true)),
+                );
+      },
+    ];
+    const open = ids.filter((id) => !Number.isInteger(s.placements[id]));
+    // Runs the rules until somebody has no square, or one square, or nothing changes.
+    const run = (b, goal) => {
+      for (let again = true; again;) {
+        again = false;
+        for (const rule of RULES) {
+          for (const attempt of rule(b)) {
+            const step = attempt();
+            if (!step) continue;
+            again = true;
+            if (goal(step)) return step;
+          }
+          if (again) break;
+        }
+      }
+      return null;
+    };
+    // Only the steps that the last one stands on, oldest first; `outer` collects those told before.
+    const chain = (last, outer) => {
+      const all = new Set();
+      const add = (step) => {
+        if (all.has(step)) return;
+        if (outer && known.has(step)) return void outer.add(step);
+        for (const f of step.from) add(f);
+        all.add(step);
+      };
+      add(last);
+      return [...all].sort((x, y) => x.order - y.order);
+    };
+    // `seen` holds the squares that the story so far has left, so no list rests on an untold step.
+    // In short, only the first supposition is played out; the others are named as such.
+    const tell = (steps, seen = new Map(fresh), short = false) => {
+      let played = false;
+      return steps
+        .map(({ id, text, gone, trial }, i) => {
+          const who = name(id),
+            now = seen.get(id).filter((c) => !gone.includes(c)),
+            told = trial
+              ? short && played
+                ? `\nIf ${who} stands at ${squares(gone)}, somebody is left without a square as well. `
+                : `\nSuppose ${who} stands at ${squares(gone)}. ${tell(trial, new Map(seen).set(id, gone))} So ${who} is not at ${squares(gone)}. `
+              : steps[i - 1]?.text === text
+                ? ''
+                : text + ' ';
+          played ||= !!trial;
+          seen.set(id, now);
+          if (now.length < 5)
+            return `${told}That leaves ${who} ${now.length > 1 ? 'only ' : ''}${squares(now) || 'no square'}. `;
+          return trial
+            ? told
+            : gone.length > 4
+              ? `${told}That takes ${gone.length} squares from ${who}. `
+              : `${told}That rules out ${squares(gone).replace(' or ', ' and ')} for ${who}. `;
+        })
+        .join('')
+        .trim();
+    };
+    const chainSize = (outer) => {
+      const all = new Set();
+      for (const step of outer) for (const x of chain(step)) all.add(x);
+      return tell([...all].sort((x, y) => x.order - y.order)).length;
+    };
+    const answer = (step) => {
+      const steps = chain(step),
+        first = 'Start with the squares that each person’s own clues leave open. ',
+        whole = first + tell(steps),
+        // A reason that fills the screen helps nobody.
+        story = whole.length < 1200 ? whole : first + tell(steps, undefined, true);
+      if (!step.after.length)
+        return conflict(
+          `With your placements, ${name(step.id)} ${open.includes(step.id) ? 'has no square left' : 'cannot stand there'}. ${story} Revisit an earlier placement.`,
+          [],
+        );
+      return {
+        rule: steps.some((x) => x.trial) ? 'Try it and see' : 'One thing leads to another',
+        message: `${story}${steps.some((x) => x.trial) ? '\n' : ' '}So ${name(step.id)} stands at ${squares(step.after)}.`,
+        cells: step.after.slice(),
+        person: step.id,
+      };
+    };
+    const settled = (step) => step.after.length < (open.includes(step.id) ? 2 : 1);
+    for (;;) {
+      // Everybody settled so far, or the first contradiction: the shortest story is told.
+      const found = [];
+      const broken = run(start, (step) => {
+        if (step.after.length && settled(step)) found.push(step);
+        return !step.after.length;
+      });
+      if (broken) return answer(broken);
+      if (found.length)
+        return found.map(answer).reduce((a, b) => (b.message.length < a.message.length ? b : a));
+      // Nothing follows directly: suppose each square in turn, and see who is left without one.
+      const wrong = new Map(open.map((id) => [id, []]));
+      for (const id of open)
+        for (const c of start.left.get(id)) {
+          if (performance.now() > until) return null;
+          const b = branch(start),
+            guess = { id, text: '', gone: [], after: [c], from: [], order: 0 };
+          b.why.set(id, new Map(C.range(n * n).flatMap((d) => (d === c ? [] : [[d, guess]]))));
+          b.left.set(id, [c]);
+          const dead = run(b, (step) => !step.after.length);
+          if (!dead) continue;
+          const outer = new Set(),
+            steps = chain(dead, outer).filter((x) => x !== guess),
+            size = tell(steps, new Map(start.left).set(id, [c])).length + chainSize(outer);
+          wrong.get(id).push({ c, outer, steps, size });
+        }
+      const tries = [...wrong].filter(([, list]) => list.length);
+      if (!tries.length) return null;
+      // Somebody with one square to spare settles it at once: the shortest such story is told.
+      const total = ([, list]) => list.reduce((sum, x) => sum + x.size, 0),
+        enough = tries.filter(([id, list]) => list.length >= start.left.get(id).length - 1);
+      if (enough.length) enough.sort((a, b) => total(a) - total(b)).length = 1;
+      for (const [id, list] of enough.length ? enough : tries)
+        for (const { c, outer, steps } of list) {
+          const step = cut(
+            start,
+            id,
+            (d) => d !== c,
+            '',
+            () => [...outer],
+          );
+          step.trial = steps;
+          if (settled(step)) return answer(step);
+        }
+    }
+  }
   // Sudoku and Futoshiki: the numbers each open square can still hold.
   function latinBoard(p, s) {
     const n = p.size,
@@ -1028,6 +1323,11 @@
   // the player has waited long enough, on the clock of performance.now().
   function hint(p, s, until = Infinity) {
     const direct = deduction(p, s);
+    if (
+      p.type === 'scene' &&
+      (!direct || (!direct.person && direct.cells.length && !/^Revisit/.test(direct.rule)))
+    )
+      return sceneAhead(p, s, until) || direct;
     if (direct || !Array.isArray(s.cells) || C.registry[p.type].complete(p, s)) return direct;
     return (['sudoku', 'futoshiki'].includes(p.type) && narrow(p, s)) || lookAhead(p, s, until);
   }

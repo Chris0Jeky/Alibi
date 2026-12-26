@@ -173,7 +173,7 @@ test('a square no lantern can reach any more is a conflict', () => {
 test('a finished board and the other families keep their own answer', () => {
   const p = official.get('sudoku-01');
   assert.equal(I.hint(p, { cells: p.solution.slice() }), null);
-  for (const id of ['scene-01', 'witness-01', 'aquarium-01']) {
+  for (const id of ['witness-01', 'aquarium-01']) {
     const q = official.get(id),
       s = C.registry[q.type].initial(q);
     assert.deepEqual(I.hint(q, s), I.deduction(q, s));
