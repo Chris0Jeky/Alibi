@@ -65,7 +65,7 @@ The 42 Sunrise Studies add thirty Sun & Moon boards across 6×6 and 8×8 grids a
 - *The Last Light at Bellweather* — six continuous records.
 - *The unfinished invitation* — eight continuous records.
 - *The Briar House papers*, *The midnight departure*, and *Secrets under glass* — anthologies of existing puzzles, four chapters each.
-- **The thirteenth stroke:** one continuous case in eight chapters, on the night before a town clock's hundredth birthday.
+- *The thirteenth stroke* — eight continuous records.
 
 ### Games Room
 

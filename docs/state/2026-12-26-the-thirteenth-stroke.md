@@ -7,9 +7,9 @@ Branch `feat/thirteenth-stroke`. The [case and its chronology](../cases/thirteen
   published puzzle, ID or save changes. The registry has 620 puzzles in 34 packs.
 - The cover is the painting of the old street that the site already ships (`quiet-town`).
 - The Casebooks page no longer names the two books with chapters; it says how the two kinds differ.
-- Bytes: the offline shell had 15 left and needs 165 more for the new IDs in the validation worker. The maskable icon was a
-  second copy of the 512 px icon (2,648 bytes), so the manifest names one file for both. The old
-  file stays on the server for apps that are already installed. No limit is raised.
+- The front page's news names the new book first.
+- Bytes: the offline shell had 15 left, and the validation worker needs the new IDs. It now stores what
+  neighbouring IDs share only once, so the shell ends 7 KB smaller. No limit is raised.
 
 ## Verified
 
