@@ -237,7 +237,8 @@
 }
 .bridge-map {
   position: relative;
-  width: max(100%, calc(var(--islands-size) * 29px));
+  width: max(100% - 12px, var(--islands-size) * 29px - 12px);
+  margin: 6px;
   aspect-ratio: 1;
   background:
     radial-gradient(circle, #9eafb04a 1px, transparent 1.5px) 0 0 / calc(100% / var(--islands-size))
@@ -262,9 +263,9 @@
   transform: translate(-50%, -50%);
   width: 44px;
   height: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 2px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
   border: 2px solid var(--green);
   background: var(--paper);
   color: var(--ink);
@@ -314,6 +315,50 @@
   width: 16px;
   height: 16px;
   line-height: 15px;
+}
+/* On the largest boards islands can lie next to each other. They leave room for the bridge
+   between them. Their rings stay close, and a tap beside an island counts too, almost up to halfway to the next. */
+.close .island {
+  width: min(56px, 84% / var(--islands-size));
+  height: min(56px, 84% / var(--islands-size));
+}
+.close .island::before {
+  content: '';
+  position: absolute;
+  inset: calc(-8% - 2px);
+}
+.close .island.anchored,
+.close .island:focus-visible {
+  outline-width: 3px;
+  outline-offset: -2px;
+}
+.close .island.reachable {
+  border-color: var(--paper);
+  box-shadow: 0 0 0 2px var(--green);
+}
+.close .island:is(.hint-at, .hint-if) {
+  box-shadow: inset 0 0 0 1px #fff6df;
+}
+.close .island-check {
+  transform: translate(3px, -3px) scale(0.7);
+}
+/* There is room for a name only while something speaks of the island, or when the board is enlarged. */
+.board-scroll:not(.zoomed) > .close .island small {
+  display: none;
+}
+.board-scroll:not(.zoomed) > .close .island:is(.hint-at, .hint-if, .over, .anchored) {
+  z-index: 1;
+}
+.board-scroll:not(.zoomed) > .close .island:is(.hint-at, .hint-if, .over, .anchored) small {
+  display: block;
+  position: absolute;
+  left: -5px;
+  bottom: -6px;
+  padding: 0 1px;
+  font-size: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 3px;
 }
 .bridge-prompt {
   min-height: 25px;

@@ -669,7 +669,7 @@ html[data-reduced='true'] .club-experiment *:hover {
   margin-top: 0;
 }
 .board-scroll.zoomed .bridge-map {
-  width: max(125%, calc((var(--islands-size) + 1) * 60px));
+  width: max(125%, var(--islands-size) * 66px);
 }
 .board-scroll.zoomed .bridge-map .island {
   width: 56px;

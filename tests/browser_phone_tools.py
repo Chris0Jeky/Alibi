@@ -31,6 +31,23 @@ MEASURE = """(tools) => {
   };
 }"""
 
+ISLES = """() => {
+  const p = AlibiDiagnostics.getCurrent().puzzle, at = new Set(p.islands.map((i) => i.cell)), n = p.size;
+  const el = (c) => document.querySelector(`#cell-${c}`), missed = [], gaps = [];
+  for (const c of at) for (const [to, ok] of [[c + 1, (c + 1) % n], [c + n, true]]) if (ok && at.has(to)) {
+    el(c).scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+    const a = el(c).getBoundingClientRect(), b = el(to).getBoundingClientRect(), x = to === c + 1 ? 'x' : 'y', side = x === 'x' ? 'right' : 'bottom';
+    gaps.push(b[x] - a[side]);
+    // A tap just beside it still belongs to the first island.
+    const mid = { x: a.x + a.width / 2, y: a.y + a.height / 2 };
+    mid[x] = a[side] + 1;
+    const hit = document.elementFromPoint(mid.x, mid.y);
+    if (!el(c).contains(hit)) missed.push([c, to, mid.x, mid.y, hit?.id || hit?.className || String(hit)]);
+  }
+  return { pairs: gaps.length, gap: Math.min(...gaps), missed,
+    fits: [...document.querySelectorAll('.island')].every((e) => [...e.querySelectorAll('strong, small')].every((t) => t.getBoundingClientRect().bottom <= e.getBoundingClientRect().bottom + 1)) };
+}"""
+
 
 def check(value, label, found=''):
     assert value, (label, found)
@@ -71,6 +88,16 @@ with sync_playwright() as pw:
             check(found['keys'] <= found['edge'] + 1 and not found['clash'], name + 'the first tools are on the screen with it, each in its own spot', found)
             if not phone:
                 check(found['low'] <= height + 1, name + 'so are Undo, Hint and Check', found)
+        # Islands next to each other leave room for the bridge between them, and a tap finds the nearest.
+        page.evaluate('() => { location.hash = "#/play/interlock-bridges-02@1"; }')
+        page.wait_for_function('() => AlibiDiagnostics.getCurrent()?.puzzle.id === "interlock-bridges-02"')
+        for size in ('normal', 'enlarged'):
+            isles = page.evaluate(ISLES)
+            check(isles['pairs'] == 11 and isles['gap'] >= 4 and not isles['missed'] and isles['fits'], f'{width}x{height}: neighbouring islands stand apart at {size} size', isles)
+            page.locator('#play-zoom').click()
+        page.locator('#cell-36').click()
+        page.locator('#cell-37').click()
+        check(page.locator('.bridge-lines line').count() == 1, f'{width}x{height}: a bridge between two neighbours')
         # A message about mistakes leaves the board and its keys where they are.
         page.evaluate('() => { location.hash = "#/play/sudoku-01@1"; }')
         page.wait_for_function('() => AlibiDiagnostics.getCurrent()?.puzzle.id === "sudoku-01"')
