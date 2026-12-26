@@ -1,5 +1,5 @@
 /* The look of the site: Lamplit, Case desk or Open book. An optional chunk, asked for before the first
-page is drawn; without it the pages keep their ordinary colours. It holds styles and one choice. It
+page that has it is drawn; without it the pages keep their ordinary colours. It holds styles and one choice. It
 never sees a puzzle or a save. The choice stays in this browser, under a key of its own. */
 (function (G) {
   'use strict';

@@ -38,11 +38,12 @@ left as they are.
 - `src/looks.css`: the pages lie straight in the room. `.main` takes the room's ink, and the list of sheets
   (panels, cards, fields) takes the colours of paper back. A new kind of card belongs in that list.
 - `src/looks.js` is now precached and asked for before the first page is drawn. The first page waits at most
-  1.5 seconds for it, later ones do not, and all keep the ordinary colours if it never comes.
+  1.5 seconds for it, later ones do not (in the Android preview the puzzles wait, until it has come), and all keep the ordinary colours if it never comes.
 
 ## Limits raised
 
-- The precached shell: 1.32 MiB + 60,160 bytes to + 78,336, because the looks (17.6 KB) join it.
+- The precached shell: 1.32 MiB + 60,160 bytes to + 78,592, because the looks (17.6 KB) join it. #1029 takes 215 bytes
+  of that.
 - The looks file: 5 to 5.5 KiB gzip.
 
 ## Verified

@@ -1396,7 +1396,8 @@
       new Promise((resolve) => setTimeout(resolve, ms)),
     ]);
   }
-  // Asked for at once and waited for once, so a slow file holds back only the first page.
+  // Asked for at once and waited for once, so a slow file holds back only the first page. The Android
+  // preview asks with its first puzzle.
   const firstLook = !android && chunk(cfg.looks, 'AlibiLooks', 1500);
   // A sealed puzzle (src/envelope.js): one that came from a friend, or a solved one to send on.
   async function envelope(job, done, paper) {
@@ -4577,7 +4578,7 @@
     if (rehearsed) rehearsal = null;
     if (route.page === 'library' && route.id && !M[route.id]) route.id = '';
     current = null;
-    // A look that failed is asked for again, and nothing waits for it.
+    // A look that failed is asked for again, and on the site nothing waits for it.
     if (dressed()) chunk(cfg.looks, 'AlibiLooks', 0);
     const look = dressed() && (firstLook || chunk(cfg.looks, 'AlibiLooks', 1500));
     // Only now: until here the board behind an unopened envelope could still be played.

@@ -122,4 +122,5 @@ test('the looks cover every page of the site, and in the Android preview the puz
       );
   assert.deepEqual(covered(undefined), ['home', 'library', 'settings', 'play']);
   assert.deepEqual(covered('android'), ['play']);
+  assert.match(app, /\$\{dressed\(\) \? 'dressed' : ''\}/, 'the shell asks the same question');
 });

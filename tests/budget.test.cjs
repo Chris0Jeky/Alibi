@@ -654,9 +654,10 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       // The looks cover every page (owner decision, 25 December 2026), so their file (17,600 bytes
       // before this composition) joins the precached shell: a page opened offline after an update
       // stands in the same room. Measured 1,462,424 (1.32 MiB + 78,303.68); ceiling 1.32 MiB +
-      // 78,336 (1224 x 64) leaves 32.32. Startup gzip and content limits unchanged. No feature room.
-      contentBytes.shellBytes < 1.32 * 1024 * 1024 + 78336,
-      'Precached code and shell excluding official content stay under 1.32 MiB + 78,336 bytes',
+      // 78,592 (1228 x 64) leaves 288.32, of which #1029 (an old opt-out that cannot be stored) takes
+      // 215 when both are on main. Startup gzip and content limits unchanged. No feature room.
+      contentBytes.shellBytes < 1.32 * 1024 * 1024 + 78592,
+      'Precached code and shell excluding official content stay under 1.32 MiB + 78,592 bytes',
     );
   });
   await t.test('official definitions and editorial data stay within their byte budget', () => {
