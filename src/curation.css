@@ -241,6 +241,9 @@ details > summary:focus-visible {
   background: var(--paper);
   text-align: left;
 }
+.news-features > :first-child {
+  grid-column: 1 / -1;
+}
 .news-features > button > span:last-child {
   display: grid;
   gap: 7px;
