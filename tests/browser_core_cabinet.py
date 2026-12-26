@@ -292,13 +292,15 @@ def play_order_checks(page, width):
         box = page.evaluate("""() => {
             const top = (s) => document.querySelector(s)?.getBoundingClientRect().top;
             const board = document.querySelector('.grid-shell, .bridge-map').getBoundingClientRect();
-            const later = ['.people-palette', '.board-instruction', '.controls'].map(top).filter((y) => y !== undefined);
-            return {bottom: board.bottom, first: Math.min(...later), tools: top('.main-tools'),
+            const later = ['.people-palette', '.board-instruction', '.controls > *'].map(top).filter((y) => y !== undefined);
+            // In a laptop window the tools stand beside the board. Then none of them lies over it.
+            const side = ['.people-palette', '.board-instruction', '.controls > *', '.main-tools'].map((s) => document.querySelector(s)?.getBoundingClientRect().left).filter((x) => x !== undefined);
+            return {bottom: board.bottom, first: Math.min(...later), tools: top('.main-tools'), beside: Math.min(...side) >= board.right,
                 back: document.querySelectorAll('[data-action="back-to-collection"]').length,
                 undo: document.querySelectorAll('[data-action="undo"]').length};
         }""")
-        check(box["bottom"] <= box["first"], f"{width}: {pid} shows its board before people, help and controls {box}")
-        check(box["bottom"] <= box["tools"], f"{width}: {pid} keeps its whole board clear of the tools {box}")
+        check(box["beside"] or box["bottom"] <= box["first"], f"{width}: {pid} shows its board before people, help and controls {box}")
+        check(box["beside"] or box["bottom"] <= box["tools"], f"{width}: {pid} keeps its whole board clear of the tools {box}")
         check(box["back"] == 1 and box["undo"] == 1, f"{width}: {pid} has one way back and one Undo {box}")
         page.screenshot(path=str(OUT / f"board-first-{pid}-{width}.png"))
     # A directly opened puzzle has no shelf behind it, so its family list stands in.

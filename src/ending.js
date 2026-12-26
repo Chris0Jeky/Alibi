@@ -182,15 +182,19 @@ table (src/table.js) has its own. It reads the puzzle and changes neither a rule
     function place() {
       const page = $('.board-wrap').getBoundingClientRect(),
         side = $('.evidence-column').getBoundingClientRect(),
+        // The evidence may be under the board. Then the ending takes the room beside the board.
         column = side.left >= page.right && side.width >= 240,
+        left = column ? side.left : page.right + 12,
+        width = column ? side.width : Math.min(320, G.innerWidth - left - 8),
         // A phone on its side has no room under the board, even where the page is one column.
         short = G.innerHeight < 500 && G.innerWidth > G.innerHeight;
-      d.classList.toggle('fin-side', column || short);
-      d.style.cssText = column
-        ? `left:${side.left}px;width:${side.width}px`
-        : short
+      d.classList.toggle('fin-side', short || width >= 240);
+      d.style.cssText =
+        short && !column
           ? 'left:auto;right:8px;width:min(230px,42vw)'
-          : '';
+          : width >= 240
+            ? `left:${left}px;width:${width}px`
+            : '';
       // What is finished belongs in the light: the middle of the board, and as far as its corners.
       d.style.setProperty('--x', `${page.left + page.width / 2}px`);
       d.style.setProperty(

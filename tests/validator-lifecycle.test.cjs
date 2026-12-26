@@ -43,6 +43,7 @@ function fixture({ supported = true, inline = true, load } = {}) {
     window: { Worker: supported ? Worker : undefined },
     ALIBI_WORKER_SOURCE: inline ? 'validator source' : undefined,
     ALIBI_WORKER_URL: '/validator.js',
+    ALIBI_CLUB_CONFIG: { engine: '/club-engines.js' },
     AlibiValidatorLoader: { load },
     URL: {
       createObjectURL(blob) {
@@ -154,22 +155,25 @@ test('validator adapter refuses unsupported workers before allocating a Blob URL
 });
 
 test('validator adapter loads external source before starting the worker deadline', async () => {
-  let finish;
-  const calls = [];
+  const calls = [],
+    finish = [];
   const f = fixture({
     inline: false,
     load: (url) => {
       calls.push(url);
-      return new Promise((resolve) => (finish = resolve));
+      return new Promise((resolve) => finish.push(resolve));
     },
   });
   const pending = f.run({ type: 'pack' });
-  assert.deepEqual(calls, ['/validator.js']);
+  // The club engines are one file in the offline shell and go in front of the worker.
+  assert.deepEqual(calls, ['/club-engines.js', '/validator.js']);
+  finish[1]('downloaded validator');
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(f.workers.length, 0);
   assert.equal(f.timers.size, 0);
-  finish('downloaded validator');
+  finish[0]('downloaded engines');
   const worker = await f.ready;
-  assert.equal(await f.blobs.get(worker.url).text(), 'downloaded validator');
+  assert.equal(await f.blobs.get(worker.url).text(), 'downloaded engines\ndownloaded validator');
   worker.onmessage({ data: { ok: true, value: 'accepted' } });
   assert.equal(await pending, 'accepted');
   f.assertReleased(worker);
