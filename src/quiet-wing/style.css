@@ -2,12 +2,14 @@
   --paper: #f6f3e9;
   --cream: #fffcf5;
   --ink: #304b4b;
-  --muted: #72817a;
+  --muted: #56655e;
+  --on-green: #fffdf3;
   --line: #dbddd0;
   --green: #466d5c;
   --gold: #bb9356;
+  --gold-ink: #855c1a;
   --pale: #e8ece1;
-  --red: #a56354;
+  --red: #965041;
   --shadow: 0 8px 32px #233e3610;
   --radius: var(--radius-lg);
   font-family:
@@ -28,7 +30,9 @@
   --muted: #bdc9bd;
   --line: #60746b;
   --green: #a8ceb7;
+  --on-green: #1c302a;
   --gold: #e5bd6d;
+  --gold-ink: #e5bd6d;
   --pale: #41534b;
   --red: #e08e77;
   --shadow: 0 8px 32px #0f1a1740;
@@ -48,6 +52,33 @@
   --green: #c0ead1;
   --gold: #f4d58a;
   --pale: #526960;
+}
+/* Scenes and pressed flowers stay daylit in Evening, so everything on them keeps the paper colours. */
+.qw-body.night
+  :is(.world-wrap, .pet-stage, .garden-stage, .classic-board, .specimen, .folio-stage) {
+  --paper: #f6f3e9;
+  --cream: #fffcf5;
+  --ink: #304b4b;
+  --muted: #56655e;
+  --line: #dbddd0;
+  --green: #466d5c;
+  --on-green: #fffdf3;
+  --gold-ink: #855c1a;
+  --pale: #e8ece1;
+  --red: #965041;
+  color: var(--ink);
+}
+.qw-body.night.contrast
+  :is(.world-wrap, .pet-stage, .garden-stage, .classic-board, .specimen, .folio-stage) {
+  --ink: #16302e;
+  --muted: #42534b;
+  --line: #66766b;
+  --green: #1e5a43;
+}
+/* The other paper-coloured surfaces turn dark with the page around them. */
+.qw-body.night
+  :is(.model.selected, .garden-inspiration, .classic-notice, .notice, .result, .badge, .bond) {
+  background: var(--pale);
 }
 .qw-body.large {
   font-size: 16px;
@@ -69,6 +100,13 @@ input,
 select {
   touch-action: manipulation;
 }
+select {
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  background: var(--cream);
+}
 button {
   cursor: pointer;
   border: 1px solid var(--line);
@@ -83,8 +121,8 @@ button {
     border-color 0.16s;
 }
 button:hover {
-  background: #edf0e3;
-  border-color: #a9b9a3;
+  background: var(--pale);
+  border-color: var(--muted);
 }
 button:active {
   transform: translateY(1px);
@@ -202,7 +240,7 @@ svg {
 }
 .save.error,
 .save.warning {
-  color: #a25743;
+  color: var(--red);
 }
 .header-note {
   font-size: 10px;
@@ -279,7 +317,7 @@ svg {
 .primary {
   background: var(--green);
   border-color: var(--green);
-  color: #fffdf3;
+  color: var(--on-green);
 }
 .primary:hover {
   background: #345445;
@@ -378,7 +416,7 @@ svg {
 }
 .world-top button.active {
   background: var(--green);
-  color: #fff;
+  color: var(--on-green);
 }
 .world-tools {
   position: absolute;
@@ -458,6 +496,9 @@ svg {
   letter-spacing: 0.08em;
   display: block;
   margin-bottom: 6px;
+}
+.seed-choice button.active small {
+  color: inherit;
 }
 .swatches {
   display: flex;
@@ -690,7 +731,7 @@ svg {
   font-family: Georgia, serif;
   font-size: 21px;
   line-height: 1.4;
-  color: #759082;
+  color: #46604f;
 }
 .pet-choices {
   display: grid;
@@ -763,13 +804,14 @@ svg {
   display: grid;
   place-items: center;
   font-size: 21px;
-  color: #263e3a;
+  color: #172b28;
   border-bottom: 1px solid #ffffff55;
 }
 .pair-board {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
+  width: min(100%, 460px);
 }
 .pair-card {
   aspect-ratio: 0.8;
@@ -778,7 +820,7 @@ svg {
   padding: 5px;
   border-radius: var(--radius-md);
   background: repeating-linear-gradient(35deg, #dfe7d8 0px, #dfe7d8 5px, #e7ecdf 5px, #e7ecdf 7px);
-  color: #537464;
+  color: #44614f;
   box-shadow: 0 2px 0 #bdc9b7;
 }
 .pair-card svg {
@@ -889,6 +931,9 @@ svg {
   object-fit: cover;
   display: block;
   border: 8px solid #e3d7bd;
+  /* The frame reaches over the black edge of the museum's photograph. */
+  outline: 8px solid #e3d7bd;
+  outline-offset: -15px;
 }
 .garden-inspiration figcaption {
   font-size: 10px;
@@ -1121,14 +1166,14 @@ svg {
 }
 .seed-choice button.active {
   background: var(--green);
-  color: #fff;
+  color: var(--on-green);
 }
 .garden-caption {
   font-family: Georgia, serif;
   font-size: 22px;
   padding: 10px 10px 20px;
   text-align: center;
-  color: #5f7a60;
+  color: #48644a;
 }
 .classic-layout {
   display: grid;
@@ -1355,14 +1400,15 @@ svg {
   padding: 20px 12px;
   text-align: center;
   background: #f5f3e9;
-  border: 1px dashed #d8d9ca;
+  border: 1px dashed var(--line);
   border-radius: var(--radius-lg);
-  opacity: 0.6;
+}
+.badge:not(.earned) svg {
+  opacity: 0.5;
 }
 .badge.earned {
   background: #fffbef;
   border: 1px solid #cfb779;
-  opacity: 1;
 }
 .badge svg {
   height: 85px;
@@ -1382,7 +1428,7 @@ svg {
   font-size: 10px;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--gold-ink);
 }
 .artcard {
   background: var(--cream);
@@ -1556,8 +1602,7 @@ dialog select {
   top: 12px;
   right: 12px;
   z-index: 30;
-  background: #fffcf0e8;
-  backdrop-filter: blur(10px);
+  background: var(--cream);
 }
 .zen .zen-exit {
   display: block;
@@ -2189,7 +2234,7 @@ dialog select {
   height: 18px;
   border-radius: var(--radius-pill);
   background: var(--gold);
-  color: #fff;
+  color: #16302e;
   font: 11px/18px sans-serif;
 }
 .challenge-offers small {
@@ -2205,7 +2250,7 @@ dialog select {
 }
 .challenge-grid > button.plate,
 .challenge-grid > button.gold {
-  color: var(--gold);
+  color: var(--gold-ink);
 }
 .challenge-grid > button.you {
   color: var(--green);
@@ -2243,7 +2288,7 @@ dialog select {
   color: var(--ink);
 }
 .challenge-legend .gold {
-  color: var(--gold);
+  color: var(--gold-ink);
 }
 .challenge-pad {
   display: grid;

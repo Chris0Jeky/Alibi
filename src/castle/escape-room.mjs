@@ -118,7 +118,7 @@ function actionMarkup(a, route) {
   if (!a.input) return `<li>${button(escape(a.label), 'escape-act', a.handle, route)}</li>`;
   const attrs = [route, `aria-label="Try answer: ${escape(a.label)}"`].filter(Boolean).join(' ');
   const inputRoute = route ? ` ${route}` : '';
-  return `<li><label>${escape(a.label)} <input data-escape-answer="${escape(a.handle)}"${inputRoute} maxlength="64" autocomplete="off" spellcheck="false"></label>${button('Try answer', 'escape-act', a.handle, attrs)}</li>`;
+  return `<li class="row"><label>${escape(a.label)} <input data-escape-answer="${escape(a.handle)}"${inputRoute} maxlength="64" autocomplete="off" spellcheck="false"></label>${button('Try answer', 'escape-act', a.handle, attrs)}</li>`;
 }
 
 const inventoryMarkup = (view) =>
@@ -129,10 +129,10 @@ const inventoryMarkup = (view) =>
 // focus while the object stays visible.
 export function roomMarkup(view) {
   const route = routeAttribute(view);
-  return `<section class="castle-objects escape-room" aria-label="${escape(view.title)}">${inventoryMarkup(view)}${view.objects
+  return `${inventoryMarkup(view)}<section class="directory escape-room" aria-label="${escape(view.title)}">${view.objects
     .map(
       (o) =>
-        `<article><h3>${button(escape(o.n), 'escape-object', o.id, route)}</h3><ul aria-label="Actions for ${escape(o.n)}">${o.actions.map((a) => actionMarkup(a, route)).join('')}</ul></article>`,
+        `<article class="card"><h3>${button(escape(o.n), 'escape-object', o.id, route)}</h3><ul class="stack" aria-label="Actions for ${escape(o.n)}">${o.actions.map((a) => actionMarkup(a, route)).join('')}</ul></article>`,
     )
     .join('')}</section>`;
 }
@@ -143,5 +143,5 @@ export function inspectorMarkup(view, id) {
   const o = view.objects.find((entry) => entry.id === id);
   if (!o) return '';
   const route = routeAttribute(view);
-  return `<p>${escape(o.t)}</p>${o.observations.map((text) => `<p>${escape(text)}</p>`).join('')}${inventoryMarkup(view)}<ul aria-label="Actions">${o.actions.map((a) => actionMarkup(a, route)).join('')}</ul>`;
+  return `<p>${escape(o.t)}</p>${o.observations.map((text) => `<p>${escape(text)}</p>`).join('')}${inventoryMarkup(view)}<ul class="stack" aria-label="Actions">${o.actions.map((a) => actionMarkup(a, route)).join('')}</ul>`;
 }
