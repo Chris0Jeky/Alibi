@@ -37,6 +37,18 @@ lack of terminal newline, SHA-256 `2e3e383475f0e6cb76f0a7b46017a546663fba8e5bd1e
 The fixture directory retains the upstream MIT licence. No upstream version is upgraded. Future
 plugins or CLI updates require explicit policy/fixture review rather than automatic trust.
 
+### CLI 8.7.1, reviewed 26 December 2026
+
+The installed CLI moved from 8.5.2 to 8.7.1 with #987, while `@capacitor/android` and
+`@capacitor/core` stay at 8.5.2. The five fixtures and their hashes did not change. The review
+compared the two packages as published on npm: every file that writes these inputs is byte for byte
+the same (`dist/android/update.js`, `dist/android/common.js`, `dist/cordova.js`, `dist/common.js`,
+`dist/util/template.js`), and so is every file in the unpacked
+`assets/capacitor-cordova-android-plugins.tar.gz` template. The differences are in iOS, migration,
+doctor, web copy, telemetry and command setup. So the 8.5.2 source links above still describe the
+code that runs. A test now compares the version recorded in `android/gradle/generated-inputs.json`
+with the installed CLI, so the next update cannot skip this step unnoticed.
+
 ## Manifest review regression and verification
 
 Review discussion_r4139064435 showed that inventory-only checking accepted changed package
