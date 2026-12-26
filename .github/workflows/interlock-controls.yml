@@ -59,12 +59,15 @@ jobs:
         run: |
           set -o pipefail
           npm run verify 2>&1 | tee test-results/interlock-source/verify.log
-      - name: Validate selection and build the browser origin
+      - name: Validate selection and prepare the browser runtime
         run: |
           python -m pip install -r requirements-dev.txt
           python -m unittest discover -s tests -p 'test_*_selection.py' -v
-          npm run build:web
           python -m playwright install --with-deps chromium
+      - name: Reuse the exact verified browser origin
+        # verify already builds both payloads. Check current source, receipts
+        # and payload hashes after the tests instead of regenerating dist.
+        run: node tools/check-test-build.cjs
       - name: Play every registered study at phone and desktop sizes
         run: |
           python -m http.server 8797 --directory dist > test-results/interlock-source/server.log 2>&1 &
