@@ -87,7 +87,7 @@
       ],
       tip: 'Assume each candidate fits the stated event. Count the true statements under that assumption. Repeat until only one candidate fits.',
       lesson:
-        'Exactly two statements are true: “Iris was responsible.” “Iris was not responsible.” “Theo was responsible.” Who fits the record?',
+        'Exactly two statements are true: “Iris took it.” “Iris did not take it.” “Theo took it.” Who took it?',
       lessonNote:
         'The first two accounts always contribute one truth. The third must also be true, so Theo is the only possible answer.',
     },

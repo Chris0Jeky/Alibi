@@ -298,6 +298,7 @@
         return reach.get(v);
       },
       open = C.range(last).filter((i) => !s.cells[i]),
+      fitting = s.cells.map(() => []),
       spots = new Map();
     for (let m = 1; m <= last; m++) {
       if (where.has(m)) continue;
@@ -328,9 +329,10 @@
           value: m,
         };
       spots.set(m, cells);
+      for (const i of cells) fitting[i].push(m);
     }
     for (const i of open) {
-      const fits = [...spots].filter(([, cells]) => cells.includes(i)).map(([m]) => m);
+      const fits = fitting[i];
       if (!fits.length) return yield conflict(`No missing number can reach ${at(i, n)}.`, [i]);
       if (fits.length === 1)
         yield {
@@ -1105,17 +1107,17 @@
         known.set(i, v);
         return v;
       },
-      candidates = C.range(n * n).map((i) => {
-        if (s.cells[i]) return [];
-        const seen = new Set(
-            groups.flatMap((group) => (group.includes(i) ? group.map((j) => s.cells[j]) : [])),
-          ),
-          low = bound(i, -1),
-          high = bound(i, 1);
-        return C.range(n)
-          .map((k) => k + 1)
-          .filter((v) => v >= low && v <= high && !seen.has(v));
-      });
+      seen = s.cells.map(() => new Set());
+    for (const group of groups)
+      for (const i of group) if (!s.cells[i]) for (const j of group) seen[i].add(s.cells[j]);
+    const candidates = s.cells.map((x, i) => {
+      if (x) return [];
+      const low = bound(i, -1),
+        high = bound(i, 1),
+        fits = [];
+      for (let v = Math.max(low, 1); v <= Math.min(high, n); v++) if (!seen[i].has(v)) fits.push(v);
+      return fits;
+    });
     return { groups, candidates };
   }
   function groupName(p, group) {
