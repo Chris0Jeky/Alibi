@@ -24,7 +24,15 @@ test('reasoning ships once as a bounded hashed chunk in the offline shell, outsi
   // it still loads only when Hint is pressed. 7 KiB leaves 282 bytes.
   // Third 2026-10-30 composition: the scene hint chain (#860) and technique names (#862) on top
   // of #846 measure 7,180 (12 over 7 KiB). 7 KiB + 256 leaves 244; still hint-time only.
-  assert.ok(info.insightsChunkGzipBytes < 7 * 1024 + 256);
+  // Hints that narrow or try a choice (2026-12-26): 7,170 -> 9,612. Raised to 9.5 KiB, 116 left. The
+  // offline shell as a whole gets smaller, because the validation worker lost its second engine copy.
+  // Crime scenes to their last person (2026-12-26): 11,825. Raised to 11.75 KiB, 207 left.
+  // Signal paths to their last tile (2026-12-26): 13,174. Raised to 13 KiB, 138 left.
+  // Tidal Bridges to their last bridge (2026-12-26): 14,303. Raised to 14.25 KiB, 289 left.
+  // The sheet that keeps the board in view and tells a step at a time (2026-12-26): 15,741. Raised to
+  // 15.5 KiB, 131 left. It is here and not in the startup code because only Hint uses it.
+  // What is left at the end of a record, and every person of a witness file: 16,049. Raised to 16 KiB, 335 left.
+  assert.ok(info.insightsChunkGzipBytes < 16 * 1024);
   assert.ok(read('dist/sw.js').includes(`"./assets/${chunks[0]}"`));
   assert.ok(!read('dist/index.html').includes(chunks[0]));
   const app = read(
