@@ -188,6 +188,10 @@ summary:focus-visible,
   gap: 8px;
   align-items: center;
 }
+.actions + .actions,
+.actions + .small {
+  margin-top: 8px;
+}
 .level-nav a {
   padding: 10px;
 }
