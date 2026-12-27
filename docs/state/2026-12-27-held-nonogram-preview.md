@@ -25,3 +25,9 @@ The page was replaced 11 times during one stroke of 11 squares on the 15 x 15 bo
 once now. The headers of both axes share one function, so the emitted board was compared with main
 for up to four puzzles of each of the thirteen families, fresh, after one tap and zoomed: identical.
 Emulated viewports and touch only; no phone was used.
+
+An independent review then found that on screens up to 393 px wide each touch moved the page up by
+25 px: the save label is shorter while it saves, the title loses a line, and the browser's scroll
+anchoring followed it only one way. On main the redraw during the hold happened to hide this. The
+puzzle page now opts out of scroll anchoring, and `touch_stroke` in `tests/browser_origin.py` keeps
+it so. Safari was not tried for this part.
