@@ -10,29 +10,31 @@ the host could only repeat the answer through `Pulseboard.consent.set` once the 
 then the SDK had started: it had asked the collector for the visitor's region, shown its notice and
 queued a landing `page.view`, on every visit.
 
-## What changed
+## What changed (27 December, replacing the first repair of 26 December)
 
-`src/pulseboard-host.js` runs before the SDK. When the write fails it now sets
-`navigator.globalPrivacyControl` to `true` on this page. The SDK already reads that signal before
-it asks or counts anything and sends nothing under it. Once the page is ready the host gives the SDK the all-off
-choice, as before, and then removes the property, so the browser's own setting is back and the
-switches in Settings work. The page's own scripts are the only readers; nothing is stored.
+`src/pulseboard-host.js` runs before the SDK. It now writes a record of the size of an answer, reads it
+back and removes it. When that fails (storage full, blocked, or a browser that ignores writes) the SDK
+does not start on this page: no region request, no notice, no count. The old answer stays where it is
+for the next visit. The SDK returns by itself when `window.Pulseboard` already carries a version, so the
+host puts `{ version: 'off' }` there. The SDK stays pinned byte for byte.
 
-The SDK is untouched. It is pinned byte for byte, and neither 3.3.1 nor the waiting 3.3.2 (#1012) has
-a hook that a host can set before the start. If one arrives, it can replace these three lines.
+The first repair set `navigator.globalPrivacyControl` on the page and took it away again once the SDK held
+the answer. A review found that a browser may fix that property, and then the region request went out. It
+also left out an answer given in today's notice that could not be stored, and a page shown again from the
+browser's memory. One rule covers all of them, with less code.
 
 ## Evidence
 
-- `tests/pulseboard-host.test.cjs` runs the real pinned SDK behind the real host with
-  `readyState: 'interactive'`, as a browser does for deferred scripts. Two of its three new tests
-  fail without the change; the third guards the browser's own signal. They cover: no request at start, on leaving, or after the flush; a later
-  choice to share still counts; a browser's own Global Privacy Control still blocks everything.
-- `tests/browser_observatory.py` repeats it in Chromium with a local stand-in for the collector.
+- `tests/pulseboard-host.test.cjs` runs the real pinned SDK behind the real host: five answers (both old
+  notices, today's stored and not stored, today's after an earlier yes) by three states of storage by
+  five browser signals, through a whole visit, with nothing sent. Three of its tests fail without the change.
+- `tests/browser_observatory.py` repeats four of them in Chromium with a local stand-in for the collector.
 
 ## Limits
 
-- A player who then turns Diagnostics on sends no loading times until the next page load, because the
-  SDK starts measuring those only once, at its start.
-- The answer cannot be stored while the browser refuses, so this repeats on every load, as before.
-- Where the browser refuses the property itself, the earlier behaviour remains.
-- Not tried in Firefox or Safari, and not against the live collector.
+- A player whose storage is full or blocked sees no sharing switches and is not counted, whatever they
+  would have chosen.
+- Clearing the site's data removes the answer too. The open page keeps it, but the next visit is a new
+  visitor's: the notice shows again and the ordinary defaults apply. The same holds for an answer that could
+  not be stored when room was made before the next visit.
+- Not tried in Firefox or Safari.

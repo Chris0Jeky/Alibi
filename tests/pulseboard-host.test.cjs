@@ -161,8 +161,8 @@ function page({
       document.readyState = 'interactive';
       for (const fn of docListeners.DOMContentLoaded || []) fn({ type: 'DOMContentLoaded' });
     },
-    emit(type) {
-      for (const fn of windowListeners[type] || []) fn({ type });
+    emit(type, detail) {
+      for (const fn of windowListeners[type] || []) fn({ type, ...detail });
     },
     listeners: () => Object.keys(windowListeners).length + Object.keys(docListeners).length,
   };
@@ -428,7 +428,7 @@ test('application lifecycle calls the journey helper with fixed names and elapse
 });
 
 // The real pinned SDK and the real host glue together, on the registered origin at phone width.
-function integrated(local = storage(), navigator = {}, readyState = 'loading') {
+function integrated(local = storage(), navigator = {}, readyState = 'loading', prepare) {
   const h = page({ hash: '#/settings', readyState, local });
   const timers = [];
   const fetches = [];
@@ -459,6 +459,7 @@ function integrated(local = storage(), navigator = {}, readyState = 'loading') {
       return new Promise(() => {});
     },
   });
+  prepare?.(h.context);
   h.run();
   vm.runInContext(sdkSource, h.context, { filename: 'observatory/pulseboard.js' });
   const panel = node('section', h.document);
@@ -594,62 +595,154 @@ test('the real SDK honours a migrated opt-out: no notice, every category off, no
 
 // A browser runs both deferred scripts while readyState is 'interactive', so the SDK starts at once,
 // before DOMContentLoaded lets the host reach it (#401).
-const unwritable = () => {
-  const local = storage({ [OLD]: '{"allow":false}' });
+// The whole visit: both scripts, the settled page, a puzzle, the first flush, the page kept by the browser
+// and shown again, and the way out.
+const visit = (h) => {
+  h.ready();
+  h.context.Pulseboard?.count?.('page.view');
+  h.context.AlibiJourney({ puzzle: { id: 'any' } }, 'hint.requested', 1);
+  h.flush();
+  h.emit('pageshow', { persisted: true });
+  h.flush();
+  h.emit('pagehide', {});
+  return h.fetches.map((f) => f.url);
+};
+const signals = {
+  'no signal': () => ({}),
+  'a signal fixed to false': () =>
+    Object.defineProperty({}, 'globalPrivacyControl', { value: false, configurable: false }),
+  'the signal of the browser': () => Object.create({ globalPrivacyControl: true }),
+  'the signal of an extension': () => ({ globalPrivacyControl: true }),
+  'Do Not Track': () => ({ doNotTrack: '1' }),
+};
+const DECIDED = (counts) =>
+  JSON.stringify({
+    counts,
+    diagnostics: counts,
+    journeys: counts,
+    decided: true,
+    month: '2026-12',
+  });
+const answers = {
+  'the old notice': { [OLD]: '{"allow":false}' },
+  'the older notice': { [LEGACY]: '{"allow":false}' },
+  "today's notice, not stored": {},
+  "today's notice after an earlier yes, not stored": { [V3]: DECIDED(true) },
+  "today's notice": { [V3]: DECIDED(false) },
+};
+const broken = {
+  full: (local) => {
+    local.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+  },
+  'ignoring writes': (local) => {
+    local.setItem = () => {};
+  },
+  blocked: (local) => {
+    local.getItem =
+      local.setItem =
+      local.removeItem =
+      local.key =
+        () => {
+          throw new Error('SecurityError');
+        };
+  },
+};
+
+test('"do not count me" sends nothing when storage is full, blocked or ignores writes', () => {
+  for (const [how, seed] of Object.entries(answers))
+    for (const [state, spoil] of Object.entries(broken))
+      for (const [signal, navigator] of Object.entries(signals))
+        for (const readyState of ['interactive', 'loading']) {
+          const local = storage(seed),
+            before = [...local.map];
+          spoil(local);
+          const h = integrated(local, navigator(), readyState);
+          assert.deepEqual(visit(h), [], [how, state, signal, readyState].join(', '));
+          assert.deepEqual([...local.map], before, 'what was stored stays for the next visit');
+        }
+});
+
+test('storage that cannot even be reached sends nothing', () => {
+  const h = integrated(storage(), {}, 'interactive', (context) =>
+    Object.defineProperty(context, 'localStorage', {
+      get() {
+        throw new Error('SecurityError');
+      },
+    }),
+  );
+  assert.deepEqual(visit(h), []);
+});
+
+test('with working storage the same answers and signals send nothing either', () => {
+  for (const how of ['the old notice', 'the older notice', "today's notice"])
+    for (const navigator of Object.values(signals))
+      assert.deepEqual(
+        visit(integrated(storage(answers[how]), navigator(), 'interactive')),
+        [],
+        how,
+      );
+  for (const signal of ['the signal of the browser', 'the signal of an extension', 'Do Not Track'])
+    for (const seed of [{}, { [V3]: DECIDED(true) }])
+      assert.deepEqual(
+        visit(integrated(storage(seed), signals[signal](), 'interactive')),
+        [],
+        signal,
+      );
+});
+
+test('an answer given on this page holds when it cannot be stored or the storage is cleared', () => {
+  const local = storage();
+  const h = integrated(local, {}, 'interactive');
+  h.ready();
+  const before = h.fetches.length;
+  assert.ok(before > 0, 'an undecided player is counted, so this test can see a request');
+  const { setItem } = local;
   local.setItem = () => {
     throw new Error('QuotaExceededError');
   };
-  return local;
-};
-
-test('an old opt-out that cannot be recorded is kept from the first script on: no request at all', () => {
-  const local = unwritable();
-  const stays = integrated(local, {}, 'interactive');
-  assert.deepEqual(stays.fetches, [], 'the SDK asks and counts nothing while it starts');
-  stays.ready();
-  stays.flush();
-  assert.deepEqual(stays.fetches, [], 'nor at its first flush');
-  const leaves = integrated(local, {}, 'interactive');
-  leaves.emit('pagehide');
-  assert.deepEqual(leaves.fetches, [], 'nor when the page is left before the host could answer');
-  assert.equal(local.map.has(OLD), true, 'the old opt-out stays for the next visit');
+  h.context.Pulseboard.consent.set({ counts: false, diagnostics: false, journeys: false });
+  assert.equal(h.context.Pulseboard.count('page.view'), false);
+  h.emit('storage', { key: null });
+  visit(h);
+  assert.equal(h.fetches.length, before, 'full: nothing more on this page');
+  assert.deepEqual(visit(integrated(local, {}, 'interactive')), [], 'nor on the next visit');
+  local.setItem = setItem;
+  const cleared = integrated(storage({ [V3]: DECIDED(false) }), {}, 'interactive');
+  cleared.ready();
+  cleared.context.localStorage.map.clear();
+  cleared.emit('storage', { key: null });
+  assert.deepEqual(visit(cleared), [], 'cleared: the open page keeps the answer');
 });
 
-test('that player can still turn sharing on for the page', () => {
-  const local = unwritable();
-  const h = integrated(local, {}, 'interactive');
-  h.ready();
-  const before = h.context.Pulseboard.consent.get();
-  assert.equal(before.decided, true);
-  assert.equal(before.counts || before.diagnostics || before.journeys, false);
-  assert.equal(before.blocked, false, 'the switches in Settings are not locked');
-  assert.equal('globalPrivacyControl' in h.context.navigator, false, 'the browser is as it was');
-  assert.equal(h.context.Pulseboard.consent.set({ counts: true }).counts, true);
-  assert.equal(h.context.Pulseboard.count('page.view'), true);
-  h.flush();
-  assert.equal(h.fetches.length, 1);
-  assert.match(h.fetches[0].url, /\/v1\/collect-stat\/alibi$/);
-  assert.deepEqual(
-    h.fetches[0].body.counts.map((c) => c.route),
-    ['other'],
-    'under the page it happened on, not the front page',
-  );
+test('the check for room leaves nothing behind and does not touch a stored answer', () => {
+  for (const seed of [{}, { [V3]: DECIDED(true) }, { [V3]: DECIDED(false) }]) {
+    const local = storage(seed);
+    page({ local }).run();
+    assert.deepEqual([...local.map], Object.entries(seed));
+  }
 });
 
-test("a browser's own Global Privacy Control outlasts a failed opt-out", () => {
-  // Browsers answer from Navigator.prototype.
-  // An extension may set it on the navigator itself.
-  const extension = Object.defineProperty({}, 'globalPrivacyControl', {
-    value: true,
-    configurable: true,
-  });
-  for (const navigator of [Object.create({ globalPrivacyControl: true }), extension]) {
-    const h = integrated(unwritable(), navigator, 'interactive');
-    h.ready();
-    assert.equal(h.context.Pulseboard.consent.get().blocked, true);
-    assert.equal(h.context.Pulseboard.consent.set({ counts: true }).counts, false);
-    h.flush();
-    assert.deepEqual(h.fetches, []);
+test('nearly full storage: a save is never pushed out and has the same room afterwards', () => {
+  for (let free = 0; free < 400; free += 10) {
+    const save = 'x'.repeat(4000),
+      local = storage({ 'alibi:save': save, [OLD]: '{"allow":false}' }),
+      size = () => [...local.map].reduce((n, [k, v]) => n + k.length + v.length, 0),
+      quota = size() + free,
+      { setItem } = local;
+    local.setItem = (k, v) => {
+      if (size() - (local.map.get(k)?.length ?? -k.length) + v.length > quota)
+        throw new Error('QuotaExceededError');
+      setItem(k, v);
+    };
+    assert.deepEqual(visit(integrated(local, {}, 'interactive')), [], `${free} free`);
+    assert.equal(local.map.get('alibi:save'), save);
+    assert.ok(![...local.map.keys()].some((k) => k.endsWith(':room')), 'the check is taken away');
+    assert.ok(local.map.has(OLD) || local.map.has(V3), 'the no is kept in one place');
+    const undecided = storage({ 'alibi:save': save });
+    page({ local: undecided }).run();
+    assert.deepEqual([...undecided.map.keys()], ['alibi:save']);
   }
 });
 
