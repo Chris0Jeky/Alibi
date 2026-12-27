@@ -56,6 +56,7 @@ ORIGIN_SCENARIOS = (
     "workshop_draft_cross_tab",
     "workshop_draft_restore_fence",
     "keyboard",
+    "touch_stroke",
     "offline",
     "shared_paths",
     "unknown_paths",
@@ -111,7 +112,7 @@ def page_errors(page: Page, scenario: str) -> None:
     )
 
 
-def launch_profile(pw: Any, profile: Path) -> BrowserContext:
+def launch_profile(pw: Any, profile: Path, **options: Any) -> BrowserContext:
     launch: dict[str, Any] = {
         "headless": True,
         "viewport": {"width": 390, "height": 900},
@@ -119,6 +120,7 @@ def launch_profile(pw: Any, profile: Path) -> BrowserContext:
         "reduced_motion": "reduce",
         "service_workers": "allow",
         "args": ["--no-sandbox"],
+        **options,
     }
     if CHROMIUM_PATH:
         launch["executable_path"] = CHROMIUM_PATH
@@ -1578,6 +1580,49 @@ def scenario_keyboard(pw: Any, root: Path) -> None:
             pass
 
 
+def scenario_touch_stroke(pw: Any, root: Path) -> None:
+    """The save label shortens while a touch is saved; on a phone that must not move the page."""
+    context = launch_profile(pw, root / "touch-stroke", is_mobile=True, has_touch=True)
+    try:
+        page = new_page(context, "touch_stroke")
+        boot(page)
+        page.evaluate("location.hash = '#/play/nonogram-large-01@1'")
+        wait_page(
+            page,
+            "AlibiDiagnostics.getCurrent()?.puzzle?.id === 'nonogram-large-01'",
+            what="large picture board",
+        )
+        page.wait_for_timeout(400)
+        if page.locator("dialog[open]").count():
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(200)
+        touch = context.new_cdp_session(page)
+        page.evaluate("scrollTo(0, Math.max(scrollY, 150))")
+        page.wait_for_timeout(200)
+        places = [page.evaluate("scrollY")]
+        for stroke in range(3):
+            point = page.evaluate(
+                """n => {
+                  const seen = [...document.querySelectorAll('.paint-cell[data-cell]')].flatMap(el => {
+                    const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+                    return document.elementFromPoint(x, y)?.closest('.paint-cell') === el ? [{x, y}] : [];
+                  });
+                  return seen[n];
+                }""",
+                stroke,
+            )
+            touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [point]})
+            page.wait_for_timeout(70)
+            touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            page.wait_for_timeout(300)
+            places.append(page.evaluate("scrollY"))
+        check(places[0] > 0, "the page of a large picture board scrolls on a phone")
+        check(len(set(places)) == 1, f"touching squares leaves the page where it was {places}")
+        check(page.evaluate("AlibiDiagnostics.getCurrent().moves") == 3, "each touch counted as a move")
+    finally:
+        context.close()
+
+
 def scenario_offline(pw: Any, root: Path) -> None:
     profile = root / "offline"
     context = launch_profile(pw, profile)
@@ -3013,6 +3058,7 @@ def run() -> int:
                 scenario_workshop_draft_cross_tab,
                 scenario_workshop_draft_restore_fence,
                 scenario_keyboard,
+                scenario_touch_stroke,
                 scenario_offline,
                 scenario_shared_paths,
                 scenario_unknown_paths,

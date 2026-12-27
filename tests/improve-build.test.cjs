@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
+const { spawnSync } = require('node:child_process');
 const { PATH_ROUTE_ALIASES, pathRouteAliasDocument, files, zip } = require('../tools/build.cjs');
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
@@ -240,4 +241,85 @@ test('alias document keeps its standalone preamble (mutant: drop the doctype/hea
     document.includes('<a href="/#/login">Continue to Alibi</a>'),
     'fallback link survives',
   );
+});
+
+test('zip consumes one-shot entries and reports the bytes it actually archived', () => {
+  withTempDir('alibi-zip-iterator-', (dir) => {
+    const out = path.join(dir, 'first', 'out.zip');
+    const entries = [
+      ['nested/é.txt', 'été'],
+      ['empty', Buffer.alloc(0)],
+      ['raw.bin', Buffer.from([0x00, 0xff, 0x41])],
+    ];
+    function* once() {
+      yield* entries;
+    }
+    const result = zip(once(), out);
+    const bytes = fs.readFileSync(out);
+    const { eocd, locals } = parseZip(bytes);
+    assert.equal(eocd.countTotal, entries.length);
+    assert.deepEqual(result, { files: 3, uncompressedBytes: 8 });
+    for (const [i, entry] of entries.entries()) {
+      assert.equal(locals[i].name, entry[0]);
+      assert.deepEqual(zlib.inflateRawSync(locals[i].compData), Buffer.from(entry[1]));
+    }
+    zip(once(), out);
+    assert.deepEqual(fs.readFileSync(out), bytes);
+  });
+});
+
+test('zip publishes only a complete archive and cleans up after a later input fails', () => {
+  withTempDir('alibi-zip-replace-', (dir) => {
+    const out = path.join(dir, 'published.zip');
+    zip(sampleEntries(), out);
+    const previous = fs.readFileSync(out);
+    function* interrupted() {
+      yield ['first.bin', Buffer.from('new bytes')];
+      assert.deepEqual(fs.readFileSync(out), previous);
+      throw Error('simulated read failure');
+    }
+    assert.throws(() => zip(interrupted(), out), /simulated read failure/);
+    assert.deepEqual(fs.readdirSync(dir), ['published.zip']);
+    assert.deepEqual(fs.readFileSync(out), previous);
+  });
+});
+
+test('zip keeps checksums identical without native crc32 on older supported Node versions', () => {
+  withTempDir('alibi-zip-crc-fallback-', (dir) => {
+    const fixture = [...sampleEntries(), ['crc-vector', '123456789']];
+    const native = zlib.crc32;
+    const current = zipEntries(dir, fixture);
+    let fallback;
+    try {
+      zlib.crc32 = undefined;
+      fallback = zipEntries(dir, fixture);
+    } finally {
+      zlib.crc32 = native;
+    }
+    assert.deepEqual(fallback, current);
+    const { locals, centrals } = parseZip(fallback);
+    assert.equal(locals.at(-1).crc, 0xcbf43926);
+    assert.equal(centrals.at(-1).crc, 0xcbf43926);
+  });
+});
+
+test('zip retains the previous archive on a write error and releases the staging path', () => {
+  withTempDir('alibi-zip-write-error-', (dir) => {
+    const out = path.join(dir, 'good.zip');
+    zip(sampleEntries(), out);
+    const previous = fs.readFileSync(out);
+    const write = fs.writeFileSync;
+    let calls = 0;
+    try {
+      fs.writeFileSync = function (fd, ...args) {
+        if (typeof fd === 'number' && ++calls === 2) throw Error('simulated full volume');
+        return write.call(this, fd, ...args);
+      };
+      assert.throws(() => zip([['replacement', 'bytes']], out), /simulated full volume/);
+    } finally {
+      fs.writeFileSync = write;
+    }
+    assert.deepEqual(fs.readdirSync(dir), ['good.zip']);
+    assert.deepEqual(fs.readFileSync(out), previous);
+  });
 });

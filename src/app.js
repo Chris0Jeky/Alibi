@@ -1119,29 +1119,43 @@
     }
     if (['tents', 'aquarium'].includes(p.type))
       counts = X.lineCounts(p, p.type === 'aquarium' ? analysis : s.cells);
+    // Both axes expose the same clue semantics; use one renderer so the
+    // full board and a held-frame board can never disagree on a header.
+    function header(axis, i) {
+      const coordinate = axis ? columnLetter(i) : i + 1,
+        name = (axis ? 'Column ' : 'Row ') + coordinate;
+      if (metLines) {
+        const values = (axis ? p.colClues : p.rowClues)[i],
+          suffix = metLines[axis][i];
+        return `<div class="nono-clue ${axis ? 'col ' : ''}${suffix ? 'met' : ''}" role="group" id="nono-${axis ? 'c' : 'r'}-${coordinate}" aria-label="${name} clues ${values.join(', ')}${suffix}">${values.map((v) => `<span aria-hidden=true>${v}</span>`).join('')}</div>`;
+      }
+      if (!counts) return `<div class="axis">${coordinate}</div>`;
+      const count = (axis ? counts.cols : counts.rows)[i],
+        target = (axis ? p.colTargets : p.rowTargets)[i];
+      return `<div class="axis target ${count === target ? 'met' : count > target ? 'over' : ''}" data-clue-axis="${axis}" data-clue-line="${i}" aria-label="${name}: ${count} of ${target}">${target}</div>`;
+    }
     heads =
       '<div></div>' +
       range(n)
-        .map((c) =>
-          p.type === 'nonogram'
-            ? `<div class="nono-clue col ${metLines[1][c] ? 'met' : ''}" role="group" id="nono-c-${columnLetter(c)}" aria-label="Column ${columnLetter(c)} clues ${p.colClues[c].join(', ')}${metLines[1][c]}">${p.colClues[c].map((v) => `<span aria-hidden=true>${v}</span>`).join('')}</div>`
-            : counts
-              ? `<div class="axis target ${counts.cols[c] === p.colTargets[c] ? 'met' : counts.cols[c] > p.colTargets[c] ? 'over' : ''}" data-clue-axis="1" data-clue-line="${c}" aria-label="Column ${columnLetter(c)}: ${counts.cols[c]} of ${p.colTargets[c]}">${p.colTargets[c]}</div>`
-              : `<div class="axis">${columnLetter(c)}</div>`,
-        )
+        .map((c) => header(1, c))
         .join('');
     for (let r = 0; r < n; r++) {
-      rows +=
-        p.type === 'nonogram'
-          ? `<div class="nono-clue ${metLines[0][r] ? 'met' : ''}" role="group" id="nono-r-${r + 1}" aria-label="Row ${r + 1} clues ${p.rowClues[r].join(', ')}${metLines[0][r]}">${p.rowClues[r].map((v) => `<span aria-hidden=true>${v}</span>`).join('')}</div>`
-          : counts
-            ? `<div class="axis target ${counts.rows[r] === p.rowTargets[r] ? 'met' : counts.rows[r] > p.rowTargets[r] ? 'over' : ''}" data-clue-axis="0" data-clue-line="${r}" aria-label="Row ${r + 1}: ${counts.rows[r]} of ${p.rowTargets[r]}">${p.rowTargets[r]}</div>`
-            : `<div class="axis">${r + 1}</div>`;
+      rows += header(0, r);
       for (let c = 0; c < n; c++) rows += boardCell(p, s, r * n + c, errs, analysis);
     }
     const pan =
       n > 9 && zoomed
-        ? `<div class="toolrow" aria-label="Pan large board">${B('Left', 'board-pan', '', 'secondary small', 'data-value="-1" aria-label="Move view left"')}${B('Right', 'board-pan', '', 'secondary small', 'data-value="1" aria-label="Move view right"')}${B('Up', 'board-pan', '', 'secondary small', 'data-value="-1" data-axis="y" aria-label="Move view up"')}${B('Down', 'board-pan', '', 'secondary small', 'data-value="1" data-axis="y" aria-label="Move view down"')}</div>`
+        ? `<div class="toolrow" aria-label="Pan large board">${['Left', 'Right', 'Up', 'Down']
+            .map((direction, i) =>
+              B(
+                direction,
+                'board-pan',
+                '',
+                'secondary small',
+                `data-value="${i % 2 ? 1 : -1}" ${i > 1 ? 'data-axis="y" ' : ''}aria-label="Move view ${direction.toLowerCase()}"`,
+              ),
+            )
+            .join('')}</div>`
         : '';
     return `${pan}<div class="board-scroll ${n > 9 ? 'large-grid' : ''} ${zoomed ? 'zoomed' : ''}" data-scroll-key="board"><div class="grid-shell ${p.type === 'scene' ? 'scene-shell' : p.type === 'nonogram' ? 'nono-shell' : ''}" style="--n:${n};--clue-width:${cw}px;--clue-height:${ch}px" role="group" aria-label="${esc(M[p.type].title)} puzzle board">${heads}${rows}</div></div>${zoomed ? '<p class="control-note">Larger squares. Pan from margins or buttons.</p>' : ''}${boardLegend(p, s, analysis)}`;
   }
@@ -4254,7 +4268,38 @@
         const stroke = drag;
         stroke.frame = requestAnimationFrame(() => {
           stroke.frame = 0;
-          if (drag === stroke) render();
+          if (drag !== stroke) return;
+          const wrap = stroke.preview,
+            view = wrap?.querySelector('.board-scroll');
+          if (
+            view &&
+            wrap.isConnected &&
+            current?.key === stroke.key &&
+            !current.completedAt &&
+            !paused &&
+            !restoreBusy &&
+            !updateRequested &&
+            !locked() &&
+            !checking &&
+            !feedback &&
+            !wrap.closest('[inert]') &&
+            AlibiClub.assistance() === 'off'
+          ) {
+            // Plain Nonogram: cell, roving-tabstop and clue semantics all come
+            // from the real board renderer. The final commit/rollback still
+            // renders the complete page. Other panels need no preview update.
+            // A larger board keeps its place, and a focused square or pan button its focus.
+            const buttons = () => [...wrap.querySelectorAll('button')],
+              focused = buttons().indexOf(document.activeElement),
+              { scrollLeft, scrollTop } = view;
+            wrap.innerHTML = board(current.puzzle, current.state);
+            wrap.querySelector('.board-scroll').scrollTo({
+              left: scrollLeft,
+              top: scrollTop,
+              behavior: 'instant',
+            });
+            buttons()[focused]?.focus({ preventScroll: true });
+          } else render();
         });
       }
     }
@@ -4311,7 +4356,21 @@
             : current.state.cells[i] === brush
               ? -1
               : brush;
-      drag = { key: current.key, before: C.clone(current.state), value, visited: new Set() };
+      drag = {
+        key: current.key,
+        before: C.clone(current.state),
+        value,
+        visited: new Set(),
+        // A replaced board, previous validation/feedback, or assist overlay
+        // needs the normal render path, not a partially refreshed page.
+        preview:
+          current.puzzle.type === 'nonogram' &&
+          !checking &&
+          !feedback &&
+          AlibiClub.assistance() === 'off'
+            ? el.closest('.board-wrap')
+            : null,
+      };
       lastPointerAt = Date.now();
       paintTo(i);
     },
