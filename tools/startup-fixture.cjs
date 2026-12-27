@@ -9,22 +9,37 @@ const C = globalThis.AlibiCore;
 const catalog = load(path.resolve(__dirname, '..'), false);
 const validate = globalThis.AlibiBackupValidation(C, catalog, () => ({}), 4).validateRun;
 
-function fixture(count, depth) {
+function fixture(count, depth, profile = 'numbers') {
+  assert.ok(['numbers', 'marks'].includes(profile), 'Unknown startup fixture profile');
   assert.ok([0, 50, 100].includes(count));
   assert.ok([0, 40, 200].includes(depth));
-  const puzzles = catalog.puzzles.filter((p) => ['sudoku', 'futoshiki'].includes(p.type));
+  const families =
+    profile === 'numbers' ? ['sudoku', 'futoshiki'] : ['nonogram', 'binary', 'tents', 'lightup'];
+  const puzzles = catalog.puzzles.filter((p) => families.includes(p.type));
   assert.ok(puzzles.length >= count);
   const runs = puzzles.slice(0, count).map((puzzle) => {
     let state = C.registry[puzzle.type].initial(puzzle);
-    const cells = puzzle.givens.flatMap((value, cell) => (value === 0 ? [cell] : []));
+    const cells = state.cells.flatMap((value, cell) => {
+      if (profile === 'numbers') return value === 0 ? [cell] : [];
+      if (
+        value !== -1 ||
+        (puzzle.type === 'lightup' && puzzle.walls[cell] !== -2) ||
+        (puzzle.type === 'tents' && puzzle.trees.includes(cell))
+      )
+        return [];
+      return [cell];
+    });
     assert.ok(cells.length > 0);
     const history = [C.clone(state)];
     for (let i = 0; i < depth; i++) {
       state = C.registry[puzzle.type].reduce(puzzle, state, {
         type: 'set',
         cell: cells[i % cells.length],
-        value: (Math.floor(i / cells.length) % puzzle.size) + 1,
-        pencil: true,
+        value:
+          profile === 'numbers'
+            ? (Math.floor(i / cells.length) % puzzle.size) + 1
+            : 1 - (Math.floor(i / cells.length) % 2),
+        pencil: profile === 'numbers',
       });
       history.push(C.clone(state));
     }
@@ -55,6 +70,6 @@ function fixture(count, depth) {
 if (require.main === module) {
   const count = Number(process.argv[2]);
   const depth = Number(process.argv[3]);
-  process.stdout.write(JSON.stringify(fixture(count, depth)));
+  process.stdout.write(JSON.stringify(fixture(count, depth, process.argv[4])));
 }
 module.exports = { fixture };
