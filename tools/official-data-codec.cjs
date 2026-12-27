@@ -68,12 +68,26 @@ function decode([dictionary, data]) {
       return Object.fromEntries(entries);
     }
     if (value[0] === 2) {
+      const keys = value[1];
       const columns = value.slice(3).map(read);
-      return Array.from({ length: value[2] }, (_, i) =>
-        Object.fromEntries(value[1].map((key, j) => [key, columns[j][i]])),
-      );
+      // A single shape template gives every row its own plain data properties, even
+      // for "__proto__". No per-row key/value pair arrays or mutable field sharing.
+      const shape = Object.fromEntries(keys.map((key) => [key, null]));
+      const rows = new Array(value[2]);
+      for (let i = 0; i < rows.length; i++) {
+        const row = { ...shape };
+        for (let j = 0; j < keys.length; j++) row[keys[j]] = columns[j][i];
+        rows[i] = row;
+      }
+      return rows;
     }
-    if (value[0] === 3) return Array.from(value[1], (character) => character.charCodeAt(0) - 35);
+    if (value[0] === 3) {
+      // The encoder emits one ASCII code unit per puzzle cell.
+      const packed = value[1];
+      const cells = new Array(packed.length);
+      for (let i = 0; i < cells.length; i++) cells[i] = packed.charCodeAt(i) - 35;
+      return cells;
+    }
     if (value[0] === 4) return value.slice(1).flatMap(read);
     if (
       value[0] === 5 &&
