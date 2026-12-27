@@ -5,6 +5,7 @@ repository Playwright environment. Every trial uses a disposable browser profile
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -95,8 +96,8 @@ def cpu_model():
     return platform.processor() or 'unknown'
 
 
-def make_fixture(depth):
-    data = subprocess.check_output(['node', 'tools/startup-fixture.cjs', '100', str(depth)], cwd=ROOT)
+def make_fixture(depth, profile):
+    data = subprocess.check_output(['node', 'tools/startup-fixture.cjs', '100', str(depth), profile], cwd=ROOT)
     return json.loads(data)
 
 
@@ -176,6 +177,10 @@ def trial(pw, runs, depth, index, order, expected_build, expected_identity):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--profile', choices=('numbers', 'marks'), default='numbers',
+                        help='Keep the historical pencil-note series or measure four mark-based game families.')
+    profile = parser.parse_args().profile
     if BASE != 'http://127.0.0.1:8797/':
         raise RuntimeError('Benchmark only runs against its local built origin')
     OUT.mkdir(parents=True, exist_ok=True)
@@ -192,21 +197,27 @@ def main():
               'builtFileSha256': files, 'os': platform.platform(), 'machine': platform.machine(),
               'cpuModel': cpu_model(), 'logicalCpus': os.cpu_count(), 'python': platform.python_version(),
               'node': subprocess.check_output(['node', '--version'], text=True).strip(),
-              'origin': BASE, 'trialsPerCase': TRIALS,
-              'method': 'Fresh-profile app navigation after a manifest origin visit and seeded real IndexedDB; startup assets checked by HTTP before trials, warming the server and OS caches. No service worker before navigation; no CPU throttling. Sudoku and Futoshiki saves only. Ready is diagnostics assignment after run validation and route load. Long tasks starting before ready.',
+              'origin': BASE, 'trialsPerCase': TRIALS, 'fixtureProfile': profile,
+              'method': 'Fresh-profile app navigation after a manifest origin visit and seeded real IndexedDB; startup assets checked by HTTP before trials, warming the server and OS caches. No service worker before navigation; no CPU throttling. Ready is diagnostics assignment after run validation and route load. Long tasks starting before ready.',
               'trials': [], 'passed': False}
-    output = OUT / 'startup-benchmark.json'
+    output = OUT / ('startup-benchmark.json' if profile == 'numbers' else 'startup-benchmark-marks.json')
     try:
         report['verifiedServedStartupSha256'] = verify_served(files)
         with sync_playwright() as pw:
-            fixtures = {depth: make_fixture(depth) for depth in (0, 40)}
+            fixtures = {depth: make_fixture(depth, profile) for depth in (0, 40)}
             cases = [(0, 0), (50, 0), (100, 0), (50, 40), (100, 40)]
             # Rotate case order each round; preserve the actual sequence in every row.
             for i in range(1, TRIALS + 1):
                 offset = ((i - 1) * 2) % len(cases)
                 ordered = cases[offset:] + cases[:offset]
                 for position, (count, depth) in enumerate(ordered, start=1):
-                    row = trial(pw, fixtures[depth][:count], depth, i, position, report['buildInfo'], identity)
+                    runs = fixtures[depth][:count]
+                    row = trial(pw, runs, depth, i, position, report['buildInfo'], identity)
+                    families = {}
+                    for run in runs:
+                        family = run['puzzle']['type']
+                        families[family] = families.get(family, 0) + 1
+                    row['familyCounts'] = families
                     report['trials'].append(row)
                     print(f'{count} runs, history {depth}, trial {i}: ready {row["readyMs"]:.1f} ms', flush=True)
                     output.write_text(json.dumps(report, indent=2), encoding='utf-8')
