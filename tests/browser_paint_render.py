@@ -117,7 +117,7 @@ with sync_playwright() as p:
         except Exception as error:
             print('PAINT_FAILURE_SCREENSHOT_UNAVAILABLE', str(error)[:500], flush=True)
         raise
-    # A focused board cell needs the existing render/focus restoration path.
+    # A focused square stays focused through held frames, without replacing the page.
     page.locator('#cell-0').focus()
     page.locator('#cell-0').scroll_into_view_if_needed()
     page.evaluate('paintRenders = 0')
@@ -125,10 +125,11 @@ with sync_playwright() as p:
     page.mouse.move(start['cells'][1]['x'], start['cells'][1]['y'])
     page.mouse.down()
     wait_filled(page, 1)
-    assert page.evaluate('paintRenders') == 1
+    assert page.evaluate('paintRenders') == 0
     assert page.evaluate('document.activeElement.id') == 'cell-0'
     page.mouse.up()
-    assert page.evaluate('paintRenders') == 2
+    assert page.evaluate('paintRenders') == 1
+    assert page.evaluate('document.activeElement.id') == 'cell-0'
     page.set_viewport_size({'width': 390, 'height': 844})
     page.locator('#cell-0').scroll_into_view_if_needed()
     page.evaluate("document.activeElement.blur(); paintRenders = 0")
@@ -141,6 +142,48 @@ with sync_playwright() as p:
     page.mouse.up()
     assert page.evaluate('paintRenders') == 1
     page.screenshot(path=str(SHOTS / 'paint-render-phone.png'), full_page=True)
+
+    # A larger board opens in its scrolled view. A held stroke keeps the player's place in it, and
+    # the focus on the pan button that brought them there.
+    for width, height in ((1280, 900), (390, 844)):
+        page.set_viewport_size({'width': width, 'height': height})
+        page.evaluate('location.hash = "#/play/nonogram-large-01@1"')
+        page.wait_for_function('AlibiDiagnostics.getCurrent()?.puzzle.id === "nonogram-large-01"')
+        if page.locator('dialog[open]').count():
+            page.keyboard.press('Escape')
+        page.locator('.board-scroll.zoomed').scroll_into_view_if_needed()
+        page.get_by_role('button', name='Move view right').click()
+        page.wait_for_function("document.querySelector('.board-scroll').scrollLeft > 0")
+        # The pan is a smooth scroll: wait until it rests.
+        page.wait_for_function("""() => { const x = document.querySelector('.board-scroll').scrollLeft,
+          same = window.lastPan === x; window.lastPan = x; return same; }""", polling=150)
+        # Two neighbouring squares that a finger can reach in the view as it stands.
+        cells = page.evaluate("""() => {
+          const at = el => { const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+            return document.elementFromPoint(x, y)?.closest('.paint-cell') === el ? {i: +el.dataset.cell, x, y} : null; };
+          const seen = [...document.querySelectorAll('.paint-cell')].map(at);
+          const i = seen.findIndex((c, n) => c && seen[n + 1] && (n + 1) % 15);
+          return [seen[i], seen[i + 1]];
+        }""")
+        place = "(() => { const v = document.querySelector('.board-scroll'); return [v.scrollLeft, v.scrollTop]; })()"
+        before = page.evaluate(place)
+        assert before[0] > 0
+        page.evaluate('paintRenders = 0')
+        page.mouse.move(cells[0]['x'], cells[0]['y'])
+        page.mouse.down()
+        for cell in cells:
+            page.mouse.move(cell['x'], cell['y'])
+            wait_filled(page, cell['i'])
+        assert page.evaluate('paintRenders') == 0, f'a large board keeps the page while held at {width}'
+        assert page.evaluate(place) == before, f'a large board keeps its place while held at {width}'
+        assert page.evaluate('document.activeElement.ariaLabel') == 'Move view right'
+        preview = page.locator('.board-wrap').inner_html()
+        page.mouse.up()
+        assert page.evaluate('paintRenders') == 1
+        assert page.locator('.board-wrap').inner_html() == preview
+        assert page.evaluate(place) == before
+        page.screenshot(path=str(SHOTS / f'paint-render-large-{width}.png'))
+        page.locator('[data-action="undo"]').first.click()
     assert not errors, errors
-    print('PASS same-frame synthetic tap uses one app replacement; native held drag renders and cancels as one undo step')
+    print('PASS same-frame synthetic tap uses one app replacement; native held drags keep the page, the place and the focus, and cancel as one undo step')
     browser.close()

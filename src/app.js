@@ -4253,9 +4253,11 @@
         stroke.frame = requestAnimationFrame(() => {
           stroke.frame = 0;
           if (drag !== stroke) return;
-          const wrap = stroke.preview;
+          const wrap = stroke.preview,
+            view = wrap?.querySelector('.board-scroll');
           if (
-            wrap?.isConnected &&
+            view &&
+            wrap.isConnected &&
             current?.key === stroke.key &&
             !current.completedAt &&
             !paused &&
@@ -4264,17 +4266,23 @@
             !locked() &&
             !checking &&
             !feedback &&
-            !zoomed &&
             !wrap.closest('[inert]') &&
-            !wrap.contains(document.activeElement) &&
-            AlibiClub.assistance() === 'off' &&
-            !wrap.firstElementChild?.scrollLeft &&
-            !wrap.firstElementChild?.scrollTop
+            AlibiClub.assistance() === 'off'
           ) {
             // Plain Nonogram: cell, roving-tabstop and clue semantics all come
             // from the real board renderer. The final commit/rollback still
             // renders the complete page. Other panels need no preview update.
+            // A larger board keeps its place, and a focused square or pan button its focus.
+            const buttons = () => [...wrap.querySelectorAll('button')],
+              focused = buttons().indexOf(document.activeElement),
+              { scrollLeft, scrollTop } = view;
             wrap.innerHTML = board(current.puzzle, current.state);
+            wrap.querySelector('.board-scroll').scrollTo({
+              left: scrollLeft,
+              top: scrollTop,
+              behavior: 'instant',
+            });
+            buttons()[focused]?.focus({ preventScroll: true });
           } else render();
         });
       }
