@@ -41,4 +41,21 @@ node --test tests/official-data-codec.test.cjs tests/official-content-delivery.t
 
 The browser benchmark uses Playwright; pass `--chromium PATH` to select an installed binary. The unmodified app-level harness is `tests/browser_deferred_loading.py` against the candidate's built origin. Browser-frame timings exclude network and document navigation.
 
-Not verified: repository-wide Node suite, other browser engines, physical devices, Android and production or offline service-worker behavior. No change to the decisions in [HUMAN_TODO.md](../../HUMAN_TODO.md).
+Not verified at the time: repository-wide Node suite, other browser engines, physical devices, Android and production or offline service-worker behavior. No change to the decisions in [HUMAN_TODO.md](../../HUMAN_TODO.md).
+
+## Review on 27 December
+
+Merged onto main `d50f1de9` together with the [startup measurement with marked boards](2026-12-27-startup-mark-histories.md).
+Measured again on another Linux machine, Node 22.24.0 and Chromium 151.0.7922.34, 30 pairs a run:
+
+| Combined median, ms | main | this change |
+| --- | ---: | ---: |
+| Chromium, run 1 / run 2 | 8.70 / 9.05 | 6.80 / 7.30 |
+| Node VM, run 1 / 2 / 3 | 17.40 / 17.33 / 16.54 | 11.98 / 12.24 / 11.15 |
+
+All 612 puzzles and the 209 deferred keys decode to the same ordered data as main, checked by the
+benchmark before it times anything. The two added codec tests also pass on main: they guard the
+data, not the speed. The sixteen deferred-loading scenarios pass. The new `marks` profile restored
+the expected records and histories in all fifteen trials, and the default profile still produces the
+same 100-record fixture, byte for byte. This is about 2 ms of a start on a desktop and probably more on a slow
+phone; no phone was measured.
