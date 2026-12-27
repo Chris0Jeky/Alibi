@@ -144,13 +144,34 @@ test('completed row and column clues are announced as satisfied', () => {
 });
 
 test('clue groups carry ids and cells describe themselves by their row and column clues', () => {
-  const cell = slice('  function boardCell(', '  function enabledCell('),
-    heads = slice('    heads =', '    const pan =');
-  assert.match(cell, /aria-describedby="nono-r-\$\{r \+ 1\} nono-c-\$\{columnLetter\(c\)\}"/);
-  assert.match(heads, /role="group" id="nono-c-\$\{columnLetter\(c\)\}"/);
-  assert.match(heads, /role="group" id="nono-r-\$\{r \+ 1\}"/);
-  assert.match(heads, /<span aria-hidden=true>/);
-  assert.match(heads, /\$\{metLines\[1\]\[c\]\}|\$\{metLines\[0\]\[r\]\}/);
+  const { ctx } = player();
+  Object.assign(ctx, {
+    checking: false,
+    zoomed: false,
+    M: { nonogram: { title: 'Picture logic' } },
+  });
+  vm.runInContext(slice('  function boardCell(', '  function bridgesBoard('), ctx);
+  for (const mark of [-1, 1]) {
+    ctx.current.state.cells[0] = mark;
+    const html = ctx.board(ctx.current.puzzle, ctx.current.state);
+    const met = mark === 1 ? ' (satisfied)' : '';
+    assert.ok(
+      html.includes(
+        'role="group" id="nono-c-A" aria-label="Column A clues 1' +
+          met +
+          '"><span aria-hidden=true>1</span>',
+      ),
+    );
+    assert.ok(
+      html.includes(
+        'role="group" id="nono-r-1" aria-label="Row 1 clues 1' +
+          met +
+          '"><span aria-hidden=true>1</span>',
+      ),
+    );
+    assert.ok(html.includes('aria-describedby="nono-r-1 nono-c-A"'));
+    assert.ok(html.includes('id="nono-r-2" aria-label="Row 2 clues 0 (satisfied)"'));
+  }
 });
 
 test('repeat, modifiers, pause, editing, dialogs and other families do not announce', () => {

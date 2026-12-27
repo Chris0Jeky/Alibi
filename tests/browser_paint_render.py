@@ -72,6 +72,8 @@ with sync_playwright() as p:
     page.locator('[data-action="undo"]').first.click()
     assert page.evaluate('AlibiDiagnostics.getCurrent().state.cells[0]') == -1
 
+    # Wait for the Undo save and for layout before measuring the held stroke.
+    page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
     # Undo can scroll the page: record that geometry, then ensure both native pointer targets are hittable.
     before_scroll = geometry(page)
     moves_before_drag = before_scroll['moves']
@@ -90,9 +92,18 @@ with sync_playwright() as p:
         assert after_down['cells'][1]['hitCell'] == '1', 'second cell center must remain hittable after render'
         page.mouse.move(after_down['cells'][1]['x'], after_down['cells'][1]['y'])
         wait_filled(page, 1)
+        # Do not settle for counting callbacks: preserve clue status/ARIA,
+        # cross references, cells and keyboard tab stops exactly as the full render.
+        preview = page.locator('.board-wrap').inner_html()
+        assert page.evaluate('paintRenders') == 0, 'held frames should preserve the app shell'
+        assert page.locator('#cell-1').get_attribute('tabindex') == '0'
+        assert 'filled' in page.locator('#cell-1').get_attribute('aria-label')
+        assert page.locator('#cell-1').get_attribute('aria-describedby') == 'nono-r-1 nono-c-B'
         page.screenshot(path=str(SHOTS / 'paint-render-desktop.png'), full_page=True)
         page.evaluate('document.dispatchEvent(new PointerEvent("pointercancel", {bubbles: true}))')
         page.mouse.up()
+        assert page.evaluate('paintRenders') == 1, 'release must still commit a full authoritative render'
+        assert page.locator('.board-wrap').inner_html() == preview, 'preview must match the committed board exactly'
         assert page.evaluate('AlibiDiagnostics.getCurrent().moves') == moves_before_drag + 1, 'drag adds one move; Undo retains the lifetime move count'
         page.locator('[data-action="undo"]').first.click()
         assert page.evaluate('AlibiDiagnostics.getCurrent().state.cells.slice(0, 2).every(x => x === -1)'), 'drag is one undo step'
@@ -106,7 +117,29 @@ with sync_playwright() as p:
         except Exception as error:
             print('PAINT_FAILURE_SCREENSHOT_UNAVAILABLE', str(error)[:500], flush=True)
         raise
+    # A focused board cell needs the existing render/focus restoration path.
+    page.locator('#cell-0').focus()
+    page.locator('#cell-0').scroll_into_view_if_needed()
+    page.evaluate('paintRenders = 0')
+    start = geometry(page)
+    page.mouse.move(start['cells'][1]['x'], start['cells'][1]['y'])
+    page.mouse.down()
+    wait_filled(page, 1)
+    assert page.evaluate('paintRenders') == 1
+    assert page.evaluate('document.activeElement.id') == 'cell-0'
+    page.mouse.up()
+    assert page.evaluate('paintRenders') == 2
     page.set_viewport_size({'width': 390, 'height': 844})
+    page.locator('#cell-0').scroll_into_view_if_needed()
+    page.evaluate("document.activeElement.blur(); paintRenders = 0")
+    start = geometry(page)
+    assert start['cells'][0]['hitCell'] == '0'
+    page.mouse.move(start['cells'][0]['x'], start['cells'][0]['y'])
+    page.mouse.down()
+    wait_filled(page, 0)
+    assert page.evaluate('paintRenders') == 0
+    page.mouse.up()
+    assert page.evaluate('paintRenders') == 1
     page.screenshot(path=str(SHOTS / 'paint-render-phone.png'), full_page=True)
     assert not errors, errors
     print('PASS same-frame synthetic tap uses one app replacement; native held drag renders and cancels as one undo step')
