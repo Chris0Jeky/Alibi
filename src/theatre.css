@@ -313,6 +313,7 @@
   margin: 20px 0;
 }
 .theatre-dialog p {
+  color: inherit;
   font:
     13px/1.7 system-ui,
     sans-serif;

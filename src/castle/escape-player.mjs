@@ -158,7 +158,7 @@ export function mount({ root, store, save, show, close }) {
         ]
       : null;
     const v = source && view();
-    const markup = `<style>.escape-player .escape-rooms{list-style:none;padding:0}.escape-player li a,.escape-player .actions a{display:inline-flex;align-items:center;min-height:44px}.escape-room article{margin:0 0 18px}.escape-room h3 button{font:inherit}.escape-player ul ul{padding-left:18px}.escape-player label{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}.escape-player .status:empty{display:none}</style>${v ? roomPage(v) : list()}`;
+    const markup = `<style>.escape-player .escape-rooms{list-style:none;padding:0}.escape-player li a,.escape-player .actions a{display:inline-flex;align-items:center;min-height:44px}.escape-player label{display:grid;gap:8px}.escape-player .status:empty{display:none}</style>${v ? roomPage(v) : list()}`;
     const key = v ? JSON.stringify([token, story(), v]) : list();
     if (key !== mainKey) {
       root.innerHTML = markup;
