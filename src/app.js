@@ -1095,6 +1095,8 @@
     return true;
   }
   // In play the legend stands beside the board's frame, not inside it: a phone puts the keys between them.
+  // `play` is true on the play page, whose legend has its own box, and 'held' for a redraw of the
+  // board alone while a line is drawn.
   function board(p, s, play) {
     if (p.type === 'bridges') return bridgesBoard(p, s);
     if (p.type === 'witness') return witnessBoard(p, s);
@@ -1161,7 +1163,7 @@
             )
             .join('')}</div>`
         : '';
-    return `${pan}<div class="board-scroll ${n > 9 ? 'large-grid' : ''} ${zoomed ? 'zoomed' : ''}" data-scroll-key="board"><div class="grid-shell ${p.type === 'scene' ? 'scene-shell' : p.type === 'nonogram' ? 'nono-shell' : ''}" style="--n:${n};--clue-width:${cw}px;--clue-height:${ch}px" role="group" aria-label="${esc(M[p.type].title)} puzzle board">${heads}${rows}</div></div>${zoomed ? '<p class="control-note">Larger squares. Pan from margins or buttons.</p>' : ''}${play && p.type !== 'scene' ? '</div><div class="board-key">' : ''}${boardLegend(p, s, analysis)}`;
+    return `${pan}<div class="board-scroll ${n > 9 ? 'large-grid' : ''} ${zoomed ? 'zoomed' : ''}" data-scroll-key="board"><div class="grid-shell ${p.type === 'scene' ? 'scene-shell' : p.type === 'nonogram' ? 'nono-shell' : ''}" style="--n:${n};--clue-width:${cw}px;--clue-height:${ch}px" role="group" aria-label="${esc(M[p.type].title)} puzzle board">${heads}${rows}</div></div>${zoomed ? '<p class="control-note">Larger squares. Pan from margins or buttons.</p>' : ''}${play === true && p.type !== 'scene' ? '</div><div class="board-key">' : ''}${play === 'held' ? '' : boardLegend(p, s, analysis)}`;
   }
   function boardLegend(p, s, analysis) {
     if (p.type === 'scene')
@@ -4303,7 +4305,7 @@
             const buttons = () => [...wrap.querySelectorAll('button')],
               focused = buttons().indexOf(document.activeElement),
               { scrollLeft, scrollTop } = view;
-            wrap.innerHTML = board(current.puzzle, current.state, true);
+            wrap.innerHTML = board(current.puzzle, current.state, 'held');
             wrap.querySelector('.board-scroll').scrollTo({
               left: scrollLeft,
               top: scrollTop,
