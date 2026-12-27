@@ -22,3 +22,8 @@ Branch `feat/phone-tools-in-reach`. Layout only: one block of `src/expedition.cs
 
 - A physical phone, and Safari. Boards wider than nine squares open enlarged and scroll in their own frame, as before; on its side a phone shows about 7 by 3 squares of a 15 × 15 board at once, and shrunk to fit they are small (about 15 px).
 - At 360 × 640 upright, the last row of number keys is still under the bar.
+
+## After the merge of main on 27 December
+
+The legend no longer printed, because the print rules hide what stands beside the board's frame. They let it through
+now, and `tests/browser_print_sheet.py` checks it.
