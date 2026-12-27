@@ -66,6 +66,18 @@ function writeMembers(fd, entries) {
   return { files: count, uncompressedBytes };
 }
 
+// On Windows a scanner can hold a fresh file for a moment; wait for it, for a second at most.
+function replace(from, to) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return fs.renameSync(from, to);
+    } catch (error) {
+      if (attempt === 10 || !['EPERM', 'EACCES', 'EBUSY'].includes(error.code)) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
+  }
+}
+
 // Retain only the ZIP central directory between members. Stage on the destination
 // filesystem so an incomplete write or failed input never replaces a good archive.
 function zip(entries, out) {
@@ -81,10 +93,13 @@ function zip(entries, out) {
     } finally {
       fs.closeSync(fd);
     }
-    fs.renameSync(pending, out);
+    replace(pending, out);
     return receipt;
   } finally {
-    fs.rmSync(staging, { recursive: true, force: true });
+    // Best effort: a leftover folder must not fail a finished build or hide the first error.
+    try {
+      fs.rmSync(staging, { recursive: true, force: true, maxRetries: 5 });
+    } catch {}
   }
 }
 

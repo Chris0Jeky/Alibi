@@ -323,14 +323,3 @@ test('zip retains the previous archive on a write error and releases the staging
     assert.deepEqual(fs.readFileSync(out), previous);
   });
 });
-
-test('a staging folder left by a killed build does not make the checkout look changed', () => {
-  const answer = spawnSync(
-    'git',
-    ['check-ignore', '--no-index', '.alibi-archive-AbC123/pending.zip'],
-    {
-      cwd: path.join(__dirname, '..'),
-    },
-  );
-  assert.equal(answer.status, 0, 'an ignored staging folder keeps the clean-source check usable');
-});

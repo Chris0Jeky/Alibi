@@ -57,6 +57,7 @@ Measured again on another Linux machine with Node 22.24.0, new processes in alte
 
 Archive and digest were the same bytes on both sides.
 
-One fault was found and fixed. The staging directory sits beside the archive, in the checkout. A
-killed build could leave it there, and every later build would then call its source changed and the
-Android build would refuse to run. `.gitignore` now covers it, with a test.
+A review of the change found one weak spot, now closed: a folder that could not be cleaned up made
+a finished build fail and hid the first error. Clean-up is now best effort. A virus scanner on
+Windows can hold a fresh file for a moment, so the final rename is tried again for up to a second.
+Neither was tried on Windows.
