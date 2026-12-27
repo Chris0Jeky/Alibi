@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from library_pack_changes import run as check_library_pack_changes
 from official_fixture import (
     OFFICIAL_COUNT,
     official_group_count,
@@ -102,6 +103,8 @@ def main():
                 )
 
                 # Each page moves to its first new puzzle, including the final page.
+                # Append must keep the mounted first card and its decoded artwork.
+                first_mounted = page.locator(".puzzle-card").first.element_handle()
                 expected_cards = 24
                 while page.locator("#library-show-more").count():
                     first_new_index = expected_cards
@@ -117,6 +120,11 @@ def main():
                     page.locator("#library-show-more").count() == 0,
                     f"Final pagination control is removed at {width}px",
                 )
+                check(
+                    first_mounted.evaluate("(card) => card === document.querySelector('.puzzle-card')"),
+                    f"Pagination keeps the first mounted card at {width}px",
+                )
+                first_mounted.dispose()
                 screenshot = OUT / f"library-focus-{width}.png"
                 page.screenshot(path=str(screenshot))
                 screenshots.append(str(screenshot.resolve()))
@@ -208,6 +216,8 @@ def main():
                 )
                 curation_page.close()
                 context.close()
+            check_library_pack_changes(browser, URL)
+            check(True, 'Real second-tab import, removal and replacement refresh filtered results and keyboard focus')
         finally:
             browser.close()
 
