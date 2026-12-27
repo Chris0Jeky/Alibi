@@ -1669,7 +1669,7 @@
       focusID = active?.closest('.paused-cover') ? 'play-pause' : active?.id,
       focusFallbackID =
         active?.dataset.focusFallback ||
-        (active?.closest('.puzzle-card') && 'library-filter-status'),
+        (active?.classList.contains('card-open') && 'library-filter-status'),
       focusAction = !focusID && active?.dataset?.action ? active.dataset.action : '',
       focusHasValue = !!focusAction && 'value' in active.dataset,
       focusValue = focusHasValue ? active.dataset.value : '',

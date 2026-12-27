@@ -64,8 +64,10 @@ machine, Linux, Chromium 151.0.7922.34, main and this change alternating:
 - The two-tab test fails on main ("0 puzzles" after a 58-puzzle import in the other tab) and passes here.
 - The ID-counting test fails on main with 367,200 reads and passes here.
 - After a favorite and three pages at 390 and 1280 px, the page has the same markup and the same
-  full-page picture as main, pixel for pixel. Taking away the favorite of a card that then leaves
-  the filtered list now puts the focus on the result count, where main sent it to the page start.
+  full-page picture as main, pixel for pixel.
+- The first hosted run failed `browser_favorite_focus.py`: the fallback for a card that leaves the
+  list also caught its favorite button, whose focus goes to the page by an earlier decision. Only
+  the card's own opening button now falls back to the result count.
 - `browser_library_focus.py`, `browser_pack_followups.py` and the offline (23), backup and restore
   (32), cross-tab (19) and durability (19) checks of `browser_origin.py` pass on the merged build.
 - Not tried: a phone, Safari on a device, a screen reader.
