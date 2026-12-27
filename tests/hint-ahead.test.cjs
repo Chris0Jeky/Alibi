@@ -179,3 +179,12 @@ test('a finished board and the other families keep their own answer', () => {
     assert.deepEqual(I.hint(q, s), I.deduction(q, s));
   }
 });
+
+test('an aquarium without a forced waterline gets no hint and no trial', () => {
+  // It keeps levels, not cells, so there is nothing to look ahead with.
+  const p = official.get('aquarium-01'),
+    s = { ...C.registry.aquarium.initial(p), levels: [0, 0, 2, 0, 0, 0] };
+  assert.equal(C.registry.aquarium.complete(p, s), false);
+  assert.equal(I.deduction(p, s), null);
+  assert.equal(I.hint(p, s), null);
+});

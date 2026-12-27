@@ -745,7 +745,9 @@
       const total = ([, list]) => list.reduce((sum, x) => sum + x.size, 0),
         enough = tries.filter(([id, list]) => list.length >= start.left.get(id).length - 1);
       if (enough.length) enough.sort((a, b) => total(a) - total(b)).length = 1;
-      for (const [id, list] of enough.length ? enough : tries)
+      for (const [id, list] of enough.length ? enough : tries) {
+        // Every square ruled out: say so, instead of offering the last one.
+        const none = list.length === start.left.get(id).length;
         for (const { c, outer, steps } of list) {
           const step = cut(
             start,
@@ -755,8 +757,9 @@
             () => [...outer],
           );
           step.trial = steps;
-          if (settled(step)) return answer(step);
+          if (none ? !step.after.length : settled(step)) return answer(step);
         }
+      }
     }
   }
   // Sudoku and Futoshiki: the numbers each open square can still hold.

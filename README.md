@@ -73,7 +73,7 @@ The 42 Sunrise Studies add thirty Sun & Moon boards across 6×6 and 8×8 grids a
 
 ### Quiet Wing, rooms, and workshop
 
-Quiet Wing (`src/activities.js`, `src/quiet-wing/`) is optional and loaded when you enter it: a realm builder, four companions (cat, fox, owl, dragon), gardens, and 95 release-owned challenges in `content/challenges/`. Those challenges are not part of the 612. The Curation Cabinet’s existing editorial layer contains 208 puzzles; Sunrise Studies remain a separate official pack, not a second app.
+Quiet Wing (`src/activities.js`, `src/quiet-wing/`) is optional and loaded when you enter it: a realm builder, four companions (cat, fox, owl, dragon), gardens, and 95 release-owned challenges in `content/challenges/`. Those challenges are not part of the 620. The Curation Cabinet’s existing editorial layer contains 208 puzzles; Sunrise Studies remain a separate official pack, not a second app.
 
 `content/theatre.json` defines eight atmospheric rooms and four short films. Room sound and films are extras; the puzzles still run without them. See [theatrical edition](docs/THEATRICAL-EDITION.md) and [asset delivery](docs/ASSET-DELIVERY.md).
 
@@ -81,7 +81,7 @@ The workshop validates a definition, checks uniqueness where that family’s con
 
 ### Eclipse Lab
 
-[Eclipse Lab](docs/ECLIPSE-LAB.md) adds four experiments and 32 separate levels at `#/quiet/eclipse`: Constellation, Eclipse, Harbour and Switchback. Try linked implications, overlapping window totals and run changes with keyboard controls, an undoable linked-group fill and a clue lens. Hints use constraints rather than stored answers. Ratings and feedback save locally; an explicit link opens a prefilled GitHub issue for the player to review and submit. The Lab has its own backup and optional offline asset, outside the 612-puzzle official count.
+[Eclipse Lab](docs/ECLIPSE-LAB.md) adds four experiments and 32 separate levels at `#/quiet/eclipse`: Constellation, Eclipse, Harbour and Switchback. Try linked implications, overlapping window totals and run changes with keyboard controls, an undoable linked-group fill and a clue lens. Hints use constraints rather than stored answers. Ratings and feedback save locally; an explicit link opens a prefilled GitHub issue for the player to review and submit. The Lab has its own backup and optional offline asset, outside the 620-puzzle official count.
 
 ### Timeline Desk (experimental)
 

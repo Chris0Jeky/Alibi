@@ -1415,8 +1415,7 @@
       new Promise((resolve) => setTimeout(resolve, ms)),
     ]);
   }
-  // Asked for at once and waited for once, so a slow file holds back only the first page. The Android
-  // preview asks with its first puzzle.
+  // Asked for at once and waited for once, so a slow file holds back only the first page.
   const firstLook = chunk(cfg.looks, 'AlibiLooks', 1500);
   // A sealed puzzle (src/envelope.js): one that came from a friend, or a solved one to send on.
   async function envelope(job, done, paper) {
@@ -4304,7 +4303,7 @@
             const buttons = () => [...wrap.querySelectorAll('button')],
               focused = buttons().indexOf(document.activeElement),
               { scrollLeft, scrollTop } = view;
-            wrap.innerHTML = board(current.puzzle, current.state);
+            wrap.innerHTML = board(current.puzzle, current.state, true);
             wrap.querySelector('.board-scroll').scrollTo({
               left: scrollLeft,
               top: scrollTop,

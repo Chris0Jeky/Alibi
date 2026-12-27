@@ -255,3 +255,19 @@ test('every sentence of a reason follows from the clues, the board and the sente
   }
   assert.ok(read > 50, String(read));
 });
+
+test('when every square of a person is ruled out, Hint says so and offers none of them', () => {
+  for (const [id, person, square] of [
+    ['curated-scene-04', 'person-2', 0],
+    ['curated-scene-05', 'victim', 12],
+    ['curated-scene-05', 'victim', 18],
+  ]) {
+    const p = scenes.find((x) => x.id === id),
+      s = C.registry.scene.initial(p);
+    s.placements[person] = square;
+    assert.deepEqual(C.registry.scene.validate(p, s), [], 'the mistake breaks no rule yet');
+    const h = I.hint(p, s);
+    assert.equal(h.rule, 'Revisit a conflict', id);
+    assert.match(h.message, /has no square left/);
+  }
+});
