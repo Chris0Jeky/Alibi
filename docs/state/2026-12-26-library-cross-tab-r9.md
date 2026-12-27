@@ -47,3 +47,25 @@ python tests/browser_library_paging.py ../alibi-base/dist dist --pairs 3 --requi
 ```
 
 Owner choices in [HUMAN_TODO.md](../../HUMAN_TODO.md) are unchanged. This is a candidate, not a merge recommendation based on field telemetry.
+
+## Review on 27 December
+
+Merged onto main `d50f1de9` (the asset fingerprints were regenerated) and measured again on another
+machine, Linux, Chromium 151.0.7922.34, main and this change alternating:
+
+| Median | main | this change |
+| --- | ---: | ---: |
+| Show more, all 25 clicks to the last of 612 puzzles (3 pairs) | 8,397.7 ms | 685.0 ms |
+| First click | 64.9 ms | 24.8 ms |
+| Last click | 529.0 ms | 15.7 ms |
+| Reading 2,388 own puzzles at startup (5 pairs) | 130.0 ms | 39.2 ms |
+| Reading them again after a change in another tab | 62.3 ms | 20.2 ms |
+
+- The two-tab test fails on main ("0 puzzles" after a 58-puzzle import in the other tab) and passes here.
+- The ID-counting test fails on main with 367,200 reads and passes here.
+- After a favorite and three pages at 390 and 1280 px, the page has the same markup and the same
+  full-page picture as main, pixel for pixel. Taking away the favorite of a card that then leaves
+  the filtered list now puts the focus on the result count, where main sent it to the page start.
+- `browser_library_focus.py`, `browser_pack_followups.py` and the offline (23), backup and restore
+  (32), cross-tab (19) and durability (19) checks of `browser_origin.py` pass on the merged build.
+- Not tried: a phone, Safari on a device, a screen reader.
