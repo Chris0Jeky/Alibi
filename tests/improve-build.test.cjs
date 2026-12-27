@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
+const { spawnSync } = require('node:child_process');
 const { PATH_ROUTE_ALIASES, pathRouteAliasDocument, files, zip } = require('../tools/build.cjs');
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
@@ -321,4 +322,15 @@ test('zip retains the previous archive on a write error and releases the staging
     assert.deepEqual(fs.readdirSync(dir), ['good.zip']);
     assert.deepEqual(fs.readFileSync(out), previous);
   });
+});
+
+test('a staging folder left by a killed build does not make the checkout look changed', () => {
+  const answer = spawnSync(
+    'git',
+    ['check-ignore', '--no-index', '.alibi-archive-AbC123/pending.zip'],
+    {
+      cwd: path.join(__dirname, '..'),
+    },
+  );
+  assert.equal(answer.status, 0, 'an ignored staging folder keeps the clean-source check usable');
 });

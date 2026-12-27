@@ -39,3 +39,6 @@ alibi-castle/
 .asset-worktrees/
 /.worktrees
 /.idea
+
+# Staging folder of the release archive; a killed build may leave one behind.
+/.alibi-archive-*/

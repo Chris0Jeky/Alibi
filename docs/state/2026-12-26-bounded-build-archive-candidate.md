@@ -2,7 +2,7 @@
 
 The static builder used to retain every uncompressed member, every deflated member and then a concatenation of the full archive. It also walked the output directory twice more to count files and bytes. The candidate reads and deflates one member at a time, keeps only the central-directory records between members, and uses the count and raw-byte total from the bytes actually packaged. No cross-build cache, reused attestations, changed compression setting or reduced gate. Names, sort order, CRC, fixed metadata and DEFLATE level 9 are unchanged.
 
-An ordinary read/write error leaves an existing archive intact: write within a unique sibling staging directory, close the descriptor, then publish by same-filesystem rename. This is not crash durability: a killed process may leave a staging directory, and one exceptionally large individual file still requires its input and compressed buffers. Native CRC is used if available; earlier supported Node 22 versions retain the table implementation.
+An ordinary read/write error leaves an existing archive intact: write within a unique sibling staging directory, close the descriptor, then publish by same-filesystem rename. This is not crash durability: a killed process may leave a staging directory (ignored by Git since the review below), and one exceptionally large individual file still requires its input and compressed buffers. Native CRC is used if available; earlier supported Node 22 versions retain the table implementation.
 
 ## Paired release-packing evidence
 
@@ -39,3 +39,24 @@ Use one fixed input directory for the pack-only parity test: independent builds 
 - 18/18 targeted build/ZIP/redirect tests passed. Four new cases cover a one-shot iterator, actual uncompressed UTF-8 byte counts, CRC parity on the fallback, cleanup and preservation of existing output on read/write faults. On the old writer the iterator incorrectly encoded zero members instead of three.
 - Whole-project local `npm run verify` passed on the committed candidate source before adding this note: repo-wide formatting, web and Android browser-preview builds, artifact identity preflight, **2,779/2,779 Node tests** (zero failed or skipped), plus **581,856** Quiet Wing engine assertions and **123** storage/adapter assertions. Independent ZIP decoding also compared all **324** files of the candidate's own freshly produced archive with the files in its own `dist/` and reconciled both counts to its build receipt.
 - No browser/UI, physical handset, Windows filesystem, physical power-loss, hosted runner, deployment or release validation is claimed. Review normal project gates and existing [owner decisions](../../HUMAN_TODO.md) before adoption. Nothing here changes workflow triggers, permissions or application behavior.
+
+## Review on 27 December
+
+Merged onto main `d50f1de9` together with the [bounded payload check](2026-12-27-bounded-payload-verification.md)
+and the [stable names for the malformed-reply tests](2026-12-26-issue-1021-stable-workshop-test-names.md).
+Measured again on another Linux machine with Node 22.24.0, new processes in alternating order:
+
+| Median | main | combined |
+| --- | ---: | ---: |
+| Packing `dist/`, peak memory (5 pairs) | 170,624 KiB | 88,464 KiB |
+| Packing `dist/`, time | 1,019 ms | 816 ms |
+| Payload digest of `dist/`, peak memory (7 pairs) | 85,188 KiB | 52,424 KiB |
+| Payload digest of `dist/`, time | 51 ms | 36 ms |
+| Whole web build, peak memory (3 pairs) | 269,144 KiB | 218,836 KiB |
+| Whole web build, time | 18.5 s | 17.8 s |
+
+Archive and digest were the same bytes on both sides.
+
+One fault was found and fixed. The staging directory sits beside the archive, in the checkout. A
+killed build could leave it there, and every later build would then call its source changed and the
+Android build would refuse to run. `.gitignore` now covers it, with a test.
