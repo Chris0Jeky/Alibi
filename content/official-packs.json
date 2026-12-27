@@ -33,7 +33,8 @@
     "extra/vault-futoshiki.json",
     "extra/interlock-gardens.json",
     "extra/interlock-routes.json",
-    "extra/sunrise-studies.json"
+    "extra/sunrise-studies.json",
+    "extra/case-thirteenth-stroke.json"
   ],
   "deferred": [
     "extra/vault-binary.json",

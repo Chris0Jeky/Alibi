@@ -1,4 +1,5 @@
-"""The three looks of the puzzle screens: Lamplit, Case desk and Open book.
+"""The three looks: Lamplit, Case desk and Open book. The pages around the puzzles are measured in
+`browser_page_contrast.py`; the choice that covers them is here.
 
 Every family is opened in each look, with the app's Paper and Evening appearance. The text on screen is
 measured against the pixels really behind it, and the colours that carry a meaning are compared as
@@ -342,17 +343,36 @@ def choosing(browser):
     other.locator('#look-book').click()
     page.wait_for_function("document.documentElement.dataset.look === 'book'")
     check(True, 'another open tab follows')
-    page.evaluate("location.hash = '#/home'")
-    page.wait_for_function("!document.querySelector('.playing')")
+    go = lambda name: (
+        page.evaluate("(name) => { location.hash = '#/' + name; }", name),
+        page.wait_for_function("(name) => location.hash === '#/' + name && !document.querySelector('.playing') && document.querySelector('#main :is(h1, h2), #quiet-host')", arg=name),
+        page.wait_for_timeout(300),
+    )
     page.add_style_tag(content='*, *::before { transition: none !important; animation: none !important }')
+    go('settings')
+    page.locator('.setting-row #look-desk').click()
+    check(look() == 'desk' and page.locator('.looks [aria-pressed="true"]').get_attribute('id') == 'look-desk', 'the look can be chosen in the settings')
+    grounds = {}
+    for name in ('home', 'library', 'casebooks', 'journal', 'club', 'workshop', 'settings', 'about'):
+        go(name)
+        for each in LOOKS:
+            page.evaluate('(look) => { document.documentElement.dataset.look = look; }', each)
+            grounds.setdefault(each, set()).add(page.evaluate('getComputedStyle(document.documentElement).backgroundColor'))
+    check(all(len(x) == 1 for x in grounds.values()) and len(set.union(*grounds.values())) == 3, f'every page around the puzzles stands in the chosen room {grounds}')
     styles = """() => [document.documentElement, ...document.querySelectorAll('body, #app *')].map((el) => {
       const c = getComputedStyle(el), b = getComputedStyle(el, '::before');
       return [c.color, c.backgroundColor, c.backgroundImage, c.fontFamily, c.borderColor, c.boxShadow, b.content].join();
     }).join('|')"""
-    page.evaluate("document.documentElement.dataset.look = 'book'")
-    dressed = page.evaluate(styles)
-    page.evaluate("delete document.documentElement.dataset.look")
-    check(dressed == page.evaluate(styles), 'the rest of the app is not dressed')
+    for name in ('salon', 'salon/duel', 'lab', 'quiet', 'quiet/castle'):
+        go(name)
+        page.evaluate("document.documentElement.dataset.look = 'book'")
+        dressed = page.evaluate(styles)
+        page.evaluate('delete document.documentElement.dataset.look')
+        check(dressed == page.evaluate(styles), f'{name} keeps its own room')
+    page.goto(URL + '/#/library')
+    page.reload()
+    page.wait_for_selector('.family-card')
+    check(look() == 'desk', 'a page opened first has the look')
     context.close()
 
 
@@ -376,6 +396,9 @@ def without_the_file(browser):
     open_puzzle(page, 'sudoku-01')
     play(page, 1)
     check(page.evaluate('!!AlibiDiagnostics.getCurrent().completedAt') and not page.locator('.looks').count(), 'without its file a puzzle plays on the ordinary page')
+    page.evaluate("location.hash = '#/settings'")
+    page.wait_for_selector('#theme-select')
+    check(not page.locator('.look-row').is_visible(), 'and the settings offer no look')
     context.close()
 
     context, page = new_page(browser, look='book')
@@ -383,6 +406,13 @@ def without_the_file(browser):
     page.route('**/looks.*.js', lambda route: held.append(route))
     open_puzzle(page, 'sudoku-01')
     check(not page.locator('.looks').count(), 'a slow file does not hold the puzzle back')
+    took = page.evaluate("""() => new Promise((resolve) => {
+      const from = performance.now();
+      new MutationObserver((_, o) => document.querySelector('.family-grid') && (o.disconnect(), resolve(performance.now() - from))).observe(document.querySelector('#app'), { childList: true, subtree: true });
+      location.hash = '#/library';
+    })""")
+    check(took < 1200, f'and is waited for only once: the next page came after {took:.0f} ms')
+    open_puzzle(page, 'sudoku-01')
     held[0].continue_()
     page.wait_for_selector('.looks')
     check(page.evaluate('document.documentElement.dataset.look') == 'book' and page.locator('.looks').count() == 1, 'and brings its three buttons when it arrives')
@@ -403,7 +433,7 @@ def without_the_file(browser):
     context.set_offline(True)
     page.reload()
     page.wait_for_selector('.looks')
-    check(page.evaluate('document.documentElement.dataset.look') == 'book', 'offline: a look seen once is still there')
+    check(page.evaluate('document.documentElement.dataset.look') == 'book', 'offline: the look is there')
     context.close()
 
 

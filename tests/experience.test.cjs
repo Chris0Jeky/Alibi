@@ -24,7 +24,6 @@ test('Optional field-notes exports stay outside the core shell and retain a boun
       info.workshopCollectionBytes +
       info.coversChunkBytes +
       info.tableChunkBytes +
-      info.looksChunkBytes +
       info.endingChunkBytes +
       info.sealedCaseBytes,
   );

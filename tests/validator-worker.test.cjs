@@ -5,16 +5,12 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 function loadWorker() {
-  const file = fs
-    .readdirSync('dist/assets')
-    .find((name) => /^validator\.[a-f0-9]+\.js$/.test(name));
-  assert.ok(file, 'built validation worker exists');
   const results = [];
   const context = { console, setTimeout, clearTimeout, TextEncoder, TextDecoder, URL };
   context.self = context;
   context.postMessage = (value) => results.push(value);
   vm.createContext(context);
-  vm.runInContext(fs.readFileSync('dist/assets/' + file, 'utf8'), context, { timeout: 5000 });
+  vm.runInContext(require('./helpers/validator-source.cjs')(), context, { timeout: 5000 });
   return { context, results };
 }
 

@@ -398,47 +398,103 @@
     width: 80px;
   }
 }
-/* On short landscape screens, controls sit beside Bridges instead of pushing it
-   below the fold. Dense and enlarged maps keep the existing scroll/zoom route. */
-@media (min-width: 600px) and (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
-  /* The play header is static here; do not scroll focused islands away from
-     the board to reserve the desktop sticky-header inset. */
-  html:has(.shell.playing .bridge-map) {
-    scroll-padding-top: 8px;
+/* On a phone the keys and brushes come straight after the board; messages and advice follow them. */
+@media (max-width: 650px),
+  (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  .board-card:has(.board-scroll) :is([inert], .controls) {
+    display: contents;
   }
-  .shell.playing:has(.bridge-map) {
+  .board-card:has(.board-scroll)
+    :is(.board-key, .feedback, .board-instruction, .controls > .control-note) {
+    order: 1;
+  }
+}
+@media (max-width: 650px) {
+  .board-card:has(.board-scroll) {
+    display: flex;
+    flex-direction: column;
+    padding-top: 8px;
+  }
+  .board-card:has(.board-scroll) .board-wrap {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  .board-card:has(.board-scroll) .board-heading {
+    margin-bottom: 4px;
+  }
+  .controls > .toolrow + .control-note + .toolrow {
+    margin-top: 8px;
+  }
+  .playing .main:has(.board-scroll) {
+    padding-top: 8px;
+  }
+  .play-head:has(+ .player-grid .board-scroll) {
+    margin-bottom: 6px;
+  }
+}
+/* A phone on its side: the whole board on the left, everything else beside it. Enlarged boards
+   take half the width and keep scrolling inside their own frame. */
+@media (min-width: 600px) and (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  html:has(.playing .board-scroll) {
+    scroll-padding-block: 8px;
+  }
+  .shell.playing:has(.board-scroll) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .shell.playing:has(.bridge-map) > .sidebar {
+  .shell.playing:has(.board-scroll) :is(.sidebar, .topbar) {
     display: none;
   }
-  .player-grid:has(.bridge-map) {
+  .playing .main:has(.board-scroll) {
+    padding: 8px calc(12px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom))
+      calc(12px + env(safe-area-inset-left));
+  }
+  .main:has(.board-scroll) > .play-head {
+    margin-bottom: 6px;
+  }
+  .player-grid:has(.board-scroll) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .board-card:has(.bridge-map) {
+  .board-card:has(.board-scroll) {
     display: grid;
-    grid-template-columns: minmax(0, min(45vw, calc(100dvh - 120px))) minmax(0, 1fr);
-    gap: 8px 16px;
-    align-items: start;
+    grid-template: repeat(11, auto) 1fr / minmax(0, min(50vw, calc(100dvh - 106px))) minmax(0, 1fr);
+    gap: 0 16px;
+    max-width: none;
+    padding: 8px;
   }
-  .board-card:has(.bridge-map) > .board-wrap {
-    grid-column: 1;
-    grid-row: 1 / span 5;
-    min-width: 0;
+  .board-card:has(.zoomed) {
+    grid-template-columns: minmax(0, 50vw) minmax(0, 1fr);
   }
-  .board-card:has(.bridge-map) > .board-heading,
-  .board-card:has(.bridge-map) > .board-instruction,
-  .board-card:has(.bridge-map) > .toolrow,
-  .board-card:has(.bridge-map) > .control-note,
-  .board-card:has(.bridge-map) > .main-tools,
-  .board-card:has(.bridge-map) > .feedback {
+  .board-card:has(.board-scroll) > :not(.board-wrap, .paused-cover),
+  .board-card:has(.board-scroll) :is([inert], .controls) > :not(.board-wrap, .paused-cover) {
     grid-column: 2;
-    margin: 0;
+    margin: 0 0 8px;
   }
-  .board-card:has(.bridge-map) .board-scroll {
-    max-height: calc(100dvh - 120px);
-    overflow: auto;
-    overscroll-behavior: contain;
+  .board-card:has(.board-scroll) .board-wrap {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: start;
+    width: 100%;
+    max-width: none;
+  }
+  .board-card .board-scroll {
+    max-height: calc(100dvh - 97px);
+  }
+  .board-card .cell {
+    font-size: 20px;
+  }
+  /* The tools stay in the card: a dock would cover the board. The evidence is below it here. */
+  .board-card:has(.board-scroll) .main-tools.mobile-nav {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .board-card:has(.board-scroll) .main-tools [data-action='quick-panel'] {
+    display: inline-flex;
   }
   .board-card:has(.bridge-map) .bridge-prompt {
     text-align: left;

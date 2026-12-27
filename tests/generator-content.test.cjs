@@ -142,7 +142,12 @@ test('content generation preserves published order, headers and casebook framing
     assert.ok(
       afterBooks
         .filter(
-          (book) => !['last-light-at-bellweather', 'the-unfinished-invitation'].includes(book.id),
+          (book) =>
+            ![
+              'last-light-at-bellweather',
+              'the-unfinished-invitation',
+              'the-thirteenth-stroke',
+            ].includes(book.id),
         )
         .every((book) => book.format === 'anthology'),
       'the earlier and added anthologies retain their format',

@@ -47,6 +47,11 @@ html[data-alibi-target='android'] .settings-grid > .panel:has([data-action='inst
   }
 }
 @media (min-width: 600px) and (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
+  html[data-alibi-target='android'] .playing .main:has(.board-scroll) {
+    padding: 8px calc(12px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)))
+      calc(16px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
+      calc(12px + var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
+  }
   html[data-alibi-target='android'] body.block-motion-active .bc-studio {
     padding-top: max(10px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
     padding-right: max(12px, var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));

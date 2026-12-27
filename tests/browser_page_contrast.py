@@ -1,6 +1,7 @@
 """The words of every page against the pixels really behind them, in Paper and in Evening.
 
-`browser_looks.py` measures the puzzle screens; this walks the pages around them on a phone. In Evening one
+`browser_looks.py` measures the puzzle screens; this walks the pages around them on a phone, in each of the
+three looks. The games room has a room of its own and is walked once. In Evening one
 rule gave every quiet button light words, also the ones with a light ground, and the marks of the Games Room
 were drawn for paper. Simulated viewport, not a physical device.
 
@@ -11,12 +12,18 @@ import base64
 
 from playwright.sync_api import sync_playwright
 
-from browser_looks import COLLECT, TEXT, URL
+from browser_looks import COLLECT, LOOKS, TEXT, URL
 
-PAGES = (
-    'home library library/bridges casebooks casebooks/last-light-at-bellweather journal settings workshop about '
-    'privacy club lab salon salon/duel salon/tictactoe salon/regiongardens salon/blockcabinet salon/borough salon/archive'
+LOOKED = (
+    'home library library/bridges casebooks casebooks/last-light-at-bellweather '
+    'story/bellweather-witness-01?book=last-light-at-bellweather journal settings workshop about changelog privacy club login'
 ).split()
+PAGES = LOOKED + 'lab salon salon/duel salon/tictactoe salon/regiongardens salon/blockcabinet salon/borough salon/archive'.split()
+# Daylight is a setting of Lamplit, which turns its dark room into a light one.
+LOOK = '''(look) => {
+  document.documentElement.dataset.look = look === 'daylight' ? 'lamp' : look;
+  document.documentElement.classList.toggle('tb-daylight', look === 'daylight');
+}'''
 # Marks that say nothing: the colon of the wordmark, the seal and number of an edition, the serial of a
 # cover, and drawn squares of a board.
 DRAWN = ('.wordmark i', '.hero-seal', '.hero-topline b', 'svg text', '.empty-plot', '.goal-plate', '.crate-top')
@@ -68,18 +75,24 @@ with sync_playwright() as pw:
             )
             page.wait_for_timeout(450)
             page.evaluate("(drawn) => document.querySelectorAll(drawn).forEach((el) => el.setAttribute('aria-disabled', 'true'))", ', '.join(DRAWN))
-            seen, low = 0, set()
-            for top in range(0, page.evaluate('document.documentElement.scrollHeight'), 780):
-                page.evaluate("(top) => scrollTo({ top, behavior: 'instant' })", top)
-                page.wait_for_timeout(60)
-                page.evaluate(COLLECT, '#app')
-                page.evaluate("document.documentElement.classList.add('probe')")
-                shot = base64.b64encode(page.screenshot()).decode()
-                page.evaluate("document.documentElement.classList.remove('probe')")
-                found = page.evaluate(TEXT, shot)
-                seen += found['seen']
-                low |= set(found['low'])
-            assert seen > 12, (theme, route, seen)
+            looks = ('lamp',) if route not in LOOKED else (*LOOKS, 'daylight') if theme == 'light' else LOOKS
+            assert page.locator('.shell.dressed').count() == (route in LOOKED), route
+            seen, low, grounds = 0, set(), set()
+            for look in looks:
+                page.evaluate(LOOK, look)
+                grounds.add(page.evaluate('getComputedStyle(document.documentElement).backgroundColor'))
+                for top in range(0, page.evaluate('document.documentElement.scrollHeight'), 780):
+                    page.evaluate("(top) => scrollTo({ top, behavior: 'instant' })", top)
+                    page.wait_for_timeout(30)
+                    page.evaluate(COLLECT, '#app')
+                    page.evaluate("document.documentElement.classList.add('probe')")
+                    shot = base64.b64encode(page.screenshot()).decode()
+                    page.evaluate("document.documentElement.classList.remove('probe')")
+                    found = page.evaluate(TEXT, shot)
+                    seen += found['seen']
+                    low |= {f'{look} {x}' for x in found['low']}
+            assert seen > 12 * len(looks), (theme, route, seen)
+            check(len(grounds) == len(looks), f'{theme} {route} has a ground for each look')
             problems += [f'{theme} {route}: {x}' for x in sorted(low)]
             print('LOW ' if low else 'PASS', theme, route, f'{seen} texts measured', *sorted(low), flush=True)
         context.close()
@@ -95,14 +108,31 @@ with sync_playwright() as pw:
         cdp = context.new_cdp_session(page)
         cdp.send('DOM.enable')
         cdp.send('CSS.enable')
-        for route in ('home', 'library/bridges', 'settings', 'workshop', 'lab', 'salon/duel', 'salon/regiongardens', 'salon/borough'):
+        for route in ('home', 'library/bridges', 'settings', 'workshop', 'about', 'club', 'lab', 'salon/duel', 'salon/regiongardens', 'salon/borough'):
             page.evaluate('(route) => { location.hash = "#/" + route; }', route)
             page.wait_for_timeout(700)
             root = cdp.send('DOM.getDocument', {'depth': 0})['root']['nodeId']
             for node in cdp.send('DOM.querySelectorAll', {'nodeId': root, 'selector': '#app .btn'})['nodeIds']:
                 cdp.send('CSS.forcePseudoState', {'nodeId': node, 'forcedPseudoClasses': ['hover']})
-            low = page.evaluate(HOVERED)
+            low = []
+            for look in LOOKS if route in LOOKED else ('lamp',):
+                page.evaluate(LOOK, look)
+                low += [f'{look} {x}' for x in page.evaluate(HOVERED)]
             problems += [f'{theme} {route}, under the pointer: {x}' for x in low]
+            if route == 'home':
+                # The side menu and the top bar are the same on every page.
+                page.add_style_tag(content='html.probe #app * { color: transparent !important; -webkit-text-fill-color: transparent !important }')
+                page.evaluate("(drawn) => document.querySelectorAll(drawn).forEach((el) => el.setAttribute('aria-disabled', 'true'))", ', '.join(DRAWN))
+                for look in (*LOOKS, 'daylight'):
+                    page.evaluate(LOOK, look)
+                    page.evaluate(COLLECT, '#app')
+                    page.evaluate("document.documentElement.classList.add('probe')")
+                    shot = base64.b64encode(page.screenshot()).decode()
+                    page.evaluate("document.documentElement.classList.remove('probe')")
+                    found = page.evaluate(TEXT, shot)
+                    assert found['seen'] > 40, (theme, look, found['seen'])
+                    problems += [f'{theme} {look} at 1366 px: {x}' for x in found['low']]
+                page.evaluate(LOOK, 'lamp')
             print('LOW ' if low else 'PASS', theme, route, 'under the pointer', *low, flush=True)
         context.close()
     check(not problems, 'every word on every page can be read ' + '; '.join(problems))

@@ -44,10 +44,10 @@ flowchart TD
 | `src/app.css`, `src/cabinet.css`, `src/expedition.css` | Base boards/themes and public mobile cabinet styling |
 | `src/artwork/`, `src/icons/` | Original casebook covers and supplied install icons |
 | `content/catalog.json` | 116 preserved published definitions; stable IDs and revisions |
-| `content/official-packs.json`, `content/curation/packs/` | Explicit trusted source registry: 612 puzzles across 33 bounded packs (23 initial, 10 deferred via its `deferred` list); the bundled total is `build-info.json` `puzzles` and the deferred count `deferredPuzzles` |
+| `content/official-packs.json`, `content/curation/packs/` | Explicit trusted source registry: 620 puzzles across 34 bounded packs (24 initial, 10 deferred via its `deferred` list); the bundled total is `build-info.json` `puzzles` and the deferred count `deferredPuzzles` |
 | `content/curation/editorial/`, `src/curation.js` | Four standalone anthologies, provisional difficulty and completion-gated answer notes |
 | `content/legacy.json` | Forty compatibility fixtures, not more playable catalogue entries |
-| `content/casebooks.json` | Five casebooks: Bellweather, the invitation and three earlier anthologies |
+| `content/casebooks.json` | Six casebooks: Bellweather, the invitation, the thirteenth stroke and three earlier anthologies |
 | `schemas/`, `examples/` | Pack format and portable authoring examples |
 | `tools/` | Build, local server, pack validation, generation and bundling |
 | `tests/` | Pure contracts, worker simulation, isolated controls and real-origin acceptance |
@@ -60,25 +60,25 @@ flowchart TD
 | Family | Count | Main interaction |
 | --- | ---: | --- |
 | Tidal bridges | 44 | Tap island pairs to cycle bridge counts |
-| Crime scenes | 43 | Spatial placement followed by an accusation |
-| Alibi files | 29 | People/room/object deduction matrices |
-| Witness statements | 31 | Truth counts and culprit selection |
-| Picture logic | 40 | Nonogram paint, cross, clear |
-| Lanterns | 52 | Illumination and numbered-wall constraints |
+| Crime scenes | 44 | Spatial placement followed by an accusation |
+| Alibi files | 30 | People/room/object deduction matrices |
+| Witness statements | 33 | Truth counts and culprit selection |
+| Picture logic | 41 | Nonogram paint, cross, clear |
+| Lanterns | 53 | Illumination and numbered-wall constraints |
 | Tents & trees | 44 | Tree matching and edge counts |
 | Aquariums | 44 | Shared water levels within tanks |
 | Signal paths | 44 | Connected network rotations |
-| Number trails | 44 | Consecutive path through every square |
+| Number trails | 45 | Consecutive path through every square |
 | Sudoku | 49 | Row, column and box constraints |
 | Sun & moon | 85 | Balanced binary lines without triples |
-| Futoshiki | 63 | Latin square and inequality constraints |
+| Futoshiki | 64 | Latin square and inequality constraints |
 
-Bellweather adds six original, chronological records, and the unfinished invitation adds eight
-continuous records. The earlier three casebooks are anthologies of existing puzzles. Casebook
+Bellweather adds six original, chronological records, and the unfinished invitation and the
+thirteenth stroke add eight continuous records each. The earlier three casebooks are anthologies of existing puzzles. Casebook
 entries reference catalogue IDs; they are not extra copies. Daily choices rotate from the catalogue
 using the device date. All progress is device-local.
 
-The 612 total is the trusted-registry count (`content/official-packs.json`, 33 packs); the bundled
+The 620 total is the trusted-registry count (`content/official-packs.json`, 34 packs); the bundled
 total is `build-info.json` `puzzles`, with `deferredPuzzles` for the precached Vault, Crime Scene,
 Interlock and Sunrise Studies chunk. The older 382 figure was the 23-pack baseline before the
 Night, Vault, Interlock and Sunrise studies.
@@ -131,7 +131,7 @@ combined staging and subsequent section validation use its bounded worker. See R
 independent checks and human-playtest limits. The 95 curated classic/Club challenges
 (`src/challenges.js`, `challenge-storage.js`, `challenge-launcher.js`; Quiet Wing › Challenges,
 deep link `#/quiet/challenges?family=<family id>`) are separate experiences, never core imports or
-additions to the 612-puzzle trusted-registry count.
+additions to the 620-puzzle trusted-registry count.
 
 ## Adaptive asset delivery
 

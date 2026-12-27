@@ -14,11 +14,24 @@
   if (g.ALIBI_CONFIG?.standalone !== false || typeof document === 'undefined') return;
   // The statistics embed (0.11.3-0.14.0) kept its choice under other keys. An opt-out there becomes an
   // all-off SDK choice in the SDK's stored shape before the SDK loads; then every old key goes.
-  // When the v3 write throws, the legacy opt-out is kept and settle() repeats it via the SDK.
-  let migrationFailed = false;
+  // A browser that cannot store an answer (storage full, blocked or ignoring writes) may have lost a "do
+  // not count me", in the old notice or in today's. There the SDK does not start and nothing is sent; the
+  // old keys stay for the next visit (#401).
   try {
     const ls = g.localStorage,
       V3 = 'pulseboard:consent:v3:alibi',
+      room = V3 + ':room',
+      off = JSON.stringify({
+        counts: false,
+        diagnostics: false,
+        journeys: false,
+        decided: true,
+        month: new Date().toISOString().slice(0, 7),
+      }),
+      save = (key) => {
+        ls.setItem(key, off);
+        if (ls.getItem(key) !== off) throw 0;
+      },
       old = [];
     for (let i = 0; i < ls.length; i++) {
       const key = ls.key(i);
@@ -31,24 +44,13 @@
         return false;
       }
     });
-    if (optedOut && ls.getItem(V3) === null) {
-      try {
-        ls.setItem(
-          V3,
-          JSON.stringify({
-            counts: false,
-            diagnostics: false,
-            journeys: false,
-            decided: true,
-            month: new Date().toISOString().slice(0, 7),
-          }),
-        );
-      } catch {
-        migrationFailed = true;
-      }
-    }
-    if (!migrationFailed) for (const key of old) ls.removeItem(key);
-  } catch {}
+    save(room);
+    ls.removeItem(room);
+    if (optedOut && ls.getItem(V3) === null) save(V3);
+    for (const key of old) ls.removeItem(key);
+  } catch {
+    g.Pulseboard = { version: 'off' }; // the SDK returns when another copy is there
+  }
   const sdk = () => {
     const p = g.Pulseboard;
     return p && typeof p.track === 'function' && typeof p.count === 'function' ? p : null;
@@ -168,11 +170,6 @@
   const settle = () => {
     if (settled) return;
     settled = true;
-    if (migrationFailed) {
-      try {
-        sdk()?.consent?.set?.({ counts: false, diagnostics: false, journeys: false });
-      } catch {}
-    }
     try {
       const bar = document.querySelector?.('[data-pulseboard-bar]');
       if (!sdk()) {

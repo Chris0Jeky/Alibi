@@ -104,3 +104,13 @@ test('post-build checking permits outputs but not additional source inputs', (t)
   fs.writeFileSync(path.join(build, 'output.jar'), 'generated output');
   assert.deepEqual(checkGeneratedInputs(root), []);
 });
+
+test('the reviewed output names the Capacitor CLI in the lock file', () => {
+  const lock = require('../package-lock.json');
+  const { capacitorVersion } = require('../android/gradle/generated-inputs.json');
+  assert.equal(
+    lock.packages['node_modules/@capacitor/cli'].version,
+    capacitorVersion,
+    'a new CLI needs the review in docs/capacitor/GENERATED-INPUTS.md before its version goes here',
+  );
+});

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "capacitorVersion": "8.5.2",
+  "capacitorVersion": "8.7.1",
   "normalization": "CRLF-to-LF only",
   "sha256": {
     "capacitor.settings.gradle": "b488e162f552d6efb8286793c7871bbc1061c9bf5ca3a6a495fdeb8988a541c7",

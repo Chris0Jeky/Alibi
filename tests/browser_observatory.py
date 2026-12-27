@@ -459,6 +459,38 @@ with sync_playwright() as pw:
     check(True, 'legacy opt-out: the Beta button can turn collection back on')
     context.close()
 
+    # ---- "Do not count me" when the browser refuses to store it, in the old notice or in today's (#401) ----
+    full = (
+        "const set = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { "
+        "if (this === localStorage && key.startsWith('pulseboard:')) throw new DOMException('full', 'QuotaExceededError'); "
+        "return set.call(this, key, value); };"
+    )
+    old_no = (
+        "if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); "
+        "localStorage.setItem('pulseboard:statistics:v1:alibi', JSON.stringify({allow: false})); } "
+    )
+    fixed = "Object.defineProperty(navigator, 'globalPrivacyControl', { value: false, configurable: false }); "
+    barred = "Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('no', 'SecurityError'); } });"
+    for label, init in (
+        ('old opt-out, storage full', old_no + full),
+        ('old opt-out, storage full, signal fixed to false', old_no + fixed + full),
+        ('no stored answer, storage full', full),
+        ('no stored answer, storage blocked', barred),
+    ):
+        unwritable = Collector('other')
+        context, page = open_context(browser, unwritable, errors, init=init)
+        page.goto(PUBLIC_URL)
+        ready(page, sdk=False)
+        page.goto(PUBLIC_URL + '?again')  # leave before the first flush, then stay past it
+        ready(page, sdk=False)
+        page.wait_for_function("() => document.querySelector('[data-pulseboard-bar]').hidden")
+        page.evaluate("location.hash='/settings'")
+        page.locator('#usage-sharing-slot').wait_for(state='attached')
+        page.wait_for_timeout(2500)
+        check(not unwritable.requests, label + ': no request of any kind, not even for the region')
+        check(page.locator('.pb-bar, .pb-pill').count() == 0, label + ': no notice and no switches')
+        context.close()
+
     # ---- SDK blocked or offline: the game is unchanged and the reserved space is released ----
     blocked = Collector('other')
     context, page = open_context(browser, blocked, errors, block_sdk=True)

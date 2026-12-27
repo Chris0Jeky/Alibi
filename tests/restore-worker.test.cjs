@@ -1,19 +1,14 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const vm = require('node:vm');
 
 function worker() {
-  const file = fs
-    .readdirSync('dist/assets')
-    .find((name) => /^validator\.[a-f0-9]+\.js$/.test(name));
-  assert.ok(file, 'build the validator first');
   let response;
   const context = vm.createContext({ TextEncoder });
   context.self = context;
   context.postMessage = (value) => (response = value);
-  vm.runInContext(fs.readFileSync(`dist/assets/${file}`, 'utf8'), context);
+  vm.runInContext(require('./helpers/validator-source.cjs')(), context);
   return (message) => {
     // Worker structured cloning creates objects in the worker's own realm.
     context.onmessage({ data: vm.runInContext(`(${JSON.stringify(message)})`, context) });

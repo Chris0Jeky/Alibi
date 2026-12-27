@@ -123,6 +123,8 @@ def check_other_families(browser):
         assert computed(page, '.light-wall', 'backgroundColor') == 'rgb(0, 0, 0)', 'wall fill'
         assert computed(page, '.light-wall', 'color') == 'rgb(255, 255, 255)', 'wall number'
         assert computed(page, '.light-wall', 'printColorAdjust') == 'exact', 'wall keeps its fill'
+        # The legend is beside the frame of the board, not in it, and goes with it to paper.
+        assert page.locator('.board-key').is_visible(), 'legend under the board'
         page.screenshot(path=str(OUT / 'print-lightup-01.png'))
         done.append('lightup-01 prints black walls with white numbers')
     finally:

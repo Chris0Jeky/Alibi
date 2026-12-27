@@ -1,5 +1,5 @@
-/* The look of the puzzle screens: Lamplit, Case desk or Open book. An optional chunk, loaded when a
-puzzle opens; without it the pages keep their ordinary colours. It holds styles and one choice. It
+/* The look of the site: Lamplit, Case desk or Open book. An optional chunk, asked for before the first
+page that has it is drawn; without it the pages keep their ordinary colours. It holds styles and one choice. It
 never sees a puzzle or a save. The choice stays in this browser, under a key of its own. */
 (function (G) {
   'use strict';
@@ -47,13 +47,7 @@ never sees a puzzle or a save. The choice stays in this browser, under a key of 
   root.classList.toggle('tb-daylight', /"day":true/.test(read('alibi:table:v1')));
   show(read(KEY));
   // A slow file can arrive after its page: add the choice there.
-  doc.querySelector('.play-secondary')?.insertAdjacentHTML('afterbegin', G.AlibiLooks());
-  // Once seen, the looks also open offline: they join this release's shell cache.
-  const cfg = G.ALIBI_CONFIG,
-    shell = 'alibi-shell-' + cfg.build;
-  G.navigator.serviceWorker?.ready
-    .then(() => G.caches.has(shell))
-    .then((has) => has && G.caches.open(shell))
-    .then((cache) => cache && cache.add(cfg.looks))
-    .catch(() => {});
+  doc
+    .querySelector('.play-secondary, #looks-slot')
+    ?.insertAdjacentHTML('afterbegin', G.AlibiLooks());
 })(globalThis);

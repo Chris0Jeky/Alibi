@@ -49,13 +49,13 @@ def trap_answer(page):
       AlibiCore.loadInsights = async () => {
         const insights = await load();
         if (!wrapped) {
-          const deduction = insights.deduction;
-          insights.deduction = (p, s) => {
+          const hint = insights.hint;
+          insights.hint = (p, s, until) => {
             const publicPuzzle = new Proxy(p, {get(target, key) {
               if (key === 'solution') throw Error('Hint read the hidden answer');
               return target[key];
             }});
-            return window.aquariumHint = deduction(publicPuzzle, s);
+            return window.aquariumHint = hint(publicPuzzle, s, until);
           };
           wrapped = true;
         }

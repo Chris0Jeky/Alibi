@@ -226,7 +226,9 @@ try:
             worker.onerror = error => {stop(); reject(Error(error.message))};
             worker.postMessage(message);
           });
-        }''', next((ROOT / 'dist/assets').glob('validator.*.js')).read_text(encoding='utf-8'))
+        }''', '\n'.join(
+            next((ROOT / 'dist/assets').glob(name)).read_text(encoding='utf-8')
+            for name in ('club-engines.*.js', 'validator.*.js')))
         page.evaluate('(data) => { window.registry = AlibiChallenges.create(data, {quiet: QWEngine, club: AlibiClubEngines}); window.persisted = null; AlibiChallengeLauncher.mount(document.querySelector("#host"), registry, "curated-classic-hanoi-01", null, run => window.persisted = run); }', DATA)
         page.locator('[data-action="peg"][data-value="1"]').click()
         # A selected peg is visibly filled, not only announced.

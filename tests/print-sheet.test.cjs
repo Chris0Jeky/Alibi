@@ -44,8 +44,8 @@ test('print stylesheet sets the page and hides the interface by structure', () =
     'evidence column': '.player-grid > :not(.board-column)',
     'play-secondary, accusation, play-end': '.board-column > :not(.board-card)',
     'board heading, instruction, controls, main-tools, feedback':
-      '.board-card > :not(.board-wrap, [inert])',
-    'paused cover and paused furniture': '[inert] > :not(.board-wrap)',
+      '.board-card > :not(.board-wrap, .board-key, [inert])',
+    'paused cover and paused furniture': '[inert] > :not(.board-wrap, .board-key)',
     'pan and control rows': '.board-wrap :is(.toolrow, .control-note)',
   };
   for (const [what, selector] of Object.entries(chrome))
