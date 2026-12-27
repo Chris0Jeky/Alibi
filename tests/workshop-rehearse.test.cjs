@@ -61,6 +61,7 @@ function fixture({ verified = true, busy = false } = {}) {
             ),
     },
   );
+  const kept = new Map();
   const context = vm.createContext({
     C: { ...C, loadInsights: async () => ({ deduction: () => null, recap: () => [] }) },
     E: C.registry,
@@ -70,9 +71,9 @@ function fixture({ verified = true, busy = false } = {}) {
     localStorage: {
       length: 0,
       key: () => null,
-      getItem: () => null,
-      removeItem() {},
-      setItem: () => log.local++,
+      getItem: (key) => kept.get(key) ?? null,
+      removeItem: (key) => kept.delete(key),
+      setItem: (key, value) => (log.local++, kept.set(key, value)),
     },
     ALIBI_CONFIG: { standalone: false },
     Pulseboard: {
@@ -104,6 +105,8 @@ function fixture({ verified = true, busy = false } = {}) {
     deferred: null,
   });
   vm.runInContext(host, context);
+  assert.equal(kept.size, 0, 'the host only checks that an answer could be stored');
+  log.local = 0;
   const draft = draftOf();
   const api = vm.runInContext(
     `(() => {

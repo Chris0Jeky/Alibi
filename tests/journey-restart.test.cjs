@@ -15,6 +15,14 @@ function harness({ active = true, saveError = '', storageFatal = '' } = {}) {
   const events = [];
   const context = {
     ALIBI_CONFIG: { standalone: false },
+    // Storage that keeps what it is given: without it the host reports nothing.
+    localStorage: ((map) => ({
+      length: 0,
+      key: () => null,
+      getItem: (key) => map.get(key) ?? null,
+      setItem: (key, value) => map.set(key, value),
+      removeItem: (key) => map.delete(key),
+    }))(new Map()),
     Pulseboard: {
       count: () => active,
       track: (event) => (events.push(event), active),

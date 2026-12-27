@@ -60,18 +60,15 @@ function runHost({ setThrows }) {
   context.globalThis = context;
   vm.createContext(context);
   vm.runInContext(hostSource, context, { filename: 'pulseboard-host.js' });
-  return { local, setCalls };
+  return { local, setCalls, context };
 }
 
-test('a failing v3 write keeps the player opted out via the SDK and keeps the legacy key', () => {
-  const { local, setCalls } = runHost({ setThrows: true });
-  assert.equal(setCalls.length, 1, 'consent.set records the all-off choice in memory');
-  // The call object comes from the vm realm; compare its JSON so prototypes do not matter.
-  assert.deepEqual(JSON.parse(JSON.stringify(setCalls[0])), {
-    counts: false,
-    diagnostics: false,
-    journeys: false,
-  });
+test('a failing v3 write keeps the SDK from starting and keeps the legacy key', () => {
+  const { local, setCalls, context } = runHost({ setThrows: true });
+  // The SDK returns at its first line when window.Pulseboard carries a version.
+  assert.equal(context.Pulseboard.version, 'off');
+  assert.equal(typeof context.Pulseboard.track, 'undefined', 'and nothing can be reported');
+  assert.equal(setCalls.length, 0, 'there is no SDK to tell');
   assert.equal(local.map.get(OLD), '{"allow":false}', 'the legacy opt-out is not deleted');
   assert.equal(local.map.get(V3) ?? null, null, 'no v3 record exists');
 });
