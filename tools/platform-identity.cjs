@@ -96,9 +96,22 @@ function payloadDigest(directory) {
     .filter((entry) => !IDENTITY_ASSET.test(entry.name))
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   if (!entries.length) throw new Error('Platform payload graph is empty.');
-  const hash = crypto.createHash('sha256');
-  for (const entry of entries)
-    hash.update(entry.name).update('\0').update(fs.readFileSync(entry.filename)).update('\0');
+  // Keep the exact name/NUL/bytes/NUL transcript while bounding the
+  // verifier's working buffer even when an optional asset grows large.
+  const hash = crypto.createHash('sha256'),
+    buffer = Buffer.allocUnsafe(64 * 1024);
+  for (const entry of entries) {
+    hash.update(entry.name).update('\0');
+    const fd = fs.openSync(entry.filename, 'r');
+    try {
+      let bytes;
+      while ((bytes = fs.readSync(fd, buffer, 0, buffer.length, null)) !== 0)
+        hash.update(buffer.subarray(0, bytes));
+    } finally {
+      fs.closeSync(fd);
+    }
+    hash.update('\0');
+  }
   return hash.digest('hex');
 }
 

@@ -1101,6 +1101,7 @@ input[type='checkbox'] {
 .playing .main {
   max-width: 1330px;
   padding-top: 25px;
+  overflow-anchor: none;
 }
 .play-head {
   margin-bottom: 20px;
