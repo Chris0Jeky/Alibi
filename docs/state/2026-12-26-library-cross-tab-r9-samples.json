@@ -1,0 +1,351 @@
+{
+  "base": "f3729bcd4c2b194f619828e5b6c2fa8395a9e3a1",
+  "candidate": "7a914f1f906f372fa2273a3558d59eb6233e3cb3",
+  "candidateTree": "357abd9e89963f580e128186cc9c8ff94aa29ad3",
+  "localCompiledCommit": "a7e4108de7b3e2b8c684d47058a5f995c67be65a",
+  "buildIds": [
+    "f2700481dbc3",
+    "07d0c34a0107"
+  ],
+  "checks": {
+    "node": 2778,
+    "library": 80,
+    "origin": {
+      "offline": 23,
+      "backup_restore": 32,
+      "cross_tab": 19,
+      "durability": 19
+    }
+  },
+  "footprint": {
+    "shellExcludingOfficialBytes": [
+      1444263,
+      1444258
+    ],
+    "initialJavaScriptGzipBytes": [
+      134002,
+      134147
+    ]
+  },
+  "storedCatalogue": {
+    "chromium": "151.0.7922.34",
+    "pairs": 5,
+    "median": [
+      {
+        "size": 0,
+        "build": "base",
+        "bootMs": 0.09999999997671694,
+        "syncMs": 0.19999999995343387
+      },
+      {
+        "size": 0,
+        "build": "candidate",
+        "bootMs": 0.09999999997671694,
+        "syncMs": 0.39999999990686774
+      },
+      {
+        "size": 150,
+        "build": "base",
+        "bootMs": 18.29999999993015,
+        "syncMs": 17.599999999976717
+      },
+      {
+        "size": 150,
+        "build": "candidate",
+        "bootMs": 12.699999999953434,
+        "syncMs": 5.400000000023283
+      },
+      {
+        "size": 2388,
+        "build": "base",
+        "bootMs": 322.4000000000233,
+        "syncMs": 140.90000000002328
+      },
+      {
+        "size": 2388,
+        "build": "candidate",
+        "bootMs": 105.09999999997672,
+        "syncMs": 87.79999999993015
+      }
+    ],
+    "samples": [
+      {
+        "size": 0,
+        "pair": 1,
+        "build": "candidate",
+        "bootMs": 0.09999999997671694,
+        "syncMs": 0.40000000002328306
+      },
+      {
+        "size": 0,
+        "pair": 1,
+        "build": "base",
+        "bootMs": 0,
+        "syncMs": 0.09999999997671694
+      },
+      {
+        "size": 0,
+        "pair": 2,
+        "build": "base",
+        "bootMs": 0.2000000000698492,
+        "syncMs": 0.2999999999301508
+      },
+      {
+        "size": 0,
+        "pair": 2,
+        "build": "candidate",
+        "bootMs": 0.19999999995343387,
+        "syncMs": 0.39999999990686774
+      },
+      {
+        "size": 0,
+        "pair": 3,
+        "build": "candidate",
+        "bootMs": 0.09999999997671694,
+        "syncMs": 0.30000000004656613
+      },
+      {
+        "size": 0,
+        "pair": 3,
+        "build": "base",
+        "bootMs": 0.09999999997671694,
+        "syncMs": 0.19999999995343387
+      },
+      {
+        "size": 0,
+        "pair": 4,
+        "build": "base",
+        "bootMs": 0.09999999997671694,
+        "syncMs": 0.09999999997671694
+      },
+      {
+        "size": 0,
+        "pair": 4,
+        "build": "candidate",
+        "bootMs": 2.099999999976717,
+        "syncMs": 0.19999999995343387
+      },
+      {
+        "size": 0,
+        "pair": 5,
+        "build": "candidate",
+        "bootMs": 0.09999999997671694,
+        "syncMs": 0.6999999999534339
+      },
+      {
+        "size": 0,
+        "pair": 5,
+        "build": "base",
+        "bootMs": 0.2000000000698492,
+        "syncMs": 0.7999999999301508
+      },
+      {
+        "size": 150,
+        "pair": 1,
+        "build": "candidate",
+        "bootMs": 8.199999999953434,
+        "syncMs": 4.900000000023283
+      },
+      {
+        "size": 150,
+        "pair": 1,
+        "build": "base",
+        "bootMs": 12.099999999976717,
+        "syncMs": 26
+      },
+      {
+        "size": 150,
+        "pair": 2,
+        "build": "base",
+        "bootMs": 12.70000000006985,
+        "syncMs": 21.29999999993015
+      },
+      {
+        "size": 150,
+        "pair": 2,
+        "build": "candidate",
+        "bootMs": 18.5,
+        "syncMs": 6.799999999930151
+      },
+      {
+        "size": 150,
+        "pair": 3,
+        "build": "candidate",
+        "bootMs": 11.5,
+        "syncMs": 9.300000000046566
+      },
+      {
+        "size": 150,
+        "pair": 3,
+        "build": "base",
+        "bootMs": 23.5,
+        "syncMs": 7.899999999906868
+      },
+      {
+        "size": 150,
+        "pair": 4,
+        "build": "base",
+        "bootMs": 28.79999999993015,
+        "syncMs": 10.5
+      },
+      {
+        "size": 150,
+        "pair": 4,
+        "build": "candidate",
+        "bootMs": 12.699999999953434,
+        "syncMs": 3.800000000046566
+      },
+      {
+        "size": 150,
+        "pair": 5,
+        "build": "candidate",
+        "bootMs": 13.400000000023283,
+        "syncMs": 5.400000000023283
+      },
+      {
+        "size": 150,
+        "pair": 5,
+        "build": "base",
+        "bootMs": 18.29999999993015,
+        "syncMs": 17.599999999976717
+      },
+      {
+        "size": 2388,
+        "pair": 1,
+        "build": "candidate",
+        "bootMs": 142.40000000002328,
+        "syncMs": 87.79999999993015
+      },
+      {
+        "size": 2388,
+        "pair": 1,
+        "build": "base",
+        "bootMs": 271,
+        "syncMs": 140.90000000002328
+      },
+      {
+        "size": 2388,
+        "pair": 2,
+        "build": "base",
+        "bootMs": 348.5,
+        "syncMs": 126.29999999993015
+      },
+      {
+        "size": 2388,
+        "pair": 2,
+        "build": "candidate",
+        "bootMs": 199.70000000006985,
+        "syncMs": 93.70000000006985
+      },
+      {
+        "size": 2388,
+        "pair": 3,
+        "build": "candidate",
+        "bootMs": 82.90000000002328,
+        "syncMs": 34.40000000002328
+      },
+      {
+        "size": 2388,
+        "pair": 3,
+        "build": "base",
+        "bootMs": 322.4000000000233,
+        "syncMs": 140.60000000009313
+      },
+      {
+        "size": 2388,
+        "pair": 4,
+        "build": "base",
+        "bootMs": 407.5999999999767,
+        "syncMs": 172.5
+      },
+      {
+        "size": 2388,
+        "pair": 4,
+        "build": "candidate",
+        "bootMs": 105.09999999997672,
+        "syncMs": 140.59999999997672
+      },
+      {
+        "size": 2388,
+        "pair": 5,
+        "build": "candidate",
+        "bootMs": 83.90000000002328,
+        "syncMs": 52.199999999953434
+      },
+      {
+        "size": 2388,
+        "pair": 5,
+        "build": "base",
+        "bootMs": 300.80000000004657,
+        "syncMs": 168.59999999997672
+      }
+    ]
+  },
+  "libraryPager": {
+    "width": 1100,
+    "pairs": [
+      {
+        "baseline": {
+          "sumMs": 21472.8,
+          "firstClickMs": 111.8,
+          "lastClickMs": 2101.3,
+          "retained": 0,
+          "possible": 7800,
+          "pages": 25,
+          "focused": 25
+        },
+        "candidate": {
+          "sumMs": 2811.6,
+          "firstClickMs": 59.4,
+          "lastClickMs": 25.9,
+          "retained": 7800,
+          "possible": 7800,
+          "pages": 25,
+          "focused": 25
+        }
+      },
+      {
+        "candidate": {
+          "sumMs": 2047.2,
+          "firstClickMs": 145.2,
+          "lastClickMs": 27.3,
+          "retained": 7800,
+          "possible": 7800,
+          "pages": 25,
+          "focused": 25
+        },
+        "baseline": {
+          "sumMs": 23268.4,
+          "firstClickMs": 108.4,
+          "lastClickMs": 1059.8,
+          "retained": 0,
+          "possible": 7800,
+          "pages": 25,
+          "focused": 25
+        }
+      },
+      {
+        "baseline": {
+          "sumMs": 18549.1,
+          "firstClickMs": 179.9,
+          "lastClickMs": 1460.8,
+          "retained": 0,
+          "possible": 7800,
+          "pages": 25,
+          "focused": 25
+        },
+        "candidate": {
+          "sumMs": 2534.0,
+          "firstClickMs": 48,
+          "lastClickMs": 45.5,
+          "retained": 7800,
+          "possible": 7800,
+          "pages": 25,
+          "focused": 25
+        }
+      }
+    ],
+    "statistic": "sum of synchronous click and forced layout times, ms",
+    "chromium": "151.0.7922.34"
+  }
+}
