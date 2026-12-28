@@ -12,6 +12,8 @@ The ten changes were stacked, and #1046 holds them all. After #1036, #1048 and #
 - **Found while playing it.** In WebKit three of the five rows of Pocket Borough were 2 px too tall, so its board ended
   4 to 6 px below a window it is fitted to (667 by 375, 1366 by 650). One line in `src/club.css` cures it, and
   `tests/browser_safari_firefox.py` holds it.
+- **A test of main's that met #1043.** On a laptop a large picture now opens whole. `tests/browser_paint_render.py`
+  expected it enlarged, so it presses "Enlarge board" there first, and holds how the board opens on both.
 
 Played in Chromium 151, Firefox 153 and WebKit 26.5 with simulated windows. Not on a physical phone or in Safari itself.
 
