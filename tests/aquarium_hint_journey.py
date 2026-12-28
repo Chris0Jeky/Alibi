@@ -32,7 +32,8 @@ def hint(page):
     button.focus()
     button.press('Enter')
     dialog = page.locator('dialog[open]')
-    expect(dialog.locator('#dialog-title')).to_be_focused()
+    # A wrong entry is told at once: the focus is then on the button that reads the message out.
+    expect(dialog.locator('#dialog-title:focus, .btn[aria-describedby="hint-told"]:focus')).to_have_count(1)
     return dialog, button
 
 

@@ -3,6 +3,7 @@
 Each part covers something that differed there, or that only a real server stopping can show:
 
 * a narrow phone: no page is wider than the screen, and the settings button keeps its margin;
+* the plots of Pocket Borough are square, or its board stands taller than the window that it is fitted to;
 * a tap that opens or closes a dialog draws no ring round a heading or a whole page, and the keyboard
   still draws one round a button;
 * one puzzle of all thirteen families is solved by its own controls;
@@ -126,6 +127,17 @@ def narrow(name, browser, url, errors):
         visit.close()
 
 
+def square_plots(name, browser, url, errors):
+    for width, height in ((390, 763), (667, 375), (1366, 650)):
+        page = browser.new_page(viewport={'width': width, 'height': height})
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.goto(url + '/#/salon/borough')
+        page.locator('.borough-cell').first.wait_for()
+        off = page.locator('.borough-cell').evaluate_all('(all) => Math.max(...all.map((e) => Math.abs(e.offsetHeight - e.offsetWidth)))')
+        check(off <= 1, f'{name} {width}x{height}: every plot of the borough is square ({off} px off)')
+        page.close()
+
+
 def rings(name, browser, url, errors):
     visit = Visit(browser, url, errors)
     page = visit.go('library/sudoku')
@@ -219,6 +231,7 @@ def main():
                 browser, errors = getattr(pw, name).launch(), []
                 print(f'{name} {browser.version}', flush=True)
                 narrow(name, browser, url, errors)
+                square_plots(name, browser, url, errors)
                 rings(name, browser, url, errors)
                 families(name, browser, url, errors)
                 check(not errors, f'{name}: no page errors ' + '; '.join(errors))

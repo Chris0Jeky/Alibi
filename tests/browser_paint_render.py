@@ -143,14 +143,18 @@ with sync_playwright() as p:
     assert page.evaluate('paintRenders') == 1
     page.screenshot(path=str(SHOTS / 'paint-render-phone.png'), full_page=True)
 
-    # A larger board opens in its scrolled view. A held stroke keeps the player's place in it, and
-    # the focus on the pan button that brought them there.
+    # A larger board opens in its scrolled view on a phone, and whole on a laptop until the player enlarges it.
+    # A held stroke keeps the player's place in it, and the focus on the pan button that brought them there.
     for width, height in ((1280, 900), (390, 844)):
         page.set_viewport_size({'width': width, 'height': height})
         page.evaluate('location.hash = "#/play/nonogram-large-01@1"')
         page.wait_for_function('AlibiDiagnostics.getCurrent()?.puzzle.id === "nonogram-large-01"')
         if page.locator('dialog[open]').count():
             page.keyboard.press('Escape')
+        laptop = width > 800
+        assert page.locator('.board-scroll.zoomed').count() == (0 if laptop else 1), 'how a large picture opens'
+        if laptop:
+            page.locator('#play-zoom').click()
         page.locator('.board-scroll.zoomed').scroll_into_view_if_needed()
         page.get_by_role('button', name='Move view right').click()
         page.wait_for_function("document.querySelector('.board-scroll').scrollLeft > 0")

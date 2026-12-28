@@ -80,7 +80,8 @@ COLLECT = """(where) => {
       css: el.namespaceURI.endsWith('svg') ? style.fill : style.color, size: parseFloat(style.fontSize), bold: style.fontWeight >= 600, alpha, words: words.slice(0, 40) });
   }
 }"""
-HIDE = '#toast,.toast,.toasts{display:none!important}*{transition:none!important;animation:none!important}html.probe .playing *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important}html.probe .playing svg text{fill:transparent!important}'
+# The clues of an Alibi file scroll in their own column on a laptop; opened out, each one is read as well.
+HIDE = '.evidence-column{max-height:none!important}#toast,.toast,.toasts{display:none!important}*{transition:none!important;animation:none!important}html.probe .playing *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important}html.probe .playing svg text{fill:transparent!important}'
 
 
 def check(value, label):

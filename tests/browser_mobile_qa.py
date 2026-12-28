@@ -771,6 +771,47 @@ class MobileQA(unittest.TestCase):
         page.wait_for_function(
             "() => document.querySelector('.accuse-options .btn')?.getBoundingClientRect().height >= 43.5")
 
+    def test_home_first_screen_carries_a_player_on(self):
+        """26 December 2026: after a first chapter the first screen offered no way back into the story."""
+        page = self.open_page(390, 760, 'play/sudoku-01@1')
+        self.dismiss_lesson(page)
+        page.locator('.cell:not(.given)').first.tap()
+        page.locator('.number-key').first.tap()
+        page.wait_for_function('() => AlibiDiagnostics.getCurrent()?.moves === 1')
+        page.evaluate('location.hash = "#/play/bellweather-witness-03@1?book=last-light-at-bellweather"')
+        self.dismiss_lesson(page)
+        page.locator('.accuse-options .btn', has_text='Rosa Hart').tap()
+        page.locator('[data-action="submit-accuse"]:visible').first.tap()
+        page.wait_for_function('() => AlibiDiagnostics.getCurrent()?.completedAt')
+        page.locator('#dialog[open]').wait_for()
+        page.keyboard.press('Escape')
+        page.evaluate('location.hash = "#/home"')
+        on = page.locator('.club-start')
+        # The story was played last; the letter further down keeps the open puzzle.
+        expect(page.locator('.club-letter')).to_contain_text('Right where you left it')
+        expect(on).to_contain_text('The Last Light at Bellweather, chapter 2 of 6: Accounts before the squall')
+        inside = """el => el.getBoundingClientRect().bottom <=
+            document.querySelector('.mobile-nav').getBoundingClientRect().top"""
+        self.assertTrue(on.evaluate(inside), 'the way on must stay on the first screen')
+        page.screenshot(path=str(OUT / 'home-read-on-390.png'))
+        on.get_by_role('button', name='Read on').tap()
+        page.wait_for_function('() => location.hash.startsWith("#/story/bellweather-witness-01")')
+        page.locator('[data-action="story-play"]').first.tap()
+        page.wait_for_function('() => AlibiDiagnostics.getCurrent()?.puzzle.id === "bellweather-witness-01"')
+        page.locator('[data-action="mark"]').first.tap()
+        page.wait_for_function('() => AlibiDiagnostics.getCurrent()?.undo.length')
+        page.evaluate('location.hash = "#/home"')
+        expect(on).to_contain_text('Accounts before the squall')
+        self.assertTrue(on.evaluate(inside))
+        on.get_by_role('button', name='Continue your puzzle').tap()
+        # The chapter opens inside its casebook, so that its end leads to the next one.
+        page.wait_for_function(
+            '() => location.hash.startsWith("#/play/bellweather-witness-01") && /book=last-light/.test(location.hash)')
+        page.evaluate('location.hash = "#/home"')
+        page.set_viewport_size({'width': 1280, 'height': 800})
+        expect(on).not_to_be_visible()
+        expect(page.locator('.club-letter')).to_contain_text('Right where you left it')
+
     def test_opening_lesson_states_the_rules_a_newcomer_breaks(self):
         """First-use, 23 December 2026: Sun & moon was refused twice for rules its lesson left out."""
         page = self.open_page(390, 760, 'play/binary-01@1')
@@ -793,7 +834,8 @@ class MobileQA(unittest.TestCase):
         page.evaluate('location.hash = "#/home"')
         another = page.locator('.club-letter [data-action="navigate"][data-page="library"]')
         expect(another).to_be_visible()
-        expect(page.locator('.club-start')).to_have_count(0)
+        expect(page.locator('.club-start [data-action="story-play"]')).to_have_count(0)
+        expect(page.locator('.club-start [data-page="casebooks"]')).to_be_visible()
         self.assertIn('Find another puzzle', another.inner_text())
         page.screenshot(path=str(OUT / 'home-solved-390.png'), full_page=True)
         another.tap()

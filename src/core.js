@@ -7,7 +7,12 @@
   const MAX_PACK_PUZZLES = 150;
   const clone = (x) => JSON.parse(JSON.stringify(x));
   const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const range = (n) => Array.from({ length: n }, (_, i) => i);
+  // A plain loop: a hint that tries choices asks for a million of these.
+  const range = (n) => {
+    const out = [];
+    for (let i = 0; i < n; i++) out.push(i);
+    return out;
+  };
   const at = (i, n) => `${String.fromCharCode(65 + (i % n))}${Math.floor(i / n) + 1}`;
   const issue = (message, cells = []) => ({ message, cells });
   const rowOf = (cell, n) => Math.floor(cell / n);

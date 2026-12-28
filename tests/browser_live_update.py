@@ -60,7 +60,7 @@ with sync_playwright() as pw:
                 page.wait_for_function('()=>AlibiDiagnostics.getStatus().waitingUpdate',timeout=90000)
                 assert page.evaluate('ALIBI_CONFIG.build')==old['build'],'Old release stays active while update waits'
                 page.locator('[aria-label="Alibi home"]:visible').click()
-                page.locator('.club-letter [data-action="open"]').click();wait_for_app(page)
+                page.locator('.club-letter :is([data-action="open"], [data-action="story-play"])').click();wait_for_app(page)
                 second=make_sudoku_move(page,2)
                 page.locator('[data-action="apply-update"]').click(no_wait_after=True)
                 page.wait_for_function('(build)=>window.ALIBI_CONFIG?.build===build && AlibiDiagnostics.getCurrent()?.moves===2',arg=expected,timeout=60000)
