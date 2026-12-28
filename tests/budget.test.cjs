@@ -658,6 +658,10 @@ test('shell and content stay inside the existing ceilings', async (t) => {
       // stands in the same room. Measured 1,462,991 on main after #1023 (1.32 MiB + 78,870.68);
       // ceiling 1.32 MiB + 79,168 (1237 x 64) leaves 297.32, of which #1029 (an old opt-out that cannot be stored) takes
       // 215 when both are on main. Startup gzip and content limits unchanged. No feature room.
+      // Those two notes add up to about 17,400 bytes of room in #1036. Hints beside the board, the games
+      // on a phone, choices that cannot be kept and quicker hints then use it: 1,462,314 measured,
+      // 974 left under the same ceiling (2026-12-26). Keys beside the board on a laptop fit after
+      // 175 style lines that could never apply have gone: 1,460,236 measured, 3,052 left.
       contentBytes.shellBytes < 1.32 * 1024 * 1024 + 79168,
       'Precached code and shell excluding official content stay under 1.32 MiB + 79,168 bytes',
     );
@@ -693,7 +697,9 @@ test('shell and content stay inside the existing ceilings', async (t) => {
     // Archive vault rooms plus Games Room polish measured 34,079 on 2026-09-27: +320.
     // Desk attribution targets (#501, unreleased) measured 34,112: +384.
     // #580 Duel short-landscape layout measures 34,157 -> 34,427 gzip (+270): +672 in total.
-    ['alibi.', 33 * 1024 + 672],
+    // Five games fit one phone screen, both ways round, 2026-12-26: 34,244 -> 34,637: +864 in total.
+    // The same on a laptop or a tablet: 34,722: +992 in total.
+    ['alibi.', 33 * 1024 + 992],
   ]) {
     await t.test(`${prefix} asset stays within its download budget`, () => {
       const files = fs

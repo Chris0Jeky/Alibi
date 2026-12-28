@@ -248,6 +248,16 @@ def bows(browser):
 
 
 def edges(browser):
+    # The evidence is under the board here, so the ending takes the room beside it.
+    for puzzle, width, height in (('sudoku-01', 1051, 800), ('sudoku-01', 1093, 520), ('after-hours-hard-nonogram-03', 1280, 800)):
+        context, page = open_puzzle(browser, 'sudoku', width, height, book=f'/#/play/{puzzle}')
+        solve(page)
+        settled(page)
+        page.screenshot(path=str(OUT / f'beside-{puzzle}-{width}.png'))
+        panel, board = box(page, '.fin'), box(page, '#app .grid-shell')
+        check(board[1] >= 0 and panel[0] >= board[2] - 1 and panel[2] <= width and panel[3] <= height, f'{puzzle} {width}x{height}: the finished board is beside the ending, not under it')
+        context.close()
+
     for kind, width, height in (('bridges', 844, 390), ('nonogram', 667, 375), ('sudoku', 640, 360), ('nonogram', 844, 390)):
         context, page = open_puzzle(browser, kind, width, height)
         solve(page)

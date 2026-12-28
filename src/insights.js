@@ -246,24 +246,31 @@
         );
       }
     }
-    return null;
+    // Both grids are full, and a broken clue was reported before this.
+    if (X.dossierAssignments(p, s).some((v) => v < 0)) return null;
+    return {
+      rule: 'Name the person',
+      message: `Both grids are full and every clue fits. One thing is left: ${X.dossierQuestion(p)} Choose a name in the final deduction, below the grids.`,
+      cells: [],
+    };
   }
-  // Witness statements: test one suspect against "exactly N accounts are true" and say why it fails.
-  function witnessDeduction(p, s) {
-    for (let who = 0; who < p.people.length; who++) {
-      if (who === s.accused) continue;
-      const trueAccounts = p.statements.flatMap((c, i) => (X.truth(c, who) ? [i + 1] : []));
-      if (trueAccounts.length === p.trueCount) continue;
-      const listed = trueAccounts.length
-        ? `account${trueAccounts.length === 1 ? '' : 's'} ${trueAccounts.join(', ')} would be true`
+  // Witness statements: suppose each person in turn, and count the accounts that would be true.
+  function witnessDeduction(p) {
+    const tested = p.people.flatMap((name, who) => {
+      const right = p.statements.flatMap((c, i) => (X.truth(c, who) ? [i + 1] : []));
+      if (right.length === p.trueCount) return [];
+      const listed = right.length
+        ? `account${right.length === 1 ? '' : 's'} ${right.join(', ')} would be true`
         : 'no account would be true';
-      return {
-        rule: 'Test one person',
-        message: `Suppose ${p.people[who]} ${X.witnessAction(p)}: ${listed}. The evidence says exactly ${p.trueCount}, so ${p.people[who]} is ruled out. Test the others the same way.`,
+      return `Suppose ${name} ${X.witnessAction(p)}: ${listed}. The evidence says exactly ${p.trueCount}, so ${name} is ruled out.`;
+    });
+    return (
+      tested.length && {
+        rule: 'Test each person',
+        message: `${tested.join('\n')}\nThat leaves one person. Choose that name below the accounts.`,
         cells: [],
-      };
-    }
-    return null;
+      }
+    );
   }
   // Number trails: a missing number lies on the path between its nearest placed neighbours,
   // so it sits within reach of both through open squares. Distances never use the answer.
@@ -291,6 +298,7 @@
         return reach.get(v);
       },
       open = C.range(last).filter((i) => !s.cells[i]),
+      fitting = s.cells.map(() => []),
       spots = new Map();
     for (let m = 1; m <= last; m++) {
       if (where.has(m)) continue;
@@ -321,9 +329,10 @@
           value: m,
         };
       spots.set(m, cells);
+      for (const i of cells) fitting[i].push(m);
     }
     for (const i of open) {
-      const fits = [...spots].filter(([, cells]) => cells.includes(i)).map(([m]) => m);
+      const fits = fitting[i];
       if (!fits.length) return yield conflict(`No missing number can reach ${at(i, n)}.`, [i]);
       if (fits.length === 1)
         yield {
@@ -762,6 +771,323 @@
       }
     }
   }
+  // Signal paths once the edges and neighbours force nothing more: suppose a way to turn one tile,
+  // and show which tile then has no way left, or which tiles are cut off from the rest.
+  function networkAhead(p, s, until) {
+    const n = p.size,
+      all = C.range(n * n),
+      turned = (mask, k) => ((mask << k) | (mask >> (4 - k))) & 15,
+      sides = (mask) =>
+        series(['north', 'east', 'south', 'west'].filter((_, d) => mask & (1 << d))),
+      beside = all.map((i) => [
+        i - n,
+        i % n < n - 1 ? i + 1 : -1,
+        i + n < n * n ? i + n : -1,
+        i % n ? i - 1 : -1,
+      ]),
+      now = all.map((i) => turned(p.tiles[i], s.rotations[i])),
+      // Is a side open in some way that is left, and shut in some other?
+      open = (list, d) => list.some((m) => m & (1 << d)),
+      shut = (list, d) => list.some((m) => !(m & (1 << d)));
+    // Takes away what a neighbour rules out, nearest first, until a tile has no way left.
+    const settle = (ways, queue, told) => {
+      for (const from of queue)
+        for (let d = 0; d < 4; d++) {
+          const j = beside[from][d],
+            back = (d + 2) % 4;
+          if (j < 0) continue;
+          const next = ways[j].filter((m) => (m & (1 << back) ? open : shut)(ways[from], d));
+          if (next.length === ways[j].length) continue;
+          ways[j] = next;
+          told.push({ tile: j, from, next, joined: open(ways[from], d) });
+          if (!next.length) return;
+          queue.push(j);
+        }
+    };
+    const cutOff = (ways) => {
+      const seen = new Set([p.source]);
+      for (const i of seen)
+        for (let d = 0; d < 4; d++) {
+          const j = beside[i][d];
+          if (j >= 0 && open(ways[i], d) && open(ways[j], (d + 2) % 4)) seen.add(j);
+        }
+      return all.filter((i) => !seen.has(i));
+    };
+    // The steps behind the end of a supposition, oldest first.
+    const behind = (ways, told, apart) => {
+      const used = new Set(),
+        need = (tile, before) =>
+          told.forEach((step, k) => {
+            if (k >= before || step.tile !== tile || used.has(k)) return;
+            used.add(k);
+            need(step.from, k);
+          });
+      if (apart.length)
+        for (const i of apart)
+          for (let d = 0; d < 4; d++) {
+            const j = beside[i][d];
+            if (j >= 0 && !apart.includes(j)) need(open(ways[i], d) ? j : i, told.length);
+          }
+      else need(told.at(-1).tile, told.length);
+      return [...used].sort((a, b) => a - b).map((k) => told[k]);
+    };
+    const suppose = (ways, tile, mask) => {
+      const trial = ways.slice(),
+        told = [];
+      trial[tile] = [mask];
+      settle(trial, [tile], told);
+      const stuck = told.length && !told.at(-1).next.length,
+        apart = stuck ? [] : cutOff(trial);
+      if (!stuck && !apart.length) return null;
+      const lines = behind(trial, told, apart).map(({ tile: j, from, next, joined }) => {
+        const said = `${at(j, n)} ${joined ? 'has to' : 'cannot'} connect to ${at(from, n)}`;
+        return next.length > 1
+          ? said
+          : next.length
+            ? `${said}, so it connects ${sides(next[0])}`
+            : `${said}, and no way to turn it is left`;
+      });
+      if (apart.length) {
+        const list = (tiles) => series(tiles.map((x) => at(x, n)));
+        lines.push(
+          apart.length * 2 > all.length
+            ? `The source then reaches only ${list(all.filter((x) => !apart.includes(x)))}`
+            : `${list(apart)} ${apart.length > 1 ? 'are' : 'is'} cut off from the source`,
+        );
+      }
+      return `Suppose ${at(tile, n)} connects ${sides(mask)}. ${lines.join('. ')}.`;
+    };
+    const ways = all.map((i) =>
+      (p.locked.includes(i)
+        ? [now[i]]
+        : [...new Set([0, 1, 2, 3].map((k) => turned(p.tiles[i], k)))]
+      ).filter((m) => beside[i].every((j, d) => j >= 0 || !(m & (1 << d)))),
+    );
+    settle(ways, all.slice(), []);
+    const answer = (tile, story) => ({
+      rule: 'Try it and see',
+      message: `${[...earlier, ...story].join('\n')}\nSo ${at(tile, n)} connects ${sides(ways[tile][0])}.`,
+      cells: [tile],
+      requiredMask: ways[tile][0],
+    });
+    // What the player cannot see on the board but a later proof stands on.
+    const earlier = [];
+    for (;;) {
+      const found = [];
+      for (const i of all) {
+        if (ways[i].length < 2) continue;
+        if (performance.now() > until) return null;
+        const wrong = ways[i].map((m) => suppose(ways, i, m)),
+          left = ways[i].filter((_, k) => !wrong[k]),
+          stories = wrong.filter(Boolean).sort((a, b) => a.length - b.length);
+        if (stories.length) found.push({ i, left, stories, size: stories.join('').length });
+      }
+      if (!found.length) return null;
+      const best = found
+        .filter((x) => x.left.length === 1 && x.left[0] !== now[x.i])
+        .sort((a, b) => a.size - b.size)[0];
+      if (best) {
+        const count = ways[best.i].length;
+        ways[best.i] = best.left;
+        return answer(best.i, [
+          `The edges and the neighbours leave ${at(best.i, n)} ${count} ways to turn.`,
+          ...best.stories,
+        ]);
+      }
+      const before = ways.slice(),
+        told = [];
+      for (const { i, left } of found) ways[i] = left;
+      settle(
+        ways,
+        found.map((x) => x.i),
+        told,
+      );
+      const last = told.find((x) => x.next.length === 1 && x.next[0] !== now[x.tile]),
+        known = ways.slice();
+      // The answer's own tile as it stood just before the last step.
+      if (last)
+        known[last.tile] =
+          told.slice(0, told.indexOf(last)).findLast((x) => x.tile === last.tile)?.next ||
+          found.find((x) => x.i === last.tile)?.left ||
+          before[last.tile];
+      const fewer = all.filter((i) => known[i].length < before[i].length),
+        right = fewer.filter((i) => known[i].length === 1 && known[i][0] === now[i]);
+      if (right.length)
+        earlier.push(
+          `${series(right.map((i) => at(i, n)))} ${right.length > 1 ? 'are' : 'is'} turned the right way already: any other way fails when you try it.`,
+        );
+      for (const i of fewer)
+        if (!right.includes(i))
+          earlier.push(
+            `${at(i, n)} connects ${known[i].length > 1 ? 'either ' : ''}${known[i].map(sides).join(', or ')}: the other ways fail when you try them.`,
+          );
+      if (last)
+        return answer(last.tile, [
+          `${at(last.tile, n)} ${last.joined ? 'has to' : 'cannot'} connect to ${at(last.from, n)}, and that leaves one way to turn it.`,
+        ]);
+    }
+  }
+  // Tidal Bridges once counting one island forces nothing more: what the counts, the crossings and
+  // the one network leave open for every route, and then a supposition that breaks one of them.
+  function bridgesAhead(p, s, until) {
+    const g = C.bridges.graph(p),
+      isle = (i) => C.bridges.coordinate(p, i),
+      route = (e) => `${isle(g.edges[e].a)} to ${isle(g.edges[e].b)}`,
+      routes = C.range(g.edges.length),
+      // The fewest and the most bridges that each route can still have, and the step behind each.
+      start = {
+        min: s.cells.slice(),
+        max: routes.map(() => 2),
+        why: { min: [], max: [] },
+      },
+      copy = (b) => ({
+        min: b.min.slice(),
+        max: b.max.slice(),
+        why: { min: b.why.min.slice(), max: b.why.max.slice() },
+      });
+    let order = 0;
+    // `from` lists the [end, route] pairs that a step stands on.
+    const note = (b, text, from) => ({
+        text,
+        order: (order += 1),
+        from: from.map(([end, e]) => b.why[end][e]).filter(Boolean),
+      }),
+      move = (b, end, e, value, text, from) => {
+        const step = note(b, text, from);
+        b[end][e] = value;
+        b.why[end][e] = step;
+        return step;
+      };
+    // Runs the rules until one breaks (that step comes back) or `enough` likes a step.
+    const run = (b, enough = () => false) => {
+      for (let again = true; again;) {
+        again = false;
+        for (const e of routes)
+          for (const k of b.min[e] ? g.crosses[e] : []) {
+            if (!b.max[k]) continue;
+            if (b.min[k])
+              return note(b, `The routes ${route(e)} and ${route(k)} would cross`, [
+                ['min', e],
+                ['min', k],
+              ]);
+            const step = move(b, 'max', k, 0, `A bridge from ${route(e)} blocks ${route(k)}`, [
+              ['min', e],
+            ]);
+            again = true;
+            if (enough(step, k)) return null;
+          }
+        for (const [i, { count }] of p.islands.entries()) {
+          const mine = g.incident[i],
+            total = (end, but) => mine.reduce((sum, k) => sum + (k === but ? 0 : b[end][k]), 0),
+            others = (end, but) => mine.filter((k) => k !== but).map((k) => [end, k]);
+          if (total('max') < count)
+            return note(b, `${isle(i)} cannot reach its ${count}`, others('max'));
+          if (total('min') > count)
+            return note(b, `${isle(i)} gets more than its ${count}`, others('min'));
+          for (const e of mine) {
+            const least = count - total('max', e),
+              most = count - total('min', e),
+              steps = [];
+            if (least > b.min[e])
+              steps.push(
+                move(
+                  b,
+                  'min',
+                  e,
+                  least,
+                  `${isle(i)} needs ${least > 1 ? '2 bridges' : 'a bridge'} on ${route(e)} to reach its ${count}`,
+                  others('max', e),
+                ),
+              );
+            if (most < b.max[e])
+              steps.push(
+                move(
+                  b,
+                  'max',
+                  e,
+                  most,
+                  `${isle(i)} has ${most ? 'room for only 1 bridge' : 'no room for a bridge'} on ${route(e)}`,
+                  others('min', e),
+                ),
+              );
+            again ||= steps.length > 0;
+            if (steps.some((step) => enough(step, e))) return null;
+          }
+        }
+      }
+      const reached = new Set([0]);
+      for (const i of reached)
+        for (const e of g.incident[i])
+          if (b.max[e]) reached.add(g.edges[e].a === i ? g.edges[e].b : g.edges[e].a);
+      const all = C.range(p.islands.length),
+        apart = all.filter((i) => !reached.has(i));
+      if (!apart.length) return null;
+      const few = apart.length * 2 > all.length ? all.filter((i) => reached.has(i)) : apart;
+      return note(
+        b,
+        `${series(few.map(isle))} ${few.length > 1 ? 'are' : 'is'} cut off from the others`,
+        routes
+          .filter((e) => reached.has(g.edges[e].a) !== reached.has(g.edges[e].b))
+          .map((e) => ['max', e]),
+      );
+    };
+    // The steps behind the last one, oldest first; without those that are `known`.
+    const behind = (last, known = new Set()) => {
+      const steps = new Set(),
+        add = (step) => {
+          if (steps.has(step) || known.has(step)) return;
+          step.from.forEach(add);
+          steps.add(step);
+        };
+      add(last);
+      return [...steps].sort((x, y) => x.order - y.order);
+    };
+    const tell = (steps) => steps.map((x) => `${x.text}.`).join(' ');
+    const answer = (step, e) => {
+      const steps = behind(step);
+      return {
+        rule: steps.some((x) => x.tried) ? 'Try it and see' : 'One thing leads to another',
+        message: `${tell(steps).trim()}\nSo ${route(e)} has ${start.min[e] > 1 ? '2 bridges' : 'at least 1 bridge'}.`,
+        route: e,
+        atLeast: start.min[e],
+      };
+    };
+    let found = null;
+    const broken = run(start, (step, e) => {
+      if (start.min[e] > s.cells[e] && start.min[e] <= start.max[e]) found ||= [step, e];
+      return found;
+    });
+    if (broken)
+      return {
+        rule: 'Revisit a bridge',
+        message: `Your bridges leave no way to finish. ${tell(behind(broken))} Take back one that is in the way.`,
+      };
+    if (found) return answer(...found);
+    // Nothing more has to be there: suppose that a route gets no more, and see what breaks.
+    const known = new Set([...start.why.min, ...start.why.max].filter(Boolean)),
+      tries = [];
+    for (const e of routes) {
+      if (start.min[e] === start.max[e]) continue;
+      if (performance.now() > until) return null;
+      const b = copy(start);
+      b.max[e] = b.min[e];
+      b.why.max[e] = null;
+      const last = run(b);
+      if (!last) continue;
+      const steps = behind(last, known);
+      tries.push({
+        e,
+        text: `\nSuppose ${route(e)} has ${b.min[e] ? 'only 1 bridge' : 'no bridge'}. ${steps.map((x) => x.text).join('. ')}`,
+        order: (order += 1),
+        from: steps.flatMap((x) => x.from).filter((x) => known.has(x)),
+        tried: true,
+      });
+    }
+    if (!tries.length) return null;
+    const [best] = tries.sort((x, y) => x.text.length - y.text.length);
+    start.min[best.e] += 1;
+    return answer(best, best.e);
+  }
   // Sudoku and Futoshiki: the numbers each open square can still hold.
   function latinBoard(p, s) {
     const n = p.size,
@@ -784,17 +1110,17 @@
         known.set(i, v);
         return v;
       },
-      candidates = C.range(n * n).map((i) => {
-        if (s.cells[i]) return [];
-        const seen = new Set(
-            groups.flatMap((group) => (group.includes(i) ? group.map((j) => s.cells[j]) : [])),
-          ),
-          low = bound(i, -1),
-          high = bound(i, 1);
-        return C.range(n)
-          .map((k) => k + 1)
-          .filter((v) => v >= low && v <= high && !seen.has(v));
-      });
+      seen = s.cells.map(() => new Set());
+    for (const group of groups)
+      for (const i of group) if (!s.cells[i]) for (const j of group) seen[i].add(s.cells[j]);
+    const candidates = s.cells.map((x, i) => {
+      if (x) return [];
+      const low = bound(i, -1),
+        high = bound(i, 1),
+        fits = [];
+      for (let v = Math.max(low, 1); v <= Math.min(high, n); v++) if (!seen[i].has(v)) fits.push(v);
+      return fits;
+    });
     return { groups, candidates };
   }
   function groupName(p, group) {
@@ -856,7 +1182,7 @@
     if (p.type === 'trail') return yield* trailSteps(p, s);
     if (p.type === 'scene') return yield sceneDeduction(p, s);
     if (p.type === 'dossier') return yield dossierDeduction(p, s);
-    if (p.type === 'witness') return yield witnessDeduction(p, s);
+    if (p.type === 'witness') return yield witnessDeduction(p) || null;
     if (['sudoku', 'futoshiki'].includes(p.type)) {
       const { groups, candidates } = latinBoard(p, s),
         rules = `row, column${p.type === 'sudoku' ? ', box' : ', inequality chain'}`;
@@ -1325,12 +1651,19 @@
   // What Hint shows: a direct step, else a narrower choice, else a short trial. `until` is when
   // the player has waited long enough, on the clock of performance.now().
   function hint(p, s, until = Infinity) {
+    // After a wrong name, testing everybody says more than "that one is wrong".
+    if (p.type === 'witness' && s.accused != null && !C.registry.witness.complete(p, s))
+      return witnessDeduction(p) || deduction(p, s);
     const direct = deduction(p, s);
     if (
       p.type === 'scene' &&
       (!direct || (!direct.person && direct.cells.length && !/^Revisit/.test(direct.rule)))
     )
       return sceneAhead(p, s, until) || direct;
+    if (p.type === 'bridges' && !direct && !C.registry.bridges.complete(p, s))
+      return bridgesAhead(p, s, until);
+    if (p.type === 'network' && /^(Revisit|Build the network)/.test(direct?.rule))
+      return networkAhead(p, s, until) || direct;
     if (direct || !Array.isArray(s.cells) || C.registry[p.type].complete(p, s)) return direct;
     return (['sudoku', 'futoshiki'].includes(p.type) && narrow(p, s)) || lookAhead(p, s, until);
   }
@@ -1408,6 +1741,164 @@
     walked.set(p, result);
     return result;
   }
-  C.insights = { deduction, hint, recap, techniques };
+  // A long reason, taken a step at a time beside the board. Lines are steps already; a single long
+  // line is parted where a new thought starts. Short reasons stay whole.
+  function parts(message) {
+    const list = message
+      .replace(/ (?=Suppose |Each of the others|So |Fill its|(?:Row|Column) \w+ needs \d)/g, '\n')
+      .split('\n')
+      .map((x) => x.trim())
+      .filter(Boolean);
+    if (message.length < 320 || list.length < 3) return [{ text: message, guess: '' }];
+    // Where to start from is no step of its own.
+    if (list[0].startsWith('Start with')) list.splice(0, 2, `${list[0]}\n${list[1]}`);
+    let guess = '';
+    return list.map((text) => {
+      guess = /^So .* is not at /.test(text)
+        ? ''
+        : text.match(/^Suppose (.*? stands at [A-Z]\d+)\./m)?.[1] || guess;
+      return { text, guess };
+    });
+  }
+  // The sheet of a shown step: docked so that the board stays in view, with the squares it speaks of
+  // marked there: a solid edge where something goes or is supposed to go, a dotted one elsewhere.
+  function walk(box, p, hint) {
+    const list =
+        p.type === 'witness'
+          ? hint.message.split('\n').map((text) => ({ text, guess: '' }))
+          : parts(hint.message),
+      doc = box.ownerDocument,
+      view = doc.defaultView,
+      host = box.querySelector('.hint-step') || box,
+      sheet = box.closest('dialog'),
+      witness = p.type === 'witness',
+      some = doc.querySelector('[id^="cell-"], [id^="mark-"]'),
+      board =
+        some?.closest('.grid-shell, .tb-sheet, .bridge-map, .logic-table, .statement-list') || some,
+      spot = (i) => {
+        const own = doc.getElementById(`mark-${i}`);
+        return witness ? own?.closest('.statement') : own || doc.getElementById(`cell-${i}`);
+      },
+      long = list.length > 1;
+    if (!board) return;
+    let now = 0;
+    const make = (tag, cls, text = '') => {
+        const el = doc.createElement(tag);
+        el.className = cls;
+        el.textContent = text;
+        return el;
+      },
+      told = make('div', 'hint-told'),
+      row = make('div', 'hint-turn'),
+      back = make('button', 'btn secondary small', 'Back'),
+      count = make('span', 'hint-count'),
+      next = make('button', 'btn small'),
+      marks = new Map(),
+      named = (text) =>
+        witness
+          ? (text.match(/: accounts? ([\d, ]+) would/)?.[1].split(', ') || []).map((x) => x - 1)
+          : p.type === 'dossier'
+            ? [] // "The box at A4" is the name of a box, not a square.
+            : [...text.replace(/box at \w+/g, '').matchAll(/\b([A-Z])(\d+)\b/g)]
+                .map(([, column, line]) => [column.charCodeAt(0) - 65, line - 1])
+                .filter(([x, y]) => x < p.size && y < p.size)
+                .map(([x, y]) => y * p.size + x),
+      goal = hint.cells?.length ? hint.cells : named(list[list.length - 1].text);
+    const clear = () => {
+      for (const [el, cls] of marks) el.classList.remove(cls);
+      marks.clear();
+    };
+    const mark = (cells, cls) => {
+      if (hint.tank === undefined)
+        // A tank is marked already.
+        for (const i of cells) {
+          const el = spot(i);
+          if (el && !marks.has(el)) marks.set(el, cls);
+        }
+    };
+    // Scrolls only when the sheet or the screen's edge covers something.
+    const reveal = () => {
+      const area = sheet.getBoundingClientRect(),
+        place = () => board.getBoundingClientRect(),
+        edge = area.left < place().right ? area.top : view.innerHeight,
+        scroll = (top) => view.scrollBy({ top, behavior: 'instant' }),
+        target = ([...marks].find(([, cls]) => cls === 'hint-at') || [...marks][0])?.[0];
+      if (place().top < 0 || place().bottom > edge) {
+        board.scrollIntoView({ block: 'start', behavior: 'instant' });
+        scroll(place().top - 8);
+      }
+      if (!target) return;
+      if (target.closest('.zoomed'))
+        target.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
+      // All the marks if they fit, else from the first one on.
+      const spans = [...marks.keys()].map((el) => el.getBoundingClientRect()),
+        low = Math.max(...spans.map((x) => x.bottom)) + 8 - edge,
+        room = Math.min(...spans.map((x) => x.top)) - 8;
+      if (low > 0)
+        scroll(Math.max(target.getBoundingClientRect().bottom + 8 - edge, Math.min(low, room)));
+    };
+    // The words give way, never the buttons under them or the board above.
+    const fit = () => {
+      const area = sheet.getBoundingClientRect(),
+        over = board.getBoundingClientRect(),
+        cover = area.left < over.right ? Math.max(0, over.bottom - area.top) : 0,
+        extra = Math.max(cover, sheet.scrollHeight - sheet.clientHeight);
+      if (extra) told.style.maxHeight = `${Math.max(72, told.offsetHeight - extra)}px`;
+      told.scrollTop = 0;
+    };
+    const show = () => {
+      const { text, guess } = list[now];
+      told.style.maxHeight = '';
+      told.replaceChildren(
+        ...(guess && !/^Suppose/m.test(text)
+          ? [make('p', 'hint-guess', `While supposing that ${guess}:`)]
+          : []),
+        make('p', '', text),
+      );
+      count.textContent = `${now + 1} of ${list.length}`;
+      back.setAttribute('aria-disabled', String(!now));
+      next.textContent = now + 1 < list.length ? 'Next step' : 'Back to the board';
+      clear();
+      mark(now + 1 < list.length ? named(guess) : goal, 'hint-at');
+      mark(named(text), 'hint-if');
+      for (const [el, cls] of marks) el.classList.add(cls);
+      reveal();
+      fit();
+    };
+    const open = () => {
+      const on = host === box || host.open;
+      sheet.classList.toggle('hint-walk', on);
+      if (!on) return clear();
+      // Until now the whole reason waited here as plain text.
+      if (!told.isConnected) {
+        for (const node of [...host.childNodes]) if (node.nodeType === 3) node.remove();
+        host.append(told, ...(long ? [row] : []));
+      }
+      show();
+      const to = long ? next : sheet.querySelector('.dialog-actions button');
+      // A screen reader reads the step with the button that the focus lands on.
+      to.setAttribute('aria-describedby', told.id);
+      to.focus({ preventScroll: true });
+    };
+    told.id = 'hint-told';
+    told.setAttribute('aria-live', 'polite');
+    back.type = next.type = 'button';
+    back.onclick = () => now && (now--, show());
+    // The last step stays: neither a held key nor a hasty second tap closes it.
+    let ready = 0;
+    next.onkeydown = (e) => !e.repeat; // false cancels a held key
+    next.onclick = () => {
+      if (now + 1 < list.length) {
+        now++;
+        show();
+        ready = performance.now() + 350;
+      } else if (performance.now() > ready) sheet.close();
+    };
+    row.append(back, count, next);
+    host.addEventListener('toggle', open);
+    sheet.addEventListener('close', clear, { once: true });
+    if (host === box) open();
+  }
+  C.insights = { deduction, hint, recap, parts, techniques, walk };
   if (typeof module !== 'undefined' && module.exports) module.exports = C.insights;
 })(globalThis);

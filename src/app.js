@@ -1202,12 +1202,12 @@
         return (s.cells[i] === 2 ? [-7, 7] : [0])
           .map(
             (offset) =>
-              `<line x1="${(a.x + 1) * 100 + (e.horizontal ? 0 : offset)}" y1="${(a.y + 1) * 100 + (e.horizontal ? offset : 0)}" x2="${(b.x + 1) * 100 + (e.horizontal ? 0 : offset)}" y2="${(b.y + 1) * 100 + (e.horizontal ? offset : 0)}"/>`,
+              `<line x1="${(a.x + 0.5) * 100 + (e.horizontal ? 0 : offset)}" y1="${(a.y + 0.5) * 100 + (e.horizontal ? offset : 0)}" x2="${(b.x + 0.5) * 100 + (e.horizontal ? 0 : offset)}" y2="${(b.y + 0.5) * 100 + (e.horizontal ? offset : 0)}"/>`,
           )
           .join('');
       })
       .join('');
-    return `<div class="board-scroll ${zoomed ? 'zoomed' : ''}" data-scroll-key="bridges"><div class="bridge-map" style="--islands-size:${n}" role="group" aria-label="Tidal bridges puzzle board"><svg viewBox="0 0 ${(n + 1) * 100} ${(n + 1) * 100}" aria-hidden="true" class="bridge-lines">${lines}</svg>${p.islands.map((island, i) => `<button id="cell-${island.cell}" class="cell island ${bridgeAnchor === island.cell ? 'anchored' : ''} ${neighbours.has(i) ? 'reachable' : ''} ${totals[i] === island.count ? 'satisfied' : totals[i] > island.count ? 'over' : ''}" style="left:${((g.xy[i].x + 1) / (n + 1)) * 100}%;top:${((g.xy[i].y + 1) / (n + 1)) * 100}%" data-action="cell" data-cell="${island.cell}" tabindex="${selectedCell === island.cell ? 0 : -1}" aria-pressed="${bridgeAnchor === island.cell}" aria-label="Island ${C.bridges.coordinate(p, i)}, needs ${island.count} bridges, has ${totals[i]}${bridgeAnchor === island.cell ? ', selected' : ''}"><strong>${island.count}</strong><small>${C.bridges.coordinate(p, i)}</small>${totals[i] === island.count ? '<span class="island-check" aria-hidden="true">✓</span>' : ''}</button>`).join('')}</div></div><p class="bridge-prompt" role="status">${current?.completedAt ? 'Every island is connected.' : anchor < 0 ? 'Choose an island to begin a connection.' : `From ${C.bridges.coordinate(p, anchor)}: choose a highlighted neighbour.`}</p><div class="counter-line"><span><strong>${totals.filter((v, i) => v === p.islands[i].count).length} / ${p.islands.length}</strong> island counts satisfied</span><span>One connected network</span></div>`;
+    return `<div class="board-scroll ${zoomed ? 'zoomed' : ''}" data-scroll-key="bridges"><div class="bridge-map ${n > 7 ? 'close' : ''}" style="--islands-size:${n}" role="group" aria-label="Tidal bridges puzzle board"><svg viewBox="0 0 ${n * 100} ${n * 100}" aria-hidden="true" class="bridge-lines">${lines}</svg>${p.islands.map((island, i) => `<button id="cell-${island.cell}" class="cell island ${bridgeAnchor === island.cell ? 'anchored' : ''} ${neighbours.has(i) ? 'reachable' : ''} ${totals[i] === island.count ? 'satisfied' : totals[i] > island.count ? 'over' : ''}" style="left:${((g.xy[i].x + 0.5) / n) * 100}%;top:${((g.xy[i].y + 0.5) / n) * 100}%" data-action="cell" data-cell="${island.cell}" tabindex="${selectedCell === island.cell ? 0 : -1}" aria-pressed="${bridgeAnchor === island.cell}" aria-label="Island ${C.bridges.coordinate(p, i)}, needs ${island.count} bridges, has ${totals[i]}${bridgeAnchor === island.cell ? ', selected' : ''}"><strong>${island.count}</strong><small>${C.bridges.coordinate(p, i)}</small>${totals[i] === island.count ? '<span class="island-check" aria-hidden="true">✓</span>' : ''}</button>`).join('')}</div></div><p class="bridge-prompt" role="status">${current?.completedAt ? 'Every island is connected.' : anchor < 0 ? 'Choose an island to begin a connection.' : `From ${C.bridges.coordinate(p, anchor)}: choose a highlighted neighbour.`}</p><div class="counter-line"><span><strong>${totals.filter((v, i) => v === p.islands[i].count).length} / ${p.islands.length}</strong> island counts satisfied</span><span>One connected network</span></div>`;
   }
   function dossierBoard(p, s) {
     const n = p.size,
@@ -1389,15 +1389,14 @@
   }
   function accusation(p, s) {
     if (!['scene', 'dossier', 'witness'].includes(p.type)) return '';
-    if (p.type === 'dossier' && !p.question)
-      p = { ...p, question: 'Who carried the missing object?' };
+    if (p.type === 'dossier') p = { ...p, question: X.dossierQuestion(p) };
     if (p.type !== 'witness' && !concluding(p, s))
       return `<div class="locked-question">${icon('lock')}${p.type === 'scene' ? 'Fit every person and clue to unlock your accusation.' : 'Complete both category grids before answering the final question.'}</div>`;
     const people =
       p.type === 'scene'
         ? p.people.filter((x) => x.id !== p.victim).map((x) => ({ id: x.id, name: x.name }))
         : p.people.map((name, id) => ({ name, id }));
-    return `<section class="accusation"><div class="eyebrow">${p.type === 'witness' ? 'Test your conclusion' : 'The final deduction'}</div><h3>${esc(p.question || (p.type === 'scene' ? 'Who was alone with the victim?' : p.type === 'witness' ? `Who ${X.witnessAction(p)}?` : 'Who took the missing object?'))}</h3><p>${p.questionContext ? esc(p.questionContext) : p.type === 'scene' ? 'Only one suspect shares the victim’s room. Select them, then make your accusation.' : p.type === 'dossier' ? `The evidence links the theft to whoever carried the ${esc(p.categories[1].values[p.targetItem])}.` : typeof p.action === 'string' && p.action.trim() ? `Choose the only candidate who ${esc(X.witnessAction(p))}; your T/F notes do not affect your answer.` : `Which of these ${people.length} people makes the count come out right? Your T/F notes do not affect your answer.`}</p><div class="accuse-options">${people.map((person) => B(esc(person.name), 'choose-accuse', '', 'secondary ' + (String(accuseChoice) === String(person.id) ? 'active' : ''), `data-id="${esc(person.id)}" aria-pressed="${String(accuseChoice) === String(person.id)}"`)).join('')}</div><div style="margin-top:13px">${B(p.type === 'witness' || p.questionContext ? 'Submit conclusion' : 'Make accusation', 'submit-accuse', 'check', '', accuseChoice === null ? 'disabled' : '')}</div></section>`;
+    return `<section class="accusation"><div class="eyebrow">${p.type === 'witness' ? 'Test your conclusion' : 'The final deduction'}</div><h3>${esc(p.question || (p.type === 'scene' ? 'Who was alone with the victim?' : `Who ${X.witnessAction(p)}?`))}</h3><p>${p.questionContext ? esc(p.questionContext) : p.type === 'scene' ? 'Only one suspect shares the victim’s room. Select them, then make your accusation.' : p.type === 'dossier' ? `The evidence links the theft to whoever carried the ${esc(p.categories[1].values[p.targetItem])}.` : typeof p.action === 'string' && p.action.trim() ? `Choose the only candidate who ${esc(X.witnessAction(p))}; your T/F notes do not affect your answer.` : `Which of these ${people.length} people makes the count come out right? Your T/F notes do not affect your answer.`}</p><div class="accuse-options">${people.map((person) => B(esc(person.name), 'choose-accuse', '', 'secondary ' + (String(accuseChoice) === String(person.id) ? 'active' : ''), `data-id="${esc(person.id)}" aria-pressed="${String(accuseChoice) === String(person.id)}"`)).join('')}</div><div style="margin-top:13px">${B(p.type === 'witness' || p.questionContext ? 'Submit conclusion' : 'Make accusation', 'submit-accuse', 'check', '', accuseChoice === null ? 'disabled' : '')}</div></section>`;
   }
   // The lamplit table (src/table.js) is an optional chunk; without it a scene keeps the page below.
   // So are the looks (src/looks.js), which are worth a shorter wait.
@@ -1522,7 +1521,7 @@
         save: timer + save,
       });
     if (page) return page;
-    return `${practiceReturnBanner(p)}<div class="play-head"><button id="play-back" class="round back-btn" data-action="back-to-collection" aria-label="${backLabel()}" title="${backLabel()}">${icon('back')}</button><div class="play-title"><div class="eyebrow">${esc(m.title)} ${route.book ? '· Casebook chapter' : ''}</div><h1>${esc(p.title)}</h1><div class="row">${difficulty(p.difficulty)}<span>${p.type === 'witness' ? p.statements.length + ' accounts' : p.size + ' × ' + p.size}</span>${timer}${save}<span class="print-only">${esc(p.id)} · revision ${p.revision}</span></div></div>${round('lesson', 'book', 'How to play', `id="play-help" data-type="${p.type}"`)}</div><div class="player-grid"><div class="board-column"><section class="board-card">${paused ? '<div inert>' : ''}<div class="board-heading"><div class="eyebrow">${p.type === 'scene' ? 'Reconstruct the scene' : p.type === 'dossier' ? 'Connect the evidence' : p.type === 'witness' ? 'Compare the accounts' : 'Your puzzle board'}</div><div class="row" style="gap:5px">${!['dossier', 'witness'].includes(p.type) ? round('zoom', 'zoom', zoomed ? 'Use normal board size' : 'Enlarge board', `id="play-zoom" aria-pressed="${zoomed}"`) : ''}${round('pause', 'pause', 'Pause and hide the board', 'id="play-pause"')}</div></div><div class="board-wrap">${board(p, s, true)}</div>${p.type === 'scene' ? peoplePalette(p, s) : ''}${asking ? '' : reply}${done ? `<div class="board-instruction">${icon('check')}<span><strong>${solvedTitle(p)}</strong> Revisit your work or choose an option below.</span></div>` : `<div class="board-instruction">${icon(m.icon)}<span>${placement}</span></div>`}${done ? '' : controls(p, s)}<div class="main-tools mobile-nav" role="group" aria-label="Puzzle tools">${done ? '' : tool(['scene', 'dossier'].includes(p.type) ? 'Evidence' : 'Guide', 'quick-panel', 'dossier', null, 'data-value="clues"') + tool('My notes', 'quick-panel', 'pencil', null, 'data-value="notes"')}${tool('Undo', 'undo', 'undo', null, current.undo.length ? '' : 'disabled')}${tool('Redo', 'redo', 'redo', null, current.redo.length ? '' : 'disabled')}${done ? B(next, 'next', 'arrow') : tool('Hint', 'hint', 'lightup') + tool('Check', 'check', 'check')}</div>${paused ? `</div><div class="paused-cover">${icon('pause')}<h2>Take your time.</h2><p>${temporaryProgress() ? 'Your place is kept in this tab.' : 'Your place is saved on this device.'} There is no rush.</p>${B('Return to the puzzle', 'pause', 'play')}</div>` : ''}</section>${done ? `<div class="play-end"><p>${ending}</p>${B('Review the record', 'review-record', 'book', 'secondary')}</div>` : paused ? '' : accusation(p, s)}${asking && !paused ? reply : ''}<div class="play-secondary">${more}</div></div><aside class="evidence-column">${context}${evidence(p, s)}<div class="info-note">${icon('device')}<span>${current.rehearsal ? 'A rehearsal keeps nothing; your draft stays in the editor.' : store.mode === 'local' ? 'Existing saves are read-only. Export any edit before reloading.' : store.mode === 'session' ? 'This browser is keeping progress only in this tab. Export a backup before closing it.' : 'Progress saves as you play. No lives, no penalties, and no need to finish in one sitting.'}</span></div></aside></div>`;
+    return `${practiceReturnBanner(p)}<div class="play-head"><button id="play-back" class="round back-btn" data-action="back-to-collection" aria-label="${backLabel()}" title="${backLabel()}">${icon('back')}</button><div class="play-title"><div class="eyebrow">${esc(m.title)} ${route.book ? '· Casebook chapter' : ''}</div><h1>${esc(p.title)}</h1><div class="row">${difficulty(p.difficulty)}<span>${p.type === 'witness' ? p.statements.length + ' accounts' : p.size + ' × ' + p.size}</span>${timer}${save}<span class="print-only">${esc(p.id)} · revision ${p.revision}</span></div></div>${round('lesson', 'book', 'How to play', `id="play-help" data-type="${p.type}"`)}</div><div class="player-grid"><div class="board-column"><section class="board-card">${paused ? '<div inert>' : ''}<div class="board-heading"><div class="eyebrow">${p.type === 'scene' ? 'Reconstruct the scene' : p.type === 'dossier' ? 'Connect the evidence' : p.type === 'witness' ? 'Compare the accounts' : 'Your puzzle board'}</div><div class="row" style="gap:5px">${!['dossier', 'witness'].includes(p.type) ? round('zoom', 'zoom', zoomed ? 'Use normal board size' : 'Enlarge board', `id="play-zoom" aria-pressed="${zoomed}"`) : ''}${round('pause', 'pause', 'Pause and hide the board', 'id="play-pause"')}</div></div><div class="board-wrap">${board(p, s, true)}</div>${p.type === 'scene' ? peoplePalette(p, s) : ''}${asking ? '' : reply}${done ? `<div class="board-instruction">${icon('check')}<span><strong>${solvedTitle(p)}</strong> Revisit your work or choose an option below.</span></div>` : `<div class="board-instruction">${icon(m.icon)}<span>${placement}</span></div>`}${done ? '' : controls(p, s)}<div class="main-tools mobile-nav" role="group" aria-label="Puzzle tools">${done ? '' : tool(['scene', 'dossier'].includes(p.type) ? 'Evidence' : 'Guide', 'quick-panel', 'dossier', null, 'data-value="clues"') + tool('My notes', 'quick-panel', 'pencil', null, 'data-value="notes"')}${tool('Undo', 'undo', 'undo', null, current.undo.length ? '' : 'disabled')}${tool('Redo', 'redo', 'redo', null, current.redo.length ? '' : 'disabled')}${done ? B(next, 'next', 'arrow') : tool('Hint', 'hint', 'lightup') + tool('Check', 'check', 'check')}</div>${paused ? `</div><div class="paused-cover">${icon('pause')}<h2>Take your time.</h2><p>${temporaryProgress() ? 'Your place is kept in this tab.' : 'Your place is saved on this device.'} There is no rush.</p>${B('Return to the puzzle', 'pause', 'play')}</div>` : ''}</section>${done ? `<div class="play-end"><p>${ending}</p>${B('Review the record', 'review-record', 'book', 'secondary')}</div>` : paused ? '' : accusation(p, s)}${asking && !paused ? reply : ''}<div class="play-secondary">${more}</div></div><aside class="evidence-column"${p.type === 'dossier' ? ` data-scroll-key="${esc(p.id)}-${evidenceTab}"` : ''}>${context}${evidence(p, s)}<div class="info-note">${icon('device')}<span>${current.rehearsal ? 'A rehearsal keeps nothing; your draft stays in the editor.' : store.mode === 'local' ? 'Existing saves are read-only. Export any edit before reloading.' : store.mode === 'session' ? 'This browser is keeping progress only in this tab. Export a backup before closing it.' : 'Progress saves as you play. No lives, no penalties, and no need to finish in one sitting.'}</span></div></aside></div>`;
   }
   function workshopPage() {
     return `<div class="page-head"><div><div class="eyebrow">Made to make room for more</div><h1>The workshop.</h1><p>Create scenes or import collections. Export custom content to share it. Try the experiments: <a href="#/quiet/eclipse">Eclipse Lab</a> · <a href="#/quiet/timeline">Timeline Desk</a></p></div></div><div class="chips workshop-tabs">${[
@@ -2219,7 +2218,12 @@
     if (current.completedAt && blocked()) return;
     const reasoning = await loadReasoning();
     if (!reasoning) return;
-    const hint = reasoning.hint(current.puzzle, current.state, performance.now() + 2500);
+    const until = performance.now() + 2500,
+      hint = reasoning.hint(current.puzzle, current.state, until);
+    if (current.puzzle.type === 'dossier' && hint?.cells.length) {
+      dossierTab = Math.floor(hint.cells[0] / current.puzzle.size ** 2);
+      render();
+    }
     if (current.puzzle.type === 'aquarium') {
       queryAll('.hint-focus').forEach((el) => el.classList.remove('hint-focus'));
       for (const i of hint?.cells || []) byId(`cell-${i}`)?.classList.add('hint-focus');
@@ -2228,20 +2232,26 @@
           .querySelector(`[data-clue-axis="${axis}"][data-clue-line="${line}"]`)
           ?.classList.add('hint-focus');
     }
+    // At the last step nothing is left to place, only a name to choose.
+    const reveal = !hint || C.hint(current.puzzle, current.state).action;
     const explanation =
       hint?.tank !== undefined
         ? 'Uses public clues only; waterlines stay your choice. The tank and clues stay marked until you close the hint.'
         : hint
           ? 'Uses clues and your board, not the stored answer. If an entry is wrong, revisit it first.'
-          : 'This is a general strategy, not a check against the hidden answer.';
+          : (performance.now() > until
+              ? 'This board takes Hint too long.'
+              : 'If every entry is right, Hint can prove nothing more in short steps.') +
+            ' Reveal one step, and it usually goes on. Above is a general strategy, not a check against the hidden answer.';
     dialog(
       hint ? 'Follow the reasoning.' : 'A small nudge.',
-      `<div class="hint-box">${hint ? `<div class="deduction-title">${esc(hint.rule)}</div>${/^Revisit/.test(hint.rule) ? esc(hint.message) : `<details class="hint-step"><summary>Show the step</summary>${esc(hint.message)}</details>`}` : esc(M[current.puzzle.type].tip)}</div><p>${explanation}</p><p class="fine">Reveals place one answer-based step and count without penalty.</p>`,
+      `<div class="hint-box">${hint ? `<div class="deduction-title">${esc(hint.rule)}</div>${/^Revisit/.test(hint.rule) ? esc(hint.message) : `<details class="hint-step"><summary>Show the step</summary>${esc(hint.message)}</details>`}` : esc(M[current.puzzle.type].tip)}</div><p>${explanation}</p>${reveal ? '<p class="fine">Reveals place one answer-based step and count without penalty.</p>' : ''}`,
       [
         { label: 'Keep thinking', action: 'close-dialog', secondary: true },
-        { label: 'Reveal one step', action: 'reveal-confirm', icon: 'eye' },
+        ...(reveal ? [{ label: 'Reveal one step', action: 'reveal-confirm', icon: 'eye' }] : []),
       ],
     );
+    if (hint) reasoning.walk($('#dialog .hint-box'), current.puzzle, hint);
   }
   function revealConfirm() {
     if (!current) return;
@@ -4707,7 +4717,12 @@
         feedback = '';
         evidenceTab = 'clues';
         dossierTab = 0;
-        zoomed = p.size > 9;
+        // A laptop shows a large picture whole, with squares of a good size.
+        zoomed =
+          p.size > 9 &&
+          !matchMedia(
+            '(min-height: 501px) and (min-width: 1251px), (min-height: 501px) and (min-width: 801px) and (max-height: 1100px)',
+          ).matches;
         accuseChoice = current.state.accused ?? null;
         trailValue = p.type === 'trail' ? nextTrail(current.state, p) : 1;
         if (!books.some((b) => b.id === route.book)) route.book = '';
