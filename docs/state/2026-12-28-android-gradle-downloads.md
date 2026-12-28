@@ -21,4 +21,5 @@ compiled output is kept.
   Only a run on main can write what main reads.
 - The first run on main after this still downloads everything, and so does the first one after GitHub
   drops a cache that nobody read for a week.
-- A new save starts from the old one, so old versions stay in it. Raising `v1` in the key starts afresh.
+- A new save starts from the old one, so old versions stay in it, and a damaged one would stay too. Raising
+  `v1` in both `key` and `restore-keys` starts afresh.

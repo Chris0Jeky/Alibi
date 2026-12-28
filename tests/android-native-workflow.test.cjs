@@ -76,6 +76,7 @@ test('native CI keeps the libraries that Gradle downloads, for builds that still
   restore.has(
     "  key: alibi-gradle-v1-${{ hashFiles('android/gradle/dependency-locks/*.lockfile', 'android/gradle/verification-metadata.xml') }}",
   );
+  restore.has('  restore-keys: alibi-gradle-v1-'); // after a lock change, only what is new is fetched
   save.has(
     "if: steps.scope.outputs.mode == 'full' && github.ref == 'refs/heads/main' && steps.gradle-downloads.outputs.cache-hit != 'true'",
   );
