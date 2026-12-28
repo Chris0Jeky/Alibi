@@ -14,3 +14,8 @@ The ten changes were stacked, and #1046 holds them all. After #1036, #1048 and #
   `tests/browser_safari_firefox.py` holds it.
 
 Played in Chromium 151, Firefox 153 and WebKit 26.5 with simulated windows. Not on a physical phone or in Safari itself.
+
+**Why it merged through a pull request of its own.** After the update, GitHub's events for #1046 still named main as it
+was on 26 December (`f3729bcd`), so the first step of `Verify puzzle cabinet`, which compares that with the merge it is
+given, stopped the run. A new pull request with the same commits gets today's main. Merging it closes #1037 to #1046 as
+merged, because main then holds their commits.
