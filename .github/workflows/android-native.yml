@@ -114,10 +114,35 @@ jobs:
       - name: Build and verify the actual native payload
         if: steps.scope.outputs.mode == 'full'
         run: npm run native:sync
+      # Maven Central answers 429 when hosted runners ask it for every library on every run.
+      # The files are only a shorter way to the same bytes: Gradle checks each one against
+      # android/gradle/verification-metadata.xml below, whether downloaded or restored.
+      - name: Restore the libraries that Gradle downloaded before
+        if: steps.scope.outputs.mode == 'full'
+        id: gradle-downloads
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2
+            !~/.gradle/caches/modules-2/*.lock
+            !~/.gradle/caches/modules-2/gc.properties
+          key: alibi-gradle-v1-${{ hashFiles('android/gradle/dependency-locks/*.lockfile', 'android/gradle/verification-metadata.xml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: alibi-gradle-v1-
       - name: Compile, lint and assemble without rewriting dependency evidence
         if: steps.scope.outputs.mode == 'full'
         working-directory: android
         run: ./gradlew --no-daemon --dependency-verification=strict -Dorg.gradle.dependency.verification.console=verbose lintDebug testDebugUnitTest assembleDebug assembleCapacitorPreview
+      - name: Keep the verified downloads for the next run
+        if: steps.scope.outputs.mode == 'full' && github.ref == 'refs/heads/main' && steps.gradle-downloads.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2
+            !~/.gradle/caches/modules-2/*.lock
+            !~/.gradle/caches/modules-2/gc.properties
+          key: ${{ steps.gradle-downloads.outputs.cache-primary-key }}
       - name: Inspect actual APKs, alignment and debug signatures
         if: steps.scope.outputs.mode == 'full'
         run: |

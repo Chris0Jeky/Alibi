@@ -21,7 +21,7 @@ test('native CI is read-only, exact-head, SHA-pinned and never writes source or 
   assert.match(workflow, /ref: \$\{\{ github.event.pull_request.head.sha \|\| github.sha \}\}/);
   assert.match(workflow, /persist-credentials: false/);
   for (const match of workflow.matchAll(/uses:\s*([^\s]+)/g))
-    assert.match(match[1], /^[\w-]+\/[\w-]+@[0-9a-f]{40}$/);
+    assert.match(match[1], /^[\w-]+(\/[\w-]+)+@[0-9a-f]{40}$/);
   assert.doesNotMatch(
     workflow,
     /pull_request_target|secrets\.|contents: write|continue-on-error|--write-locks|--write-verification-metadata|git push/,
@@ -32,6 +32,34 @@ test('native CI is read-only, exact-head, SHA-pinned and never writes source or 
   assert.match(workflow, /assembleCapacitorPreview/);
   assert.match(workflow, /check-android-package\.py/);
   assert.match(workflow, /run-android-smoke\.sh/);
+});
+
+test('native CI keeps Gradle downloads, and still verifies every restored file', () => {
+  const workflow = read('.github/workflows/android-native.yml');
+  const [restore, save] = ['restore', 'save'].map((step) => {
+    const at = workflow.indexOf(`uses: actions/cache/${step}@`);
+    assert.ok(at > 0, step);
+    const start = workflow.lastIndexOf('- name:', at);
+    return { start, text: workflow.slice(start, workflow.indexOf('- name:', at)) };
+  });
+  const build = workflow.indexOf('./gradlew --no-daemon --dependency-verification=strict');
+  assert.ok(restore.start < build && build < save.start);
+  // Anything that can change what Gradle downloads gives the saved files a new name.
+  for (const input of [
+    'android/gradle/dependency-locks/*.lockfile',
+    'android/gradle/verification-metadata.xml',
+    'android/gradle/wrapper/gradle-wrapper.properties',
+  ])
+    assert.ok(restore.text.includes(`'${input}'`), input);
+  // Only what the build on main verified is kept, and only as downloaded: no compiled output.
+  assert.match(save.text, /github\.ref == 'refs\/heads\/main'/);
+  const paths = ({ text }) => text.match(/^ +!?~\/\S+$/gm).map((line) => line.trim());
+  assert.deepEqual(paths(save), paths(restore));
+  assert.deepEqual(
+    paths(save).filter((line) => !line.startsWith('!')),
+    ['~/.gradle/wrapper/dists', '~/.gradle/caches/modules-2'],
+  );
+  assert.match(read('android/gradle/verification-metadata.xml'), /<verify-metadata>true</);
 });
 
 test('native CI validates the committed Gradle wrapper before invoking it', () => {
