@@ -746,6 +746,40 @@ test('nearly full storage: a save is never pushed out and has the same room afte
   }
 });
 
+// A storage with a limit, counted as a browser counts it: the characters of every key and value.
+function limited(initial, free) {
+  const local = storage(initial),
+    size = () => [...local.map].reduce((n, [k, v]) => n + k.length + v.length, 0),
+    quota = size() + free,
+    { setItem } = local;
+  local.setItem = (k, v) => {
+    const old = local.map.has(k) ? k.length + local.map.get(k).length : 0;
+    if (size() - old + k.length + String(v).length > quota) throw new Error('QuotaExceededError');
+    setItem(k, v);
+  };
+  return local;
+}
+
+test('nearly full storage: a "no" given on the page is never forgotten', () => {
+  // Outside the EEA, where the SDK writes its visit marker before the player answers.
+  const other = (context) => context.sessionStorage.setItem('pulseboard:region:alibi', 'other');
+  const forgotten = [];
+  let answered = 0;
+  for (let free = 0; free < 400; free++) {
+    const local = limited({ 'alibi:save': 'x'.repeat(4000) }, free);
+    const first = integrated(local, {}, 'interactive', other);
+    first.ready();
+    first.context.Pulseboard.count?.('page.view');
+    first.flush();
+    if (!first.context.Pulseboard.consent) continue; // no switches, so no answer to forget
+    answered++;
+    first.context.Pulseboard.consent.set({ counts: false, diagnostics: false, journeys: false });
+    if (visit(integrated(local, {}, 'interactive', other)).length) forgotten.push(free);
+  }
+  assert.ok(answered > 200, 'with room to spare the switches are there');
+  assert.deepEqual(forgotten, [], 'free characters at which the next visit counted again');
+});
+
 test('the Settings panel and its notice hint show only while the SDK shows something', () => {
   const run = (mount) => {
     const h = page({ readyState: 'interactive' });
