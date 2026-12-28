@@ -70,6 +70,19 @@
     const p = g.Pulseboard;
     return p && typeof p.track === 'function' && typeof p.count === 'function' ? p : null;
   };
+  // A page the browser kept in memory may not hear of an answer given meanwhile on another page (#1053).
+  // On its way back it takes over what the stored answer turns off; it never turns anything on.
+  g.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    try {
+      const stored = JSON.parse(g.localStorage.getItem('pulseboard:consent:v3:alibi')),
+        now = sdk().consent.get(),
+        off = {};
+      for (const key of ['counts', 'diagnostics', 'journeys'])
+        if (stored?.[key] === false && now[key]) off[key] = false;
+      if (Object.keys(off).length) sdk().consent.set(off);
+    } catch {}
+  });
   const routeOf = (hash) => {
     const [page = '', section = ''] = String(hash || '')
       .slice(2)

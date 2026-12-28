@@ -806,6 +806,51 @@ test('an old no beside a damaged newer record is kept, and nothing is asked', ()
   }
 });
 
+// A page kept in the browser's memory: it leaves, another page of the tab stores an answer, it comes back.
+// Some browsers deliver no storage event for what happened meanwhile (#1053), so none is emitted here.
+function keptPage(local, meanwhile) {
+  const h = integrated(local, {}, 'interactive', (context) =>
+    context.sessionStorage.setItem('pulseboard:region:alibi', 'other'),
+  );
+  h.ready();
+  h.emit('pagehide', { persisted: true });
+  meanwhile(h);
+  const before = h.fetches.length;
+  h.emit('pageshow', { persisted: true });
+  h.context.Pulseboard.count('page.view');
+  h.flush();
+  h.emit('pagehide', {});
+  return { ...h, after: h.fetches.slice(before) };
+}
+
+test('a page shown again from memory honours a "no" given meanwhile', () => {
+  const local = storage();
+  const h = keptPage(local, () => local.map.set(V3, DECIDED(false)));
+  assert.deepEqual(h.after, []);
+  offRecord(local.map.get(V3));
+});
+
+test('a page shown again from memory never turns anything back on', () => {
+  const local = storage();
+  const h = keptPage(local, (page) => {
+    const { setItem } = local;
+    local.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    page.context.Pulseboard.consent.set({ counts: false, diagnostics: false, journeys: false });
+    local.setItem = setItem;
+    local.map.set(V3, DECIDED(true));
+  });
+  assert.deepEqual(h.after, []);
+  assert.equal(local.map.get(V3), DECIDED(true), 'and writes nothing');
+});
+
+test('a page shown again from memory records no answer the player did not give', () => {
+  const local = storage();
+  keptPage(local, () => {});
+  assert.equal(local.map.get(V3), undefined);
+});
+
 test('the Settings panel and its notice hint show only while the SDK shows something', () => {
   const run = (mount) => {
     const h = page({ readyState: 'interactive' });
