@@ -967,6 +967,7 @@
 }
 .borough-cell {
   min-width: 0;
+  min-height: 0; /* Safari's own least height counts the border twice */
   aspect-ratio: 1;
   background: #e3e5d5;
   border: 1px solid #bfcdb5;
