@@ -8,10 +8,11 @@ Issue #1053, points 1 to 5. The look, the cases and the hints are unchanged, and
    before the player answers, so with 118 to 141 characters free a "Turn all off" was not stored and the
    next visit counted again. The check now asks for both. A test with the real pinned script tries every
    free size from 0 to 399; before the change it failed at exactly 118 to 141.
-2. A page kept in the browser's memory now reads the stored answer when it returns, and turns off what that
-   answer turns off. It never turns anything on. Chromium 1248 delivers the missed storage event shortly
-   after `pageshow`, so there the SDK already learned of the "no" and nothing was sent after it. The guard
-   is for a browser that does not deliver the event; the Node test leaves the event out.
+2. A page kept in the browser's memory now checks the stored answer when it returns. If it changed while
+   the page was away, the SDK takes all of it; an unchanged one is left alone, so a "no" held only by
+   that page stays. Chromium 1248 delivers the missed storage event shortly after `pageshow`, so there
+   the SDK already learned of the "no" and nothing was sent after it. The guard is for a browser that
+   does not deliver the event; the Node test leaves the event out.
 3. The privacy page now says what happens when storage fills up after a page opened.
 4. Each tab checks for room under a key of its own.
 5. An old "no" beside a damaged newer record is now stored over that record, so nothing is asked.

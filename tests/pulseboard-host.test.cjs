@@ -808,13 +808,14 @@ test('an old no beside a damaged newer record is kept, and nothing is asked', ()
 
 // A page kept in the browser's memory: it leaves, another page of the tab stores an answer, it comes back.
 // Some browsers deliver no storage event for what happened meanwhile (#1053), so none is emitted here.
-function keptPage(local, meanwhile) {
-  const h = integrated(local, {}, 'interactive', (context) =>
-    context.sessionStorage.setItem('pulseboard:region:alibi', 'other'),
-  );
+function keptPage(local, { region = 'other', first, meanwhile } = {}) {
+  const h = integrated(local, {}, 'interactive', (context) => {
+    if (region) context.sessionStorage.setItem('pulseboard:region:alibi', region);
+  });
   h.ready();
+  first?.(h);
   h.emit('pagehide', { persisted: true });
-  meanwhile(h);
+  meanwhile?.(h);
   const before = h.fetches.length;
   h.emit('pageshow', { persisted: true });
   h.context.Pulseboard.count('page.view');
@@ -822,24 +823,47 @@ function keptPage(local, meanwhile) {
   h.emit('pagehide', {});
   return { ...h, after: h.fetches.slice(before) };
 }
+const answer = (counts, diagnostics, journeys) =>
+  JSON.stringify({ counts, diagnostics, journeys, decided: true, month: '2026-12' });
+const held = (h) => {
+  const { counts, diagnostics, journeys, decided } = h.context.Pulseboard.consent.get();
+  return { counts, diagnostics, journeys, decided };
+};
 
 test('a page shown again from memory honours a "no" given meanwhile', () => {
   const local = storage();
-  const h = keptPage(local, () => local.map.set(V3, DECIDED(false)));
+  const h = keptPage(local, { meanwhile: () => local.map.set(V3, DECIDED(false)) });
   assert.deepEqual(h.after, []);
   offRecord(local.map.get(V3));
 });
 
-test('a page shown again from memory never turns anything back on', () => {
-  const local = storage();
-  const h = keptPage(local, (page) => {
-    const { setItem } = local;
-    local.setItem = () => {
-      throw new Error('QuotaExceededError');
-    };
-    page.context.Pulseboard.consent.set({ counts: false, diagnostics: false, journeys: false });
-    local.setItem = setItem;
-    local.map.set(V3, DECIDED(true));
+// Undecided with the region still unknown (or EEA), Diagnostics and Journeys are off only for now, and
+// the region's answer could turn them on: the stored "no" has to count as this page's answer.
+test('a page shown again from memory takes a partial answer whole, and rewrites none of it', () => {
+  for (const region of [null, 'eea', 'other'])
+    for (const given of [answer(true, false, false), answer(false, true, true)]) {
+      const local = storage();
+      const h = keptPage(local, { region, meanwhile: () => local.map.set(V3, given) });
+      const { month, ...expected } = JSON.parse(given);
+      assert.deepEqual(held(h), expected, `${region} ${given}`);
+      assert.deepEqual(JSON.parse(local.map.get(V3)), {
+        ...expected,
+        month: JSON.parse(local.map.get(V3)).month,
+      });
+    }
+});
+
+test('a "no" that only the page holds is not overturned by an older stored yes', () => {
+  const local = storage({ [V3]: DECIDED(true) });
+  const h = keptPage(local, {
+    first: (page) => {
+      const { setItem } = local;
+      local.setItem = () => {
+        throw new Error('QuotaExceededError');
+      };
+      page.context.Pulseboard.consent.set({ counts: false, diagnostics: false, journeys: false });
+      local.setItem = setItem;
+    },
   });
   assert.deepEqual(h.after, []);
   assert.equal(local.map.get(V3), DECIDED(true), 'and writes nothing');
@@ -847,7 +871,7 @@ test('a page shown again from memory never turns anything back on', () => {
 
 test('a page shown again from memory records no answer the player did not give', () => {
   const local = storage();
-  keptPage(local, () => {});
+  keptPage(local);
   assert.equal(local.map.get(V3), undefined);
 });
 

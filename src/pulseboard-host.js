@@ -71,16 +71,22 @@
     return p && typeof p.track === 'function' && typeof p.count === 'function' ? p : null;
   };
   // A page the browser kept in memory may not hear of an answer given meanwhile on another page (#1053).
-  // On its way back it takes over what the stored answer turns off; it never turns anything on.
-  g.addEventListener('pageshow', (event) => {
-    if (!event.persisted) return;
+  // If the stored answer changed while this page was away, it is the player's newest: the SDK gets all of
+  // it. An unchanged one is left alone, so a "no" that only this page holds is not overturned.
+  const stored = () => {
     try {
-      const stored = JSON.parse(g.localStorage.getItem('pulseboard:consent:v3:alibi')),
-        now = sdk().consent.get(),
-        off = {};
-      for (const key of ['counts', 'diagnostics', 'journeys'])
-        if (stored?.[key] === false && now[key]) off[key] = false;
-      if (Object.keys(off).length) sdk().consent.set(off);
+      return g.localStorage.getItem('pulseboard:consent:v3:alibi');
+    } catch {
+      return null;
+    }
+  };
+  let left = null;
+  g.addEventListener('pagehide', () => (left = stored()));
+  g.addEventListener('pageshow', (event) => {
+    const now = stored();
+    if (!event.persisted || now === left) return;
+    try {
+      sdk()?.consent.set(JSON.parse(now));
     } catch {}
   });
   const routeOf = (hash) => {
