@@ -21,7 +21,7 @@
   try {
     const ls = g.localStorage,
       V3 = 'pulseboard:consent:v3:alibi',
-      room = V3 + ':room',
+      room = V3 + ':room:' + Math.random().toString(36).slice(2), // a key of this tab's own
       off = JSON.stringify({
         counts: false,
         diagnostics: false,

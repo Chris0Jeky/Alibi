@@ -738,7 +738,7 @@ test('nearly full storage: a save is never pushed out and has the same room afte
     };
     assert.deepEqual(visit(integrated(local, {}, 'interactive')), [], `${free} free`);
     assert.equal(local.map.get('alibi:save'), save);
-    assert.ok(![...local.map.keys()].some((k) => k.endsWith(':room')), 'the check is taken away');
+    assert.ok(![...local.map.keys()].some((k) => k.includes(':room')), 'the check is taken away');
     assert.ok(local.map.has(OLD) || local.map.has(V3), 'the no is kept in one place');
     const undecided = storage({ 'alibi:save': save });
     page({ local: undecided }).run();
@@ -778,6 +778,24 @@ test('nearly full storage: a "no" given on the page is never forgotten', () => {
   }
   assert.ok(answered > 200, 'with room to spare the switches are there');
   assert.deepEqual(forgotten, [], 'free characters at which the next visit counted again');
+});
+
+test('two tabs that load at the same instant do not take each other check away', () => {
+  const local = storage(),
+    { setItem } = local;
+  let second;
+  local.setItem = (k, v) => {
+    setItem(k, v);
+    if (!second) {
+      second = page({ local }); // the other tab runs its whole check between this write and read
+      second.run();
+    }
+  };
+  const first = page({ local });
+  first.run();
+  assert.equal(first.context.Pulseboard, undefined, 'the first tab lets the SDK start');
+  assert.equal(second.context.Pulseboard, undefined, 'and so does the second');
+  assert.deepEqual([...local.map], []);
 });
 
 test('the Settings panel and its notice hint show only while the SDK shows something', () => {
