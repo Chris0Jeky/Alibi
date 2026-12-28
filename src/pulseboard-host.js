@@ -53,6 +53,7 @@
           Object.keys(r).sort().join() === 'counts,decided,diagnostics,journeys,month' &&
           [r.counts, r.diagnostics, r.journeys].every((v) => typeof v === 'boolean') &&
           r.decided === true &&
+          typeof r.month === 'string' &&
           /^\d{4}-(0[1-9]|1[0-2])$/.test(r.month)
         );
       } catch {

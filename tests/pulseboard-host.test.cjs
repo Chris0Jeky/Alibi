@@ -799,7 +799,14 @@ test('two tabs that load at the same instant do not take each other check away',
 });
 
 test('an old no beside a damaged newer record is kept, and nothing is asked', () => {
-  for (const damaged of ['mine', 'null', '{}', '{"decided":true}', DECIDED(true).slice(1)]) {
+  for (const damaged of [
+    'mine',
+    'null',
+    '{}',
+    '{"decided":true}',
+    DECIDED(true).slice(1),
+    DECIDED(true).replace('"2026-12"', '["2026-12"]'),
+  ]) {
     const local = storage({ [OLD]: '{"allow":false}', [V3]: damaged });
     assert.deepEqual(visit(integrated(local, {}, 'interactive')), [], damaged);
     offRecord(local.map.get(V3));

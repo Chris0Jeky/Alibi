@@ -6,7 +6,8 @@ Issue #1053, points 1 to 5. The look, the cases and the hints are unchanged, and
 
 1. The check for room asked for an answer (118 characters) only. The SDK writes its visit marker (29)
    before the player answers, so with 118 to 141 characters free a "Turn all off" was not stored and the
-   next visit counted again. The check now asks for both. A test with the real pinned script tries every
+   next visit counted again. The check now asks for both, and a few characters
+   more for the key it writes under, so a very tight storage counts nobody. A test with the real pinned script tries every
    free size from 0 to 399; before the change it failed at exactly 118 to 141.
 2. A page kept in the browser's memory now checks the stored answer when it returns. If it changed while
    the page was away, the SDK takes all of it; an unchanged one is left alone, so a "no" held only by
