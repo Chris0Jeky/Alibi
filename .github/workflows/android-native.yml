@@ -114,6 +114,20 @@ jobs:
       - name: Build and verify the actual native payload
         if: steps.scope.outputs.mode == 'full'
         run: npm run native:sync
+      # Maven Central answers 429 when hosted runners ask it for every library on every run.
+      # Gradle checks each library file against android/gradle/verification-metadata.xml, restored
+      # or downloaded. Gradle itself is not kept: its checksum is only read when it is unpacked.
+      - name: Restore the libraries that Gradle downloaded before
+        if: steps.scope.outputs.mode == 'full'
+        id: gradle-downloads
+        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: |
+            ~/.gradle/caches/modules-2/*
+            !~/.gradle/caches/modules-2/*.lock
+            !~/.gradle/caches/modules-2/gc.properties
+          key: alibi-gradle-v1-${{ hashFiles('android/gradle/dependency-locks/*.lockfile', 'android/gradle/verification-metadata.xml') }}
+          restore-keys: alibi-gradle-v1-
       - name: Compile, lint and assemble without rewriting dependency evidence
         if: steps.scope.outputs.mode == 'full'
         working-directory: android
@@ -193,6 +207,16 @@ jobs:
         run: |
           git diff --exit-code
           test -z "$(git status --porcelain)"
+      # Last, because the instrumentation build on the emulator asks for libraries of its own.
+      - name: Keep the verified downloads for the next run
+        if: steps.scope.outputs.mode == 'full' && github.ref == 'refs/heads/main' && steps.gradle-downloads.outputs.cache-hit != 'true'
+        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: |
+            ~/.gradle/caches/modules-2/*
+            !~/.gradle/caches/modules-2/*.lock
+            !~/.gradle/caches/modules-2/gc.properties
+          key: ${{ steps.gradle-downloads.outputs.cache-primary-key }}
       - name: Preserve native receipts and failure diagnostics
         if: always() && steps.scope.outputs.mode == 'full'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

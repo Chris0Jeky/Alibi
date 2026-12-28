@@ -21,7 +21,7 @@ test('native CI is read-only, exact-head, SHA-pinned and never writes source or 
   assert.match(workflow, /ref: \$\{\{ github.event.pull_request.head.sha \|\| github.sha \}\}/);
   assert.match(workflow, /persist-credentials: false/);
   for (const match of workflow.matchAll(/uses:\s*([^\s]+)/g))
-    assert.match(match[1], /^[\w-]+\/[\w-]+@[0-9a-f]{40}$/);
+    assert.match(match[1], /^[\w-]+(\/[\w-]+)+@[0-9a-f]{40}$/);
   assert.doesNotMatch(
     workflow,
     /pull_request_target|secrets\.|contents: write|continue-on-error|--write-locks|--write-verification-metadata|git push/,
@@ -32,6 +32,55 @@ test('native CI is read-only, exact-head, SHA-pinned and never writes source or 
   assert.match(workflow, /assembleCapacitorPreview/);
   assert.match(workflow, /check-android-package\.py/);
   assert.match(workflow, /run-android-smoke\.sh/);
+});
+
+test('native CI keeps the libraries that Gradle downloads, for builds that still verify them', () => {
+  const workflow = read('.github/workflows/android-native.yml');
+  assert.doesNotMatch(workflow, /uses: actions\/cache@/); // it would save in pull requests too
+  const step = (action) => {
+    const at = workflow.indexOf(`uses: actions/cache/${action}@`);
+    assert.ok(at > 0, action);
+    const start = workflow.lastIndexOf('      - name:', at),
+      text = workflow.slice(start, workflow.indexOf('      - name:', at));
+    return {
+      start,
+      has: (line) => assert.ok(text.includes(`\n        ${line}\n`), `${action}: ${line}`),
+      paths: text
+        .match(/ {10}path: \|\n((?: {12}\S.*\n)+)/)[1]
+        .trim()
+        .split(/\n\s+/),
+    };
+  };
+  const restore = step('restore'),
+    save = step('save');
+
+  // Both builds in between can use what is kept, and what both of them asked for is kept.
+  const builds = [
+    workflow.indexOf('./gradlew --no-daemon --dependency-verification=strict'),
+    workflow.indexOf('bash tools/run-android-smoke.sh'),
+  ];
+  for (const at of builds) assert.ok(restore.start < at && at < save.start);
+  assert.match(read('tools/run-android-smoke.sh'), /--dependency-verification=strict/);
+
+  // Library files only: no compiled output, and not Gradle itself, which nothing would check again.
+  // The lists must be the same, or GitHub never finds what was saved.
+  for (const { paths } of [restore, save])
+    assert.deepEqual(paths, [
+      '~/.gradle/caches/modules-2/*',
+      '!~/.gradle/caches/modules-2/*.lock',
+      '!~/.gradle/caches/modules-2/gc.properties',
+    ]);
+
+  restore.has("if: steps.scope.outputs.mode == 'full'");
+  restore.has('id: gradle-downloads');
+  restore.has(
+    "  key: alibi-gradle-v1-${{ hashFiles('android/gradle/dependency-locks/*.lockfile', 'android/gradle/verification-metadata.xml') }}",
+  );
+  restore.has('  restore-keys: alibi-gradle-v1-'); // after a lock change, only what is new is fetched
+  save.has(
+    "if: steps.scope.outputs.mode == 'full' && github.ref == 'refs/heads/main' && steps.gradle-downloads.outputs.cache-hit != 'true'",
+  );
+  save.has('  key: ${{ steps.gradle-downloads.outputs.cache-primary-key }}');
 });
 
 test('native CI validates the committed Gradle wrapper before invoking it', () => {
