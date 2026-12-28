@@ -16,7 +16,8 @@
   // all-off SDK choice in the SDK's stored shape before the SDK loads; then every old key goes.
   // A browser that cannot store an answer (storage full, blocked or ignoring writes) may have lost a "do
   // not count me", in the old notice or in today's. There the SDK does not start and nothing is sent; the
-  // old keys stay for the next visit (#401).
+  // old keys stay for the next visit (#401). Room for an answer alone is not enough: the SDK writes its
+  // visit marker (29 characters) before the player answers, so the check asks for that room too (#1053).
   try {
     const ls = g.localStorage,
       V3 = 'pulseboard:consent:v3:alibi',
@@ -28,9 +29,9 @@
         decided: true,
         month: new Date().toISOString().slice(0, 7),
       }),
-      save = (key) => {
-        ls.setItem(key, off);
-        if (ls.getItem(key) !== off) throw 0;
+      save = (key, value = off) => {
+        ls.setItem(key, value);
+        if (ls.getItem(key) !== value) throw 0;
       },
       old = [];
     for (let i = 0; i < ls.length; i++) {
@@ -44,7 +45,7 @@
         return false;
       }
     });
-    save(room);
+    save(room, off + ' '.repeat(29));
     ls.removeItem(room);
     if (optedOut && ls.getItem(V3) === null) save(V3);
     for (const key of old) ls.removeItem(key);
