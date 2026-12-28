@@ -1,27 +1,24 @@
-# The Android check keeps what Gradle downloads
+# The Android check keeps the libraries that Gradle downloads
 
 **Why.** `Verify Android native host` failed on main twice for no fault of Alibi's: runs 51843240868
 (25 December) and 52174079523 (27 December, green on its second try). Each time
-`repo.maven.apache.org` answered 429 "Too Many Requests" in the Gradle step. Every run asked it for every
-library again.
+`repo.maven.apache.org` answered 429 "Too Many Requests" in the Gradle step. Every run asked it for
+every library again.
 
-**What.** The workflow restores `~/.gradle/wrapper/dists` and `~/.gradle/caches/modules-2` before the Gradle
-step. A build on main that passed the step saves them, when the lock files, the verification metadata or the
-wrapper properties have changed since the last save. Pull requests only read them.
+**What.** The workflow restores `~/.gradle/caches/modules-2` before the first Gradle build. A run on main
+that passed every step, the emulator included, saves it when the lock files or the verification metadata
+have changed since the last save. Pull requests only read it.
 
-**What stays as strict as it was.** `--dependency-verification=strict` compares each restored library with
-`android/gradle/verification-metadata.xml`, as it does a downloaded one. Tried on Gradle 8.14.3 in a small
-project: a restored folder builds offline, and one changed byte in a restored jar stops the build. No
+**What stays as strict as it was.** `--dependency-verification=strict` compares each restored library file
+with `android/gradle/verification-metadata.xml`, as it does a downloaded one. Tried on Gradle 8.14.3 in a
+small project: a restored folder builds offline, and a changed restored jar stops the build. Gradle itself
+is still downloaded on every run, because the wrapper reads its checksum only when it unpacks it. No
 compiled output is kept.
 
 **Known.**
 
-- The first run on main after this still downloads everything, and so does the first one after GitHub drops
-  a cache that nobody read for a week.
-- `tools/android-native-scope.cjs` decides as before when the native build runs at all.
-
-**Also tried on main at `73edbacb`, with no change needed.** The three looks on 25 pages in Paper and
-Evening, all eight chapters of "The thirteenth stroke", the phone layout, and hints followed as far as they
-go on eight families, in Chromium 151, Firefox 153 and WebKit 26.5: the same steps in each, none wrong. With the processor slowed four to six times
-the slowest Sudoku hints hold the page for 1.3 to 2.6 seconds; #1041 is the open change for that.
-Simulated windows, not a physical phone.
+- Gradle's own notes about the libraries, in the same folder, have no entry in the verification metadata.
+  Only a run on main can write what main reads.
+- The first run on main after this still downloads everything, and so does the first one after GitHub
+  drops a cache that nobody read for a week.
+- A new save starts from the old one, so old versions stay in it. Raising `v1` in the key starts afresh.
