@@ -556,7 +556,7 @@ test('an old opt-in, a corrupt value or an existing SDK choice writes nothing; o
     [{ [OLD]: '{"allow":true}' }, null],
     [{ [OLD]: '{broken' }, null],
     [{ [LEGACY]: '{"allow":true}' }, null],
-    [{ [OLD]: '{"allow":false}', [V3]: 'mine' }, 'mine'],
+    [{ [OLD]: '{"allow":false}', [V3]: DECIDED(true) }, DECIDED(true)],
   ];
   for (const [seed, expected] of cases) {
     const local = storage(seed);
@@ -738,12 +738,148 @@ test('nearly full storage: a save is never pushed out and has the same room afte
     };
     assert.deepEqual(visit(integrated(local, {}, 'interactive')), [], `${free} free`);
     assert.equal(local.map.get('alibi:save'), save);
-    assert.ok(![...local.map.keys()].some((k) => k.endsWith(':room')), 'the check is taken away');
+    assert.ok(![...local.map.keys()].some((k) => k.includes(':room')), 'the check is taken away');
     assert.ok(local.map.has(OLD) || local.map.has(V3), 'the no is kept in one place');
     const undecided = storage({ 'alibi:save': save });
     page({ local: undecided }).run();
     assert.deepEqual([...undecided.map.keys()], ['alibi:save']);
   }
+});
+
+// A storage with a limit, counted as a browser counts it: the characters of every key and value.
+function limited(initial, free) {
+  const local = storage(initial),
+    size = () => [...local.map].reduce((n, [k, v]) => n + k.length + v.length, 0),
+    quota = size() + free,
+    { setItem } = local;
+  local.setItem = (k, v) => {
+    const old = local.map.has(k) ? k.length + local.map.get(k).length : 0;
+    if (size() - old + k.length + String(v).length > quota) throw new Error('QuotaExceededError');
+    setItem(k, v);
+  };
+  return local;
+}
+
+test('nearly full storage: a "no" given on the page is never forgotten', () => {
+  // Outside the EEA, where the SDK writes its visit marker before the player answers.
+  const other = (context) => context.sessionStorage.setItem('pulseboard:region:alibi', 'other');
+  const forgotten = [];
+  let answered = 0;
+  for (let free = 0; free < 400; free++) {
+    const local = limited({ 'alibi:save': 'x'.repeat(4000) }, free);
+    const first = integrated(local, {}, 'interactive', other);
+    first.ready();
+    first.context.Pulseboard.count?.('page.view');
+    first.flush();
+    if (!first.context.Pulseboard.consent) continue; // no switches, so no answer to forget
+    answered++;
+    first.context.Pulseboard.consent.set({ counts: false, diagnostics: false, journeys: false });
+    if (visit(integrated(local, {}, 'interactive', other)).length) forgotten.push(free);
+  }
+  assert.ok(answered > 200, 'with room to spare the switches are there');
+  assert.deepEqual(forgotten, [], 'free characters at which the next visit counted again');
+});
+
+test('two tabs that load at the same instant do not take each other check away', () => {
+  const local = storage(),
+    { setItem } = local;
+  let second;
+  local.setItem = (k, v) => {
+    setItem(k, v);
+    if (!second) {
+      second = page({ local }); // the other tab runs its whole check between this write and read
+      second.run();
+    }
+  };
+  const first = page({ local });
+  first.run();
+  assert.equal(first.context.Pulseboard, undefined, 'the first tab lets the SDK start');
+  assert.equal(second.context.Pulseboard, undefined, 'and so does the second');
+  assert.deepEqual([...local.map], []);
+});
+
+test('an old no beside a damaged newer record is kept, and nothing is asked', () => {
+  for (const damaged of [
+    'mine',
+    'null',
+    '{}',
+    '{"decided":true}',
+    DECIDED(true).slice(1),
+    DECIDED(true).replace('"2026-12"', '["2026-12"]'),
+  ]) {
+    const local = storage({ [OLD]: '{"allow":false}', [V3]: damaged });
+    assert.deepEqual(visit(integrated(local, {}, 'interactive')), [], damaged);
+    offRecord(local.map.get(V3));
+  }
+});
+
+// A page kept in the browser's memory: it leaves, another page of the tab stores an answer, it comes back.
+// Some browsers deliver no storage event for what happened meanwhile (#1053), so none is emitted here.
+function keptPage(local, { region = 'other', first, meanwhile } = {}) {
+  const h = integrated(local, {}, 'interactive', (context) => {
+    if (region) context.sessionStorage.setItem('pulseboard:region:alibi', region);
+  });
+  h.ready();
+  first?.(h);
+  h.emit('pagehide', { persisted: true });
+  meanwhile?.(h);
+  const before = h.fetches.length;
+  h.emit('pageshow', { persisted: true });
+  h.context.Pulseboard.count('page.view');
+  h.flush();
+  h.emit('pagehide', {});
+  return { ...h, after: h.fetches.slice(before) };
+}
+const answer = (counts, diagnostics, journeys) =>
+  JSON.stringify({ counts, diagnostics, journeys, decided: true, month: '2026-12' });
+const held = (h) => {
+  const { counts, diagnostics, journeys, decided } = h.context.Pulseboard.consent.get();
+  return { counts, diagnostics, journeys, decided };
+};
+
+test('a page shown again from memory honours a "no" given meanwhile', () => {
+  const local = storage();
+  const h = keptPage(local, { meanwhile: () => local.map.set(V3, DECIDED(false)) });
+  assert.deepEqual(h.after, []);
+  offRecord(local.map.get(V3));
+});
+
+// Undecided with the region still unknown (or EEA), Diagnostics and Journeys are off only for now, and
+// the region's answer could turn them on: the stored "no" has to count as this page's answer.
+test('a page shown again from memory takes a partial answer whole, and rewrites none of it', () => {
+  for (const region of [null, 'eea', 'other'])
+    for (const given of [answer(true, false, false), answer(false, true, true)]) {
+      const local = storage();
+      const h = keptPage(local, { region, meanwhile: () => local.map.set(V3, given) });
+      const { month, ...expected } = JSON.parse(given);
+      assert.deepEqual(held(h), expected, `${region} ${given}`);
+      assert.deepEqual(JSON.parse(local.map.get(V3)), {
+        ...expected,
+        month: JSON.parse(local.map.get(V3)).month,
+      });
+    }
+});
+
+test('a "no" that only the page holds is not overturned by an older stored yes', () => {
+  const local = storage({ [V3]: DECIDED(true) });
+  const h = keptPage(local, {
+    first: (page) => {
+      const { setItem } = local;
+      local.setItem = () => {
+        throw new Error('QuotaExceededError');
+      };
+      page.context.Pulseboard.consent.set({ counts: false, diagnostics: false, journeys: false });
+      local.setItem = setItem;
+    },
+  });
+  assert.deepEqual(h.after, []);
+  assert.equal(local.map.get(V3), DECIDED(true), 'and writes nothing');
+});
+
+test('a page shown again from memory records no answer the player did not give', () => {
+  const local = storage();
+  keptPage(local);
+  assert.equal(local.map.get(V3), undefined);
 });
 
 test('the Settings panel and its notice hint show only while the SDK shows something', () => {

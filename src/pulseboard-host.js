@@ -16,11 +16,12 @@
   // all-off SDK choice in the SDK's stored shape before the SDK loads; then every old key goes.
   // A browser that cannot store an answer (storage full, blocked or ignoring writes) may have lost a "do
   // not count me", in the old notice or in today's. There the SDK does not start and nothing is sent; the
-  // old keys stay for the next visit (#401).
+  // old keys stay for the next visit (#401). Room for an answer alone is not enough: the SDK writes its
+  // visit marker (29 characters) before the player answers, so the check asks for that room too (#1053).
   try {
     const ls = g.localStorage,
       V3 = 'pulseboard:consent:v3:alibi',
-      room = V3 + ':room',
+      room = V3 + ':room:' + Math.random().toString(36).slice(2), // a key of this tab's own
       off = JSON.stringify({
         counts: false,
         diagnostics: false,
@@ -28,9 +29,9 @@
         decided: true,
         month: new Date().toISOString().slice(0, 7),
       }),
-      save = (key) => {
-        ls.setItem(key, off);
-        if (ls.getItem(key) !== off) throw 0;
+      save = (key, value = off) => {
+        ls.setItem(key, value);
+        if (ls.getItem(key) !== value) throw 0;
       },
       old = [];
     for (let i = 0; i < ls.length; i++) {
@@ -44,9 +45,24 @@
         return false;
       }
     });
-    save(room);
+    // A record the SDK would read as damaged holds no answer: it would ask for the region again.
+    const answered = (raw) => {
+      try {
+        const r = JSON.parse(raw);
+        return (
+          Object.keys(r).sort().join() === 'counts,decided,diagnostics,journeys,month' &&
+          [r.counts, r.diagnostics, r.journeys].every((v) => typeof v === 'boolean') &&
+          r.decided === true &&
+          typeof r.month === 'string' &&
+          /^\d{4}-(0[1-9]|1[0-2])$/.test(r.month)
+        );
+      } catch {
+        return false;
+      }
+    };
+    save(room, off + ' '.repeat(29));
     ls.removeItem(room);
-    if (optedOut && ls.getItem(V3) === null) save(V3);
+    if (optedOut && !answered(ls.getItem(V3))) save(V3);
     for (const key of old) ls.removeItem(key);
   } catch {
     g.Pulseboard = { version: 'off' }; // the SDK returns when another copy is there
@@ -55,6 +71,25 @@
     const p = g.Pulseboard;
     return p && typeof p.track === 'function' && typeof p.count === 'function' ? p : null;
   };
+  // A page the browser kept in memory may not hear of an answer given meanwhile on another page (#1053).
+  // If the stored answer changed while this page was away, it is the player's newest: the SDK gets all of
+  // it. An unchanged one is left alone, so a "no" that only this page holds is not overturned.
+  const stored = () => {
+    try {
+      return g.localStorage.getItem('pulseboard:consent:v3:alibi');
+    } catch {
+      return null;
+    }
+  };
+  let left = null;
+  g.addEventListener('pagehide', () => (left = stored()));
+  g.addEventListener('pageshow', (event) => {
+    const now = stored();
+    if (!event.persisted || now === left) return;
+    try {
+      sdk()?.consent.set(JSON.parse(now));
+    } catch {}
+  });
   const routeOf = (hash) => {
     const [page = '', section = ''] = String(hash || '')
       .slice(2)

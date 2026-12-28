@@ -21,7 +21,9 @@ host puts `{ version: 'off' }` there. The SDK stays pinned byte for byte.
 The first repair set `navigator.globalPrivacyControl` on the page and took it away again once the SDK held
 the answer. A review found that a browser may fix that property, and then the region request went out. It
 also left out an answer given in today's notice that could not be stored, and a page shown again from the
-browser's memory. One rule covers all of them, with less code.
+browser's memory. The check covers the first of these when storage is already broken as the page opens. It
+did not cover a page shown again from memory, and with 118 to 141 characters free it passed and a later "no"
+was lost. Both were repaired on 28 December (`2026-12-28-issue-1053-opt-out-leftovers.md`).
 
 ## Evidence
 
@@ -37,4 +39,5 @@ browser's memory. One rule covers all of them, with less code.
 - Clearing the site's data removes the answer too. The open page keeps it, but the next visit is a new
   visitor's: the notice shows again and the ordinary defaults apply. The same holds for an answer that could
   not be stored when room was made before the next visit.
+- When storage fills up after a page opened, an answer given then holds on that page only.
 - Not tried in Firefox or Safari.
