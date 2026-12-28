@@ -45,9 +45,23 @@
         return false;
       }
     });
+    // A record the SDK would read as damaged holds no answer: it would ask for the region again.
+    const answered = (raw) => {
+      try {
+        const r = JSON.parse(raw);
+        return (
+          Object.keys(r).sort().join() === 'counts,decided,diagnostics,journeys,month' &&
+          [r.counts, r.diagnostics, r.journeys].every((v) => typeof v === 'boolean') &&
+          r.decided === true &&
+          /^\d{4}-(0[1-9]|1[0-2])$/.test(r.month)
+        );
+      } catch {
+        return false;
+      }
+    };
     save(room, off + ' '.repeat(29));
     ls.removeItem(room);
-    if (optedOut && ls.getItem(V3) === null) save(V3);
+    if (optedOut && !answered(ls.getItem(V3))) save(V3);
     for (const key of old) ls.removeItem(key);
   } catch {
     g.Pulseboard = { version: 'off' }; // the SDK returns when another copy is there

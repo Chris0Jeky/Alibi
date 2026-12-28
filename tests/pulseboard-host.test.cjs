@@ -556,7 +556,7 @@ test('an old opt-in, a corrupt value or an existing SDK choice writes nothing; o
     [{ [OLD]: '{"allow":true}' }, null],
     [{ [OLD]: '{broken' }, null],
     [{ [LEGACY]: '{"allow":true}' }, null],
-    [{ [OLD]: '{"allow":false}', [V3]: 'mine' }, 'mine'],
+    [{ [OLD]: '{"allow":false}', [V3]: DECIDED(true) }, DECIDED(true)],
   ];
   for (const [seed, expected] of cases) {
     const local = storage(seed);
@@ -796,6 +796,14 @@ test('two tabs that load at the same instant do not take each other check away',
   assert.equal(first.context.Pulseboard, undefined, 'the first tab lets the SDK start');
   assert.equal(second.context.Pulseboard, undefined, 'and so does the second');
   assert.deepEqual([...local.map], []);
+});
+
+test('an old no beside a damaged newer record is kept, and nothing is asked', () => {
+  for (const damaged of ['mine', 'null', '{}', '{"decided":true}', DECIDED(true).slice(1)]) {
+    const local = storage({ [OLD]: '{"allow":false}', [V3]: damaged });
+    assert.deepEqual(visit(integrated(local, {}, 'interactive')), [], damaged);
+    offRecord(local.map.get(V3));
+  }
 });
 
 test('the Settings panel and its notice hint show only while the SDK shows something', () => {
