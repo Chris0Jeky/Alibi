@@ -2,27 +2,24 @@
 // the Castle script never carries room sources. The Castle notebook owns persistence (#467).
 import { createEscapeHost, roomMarkup, inspectorMarkup } from './escape-room.mjs';
 import { escape, button } from './html.mjs';
-import tidekeeper from '../../content/escape-rooms/tidekeeper-workshop.json' with { type: 'json' };
-import printmaker from '../../content/escape-rooms/printmaker-cabinet.json' with { type: 'json' };
-import moonseed from '../../content/escape-rooms/moonseed-conservatory.json' with { type: 'json' };
-import herbarium from '../../content/escape-rooms/herbarium-lift.json' with { type: 'json' };
-import counterweight from '../../content/escape-rooms/counterweight-loft.json' with { type: 'json' };
-import clockmaker from '../../content/escape-rooms/clockmaker-rehearsal.json' with { type: 'json' };
 import pins from '../../content/escape-room-pins.json' with { type: 'json' };
 
-const ROOMS = [tidekeeper, printmaker, moonseed, herbarium, counterweight, clockmaker];
 const BASE = '#/quiet/castle/case/escape';
-const LEVELS = ['Orientation', 'Constraint', 'Method'];
 const NOTICE = 'Experimental. Untimed. Escape progress is included in Castle notebook exports.';
-const host = createEscapeHost(ROOMS);
+
+// One host per loaded module, so navigation retains visit tokens across mounts.
+export function createEscapePlayer(rooms) {
+  const host = createEscapeHost(rooms);
+  return (options) => mount(rooms, host, options);
+}
 
 // The Castle owns the route, dialog (show/close) and focus return; this owns only its controls.
-export function mount({ root, store, save, show, close }) {
+function mount(rooms, host, { root, store, save, show, close }) {
   const shadow = root.getRootNode();
   const abort = new AbortController();
   const routeHash = location.hash;
   const id = routeHash.split('/')[5];
-  const source = ROOMS.find((r) => r.id === id);
+  const source = rooms.find((r) => r.id === id);
   const story = () => store.state.preferences.story !== false;
   let token,
     drafts,
@@ -107,33 +104,29 @@ export function mount({ root, store, save, show, close }) {
     for (const status of shadow.querySelectorAll('[data-escape-status]')) status.textContent = text;
   }
   function list() {
-    return `<section class="page escape-player"><p class="eyebrow">Experimental · escape rooms</p><h1 tabindex="-1">Escape rooms</h1><p>${NOTICE}<span data-escape-offline>${offline}</span></p><p>Six original fictional rooms, separate from Wrenmere Chapter I. Every object and action is a labelled button. Difficulty has not been calibrated with players.</p><ul class="escape-rooms">${ROOMS.map(
-      (r) =>
-        `<li><a href="${BASE}/${escape(r.id)}">${escape(r.title)}</a> <small>${store.state.escapeRooms?.[r.id] ? 'Progress retained' : 'Not started'}</small></li>`,
-    ).join('')}</ul></section>`;
+    return `<section class="page escape-player"><p class="eyebrow">Experimental · escape rooms</p><h1 tabindex="-1">Escape rooms</h1><p>${NOTICE}<span data-escape-offline>${offline}</span></p><p>Six original fictional rooms, separate from Wrenmere Chapter I. Every object and action is a labelled button. Difficulty has not been calibrated with players.</p><ul class="escape-rooms">${rooms
+      .map(
+        (r) =>
+          `<li><a href="${BASE}/${escape(r.id)}">${escape(r.title)}</a> <small>${store.state.escapeRooms?.[r.id] ? 'Progress retained' : 'Not started'}</small></li>`,
+      )
+      .join('')}</ul></section>`;
   }
   function roomPage(v) {
     const text = story() ? 'storyOn' : 'storyOff';
-    return `<section class="page escape-player"><p class="eyebrow">Experimental escape room · revision ${escape(source.revision)}</p><h1 tabindex="-1">${escape(v.title)}</h1><p>${NOTICE}<span data-escape-offline>${offline}</span></p><p>${escape(source.intro[text])}</p><p class="status" role="status" aria-live="polite" data-escape-status>${escape(message)}</p>${v.won ? `<h2>Room complete</h2><p>${escape(source.ending[text])}</p>` : ''}${roomMarkup(v)}<div class="actions">${button('Undo', 'escape-undo', '', `data-escape-route="${token}"${v.undoDepth ? '' : ' disabled'}`)}${button('Restart room', 'escape-restart', '', `data-escape-route="${token}"`)}<a href="${BASE}">All escape rooms</a></div></section>`;
+    return `<section class="page escape-player"><p class="eyebrow">Experimental escape room · revision ${escape(source.revision)}</p><h1 tabindex="-1">${escape(v.title)}</h1><p>${NOTICE}<span data-escape-offline>${offline}</span></p><p>${escape(source.intro[text])}</p><p class="status" role="status" aria-live="polite" data-escape-status>${escape(message)}</p>${v.won ? `<h2>Room complete</h2><p>${escape(source.ending[text])}</p>` : '<p class="small">Open an object to inspect it or ask for a hint.</p>'}${roomMarkup(v)}<div class="actions">${button('Undo', 'escape-undo', '', `data-escape-route="${token}"${v.undoDepth ? '' : ' disabled'}`)}${button('Restart room', 'escape-restart', '', `data-escape-route="${token}"`)}<a href="${BASE}">All escape rooms</a></div></section>`;
   }
   function inspector(v, objectId) {
-    const body = inspectorMarkup(v, objectId);
+    const body = inspectorMarkup(v, objectId, (handle) => hints[actionIndex(handle)] || 0);
     if (!body) return '';
-    const o = v.objects.find((entry) => entry.id === objectId);
-    // Help covers only the actions this object offers now.
-    const help = o.actions
-      .filter((a) => a.hints.length)
-      .map((a) => {
-        const shown = hints[actionIndex(a.handle)] || 0;
-        return `<section aria-label="Help: ${escape(a.label)}"><h3>Help: ${escape(a.label)}</h3>${a.hints
-          .slice(0, shown)
-          .map((h, i) => `<p>${LEVELS[i] || 'Hint'}: ${escape(h)}</p>`)
-          .join(
-            '',
-          )}${shown < a.hints.length ? button(`Hint ${shown + 1} of ${a.hints.length}`, 'escape-hint', a.handle, `data-escape-route="${token}"`) : '<p>All hints shown.</p>'}</section>`;
-      })
-      .join('');
-    return `${body}<p class="small" role="status" data-escape-status data-escape-inspect="${escape(objectId)}">${escape(message)}</p>${help}`;
+    const reveal = button(
+      'Reveal all steps',
+      'escape-reveal',
+      objectId,
+      `data-escape-route="${token}" aria-describedby="escape-warning"`,
+    );
+    return `${body}<p class="small" role="status" data-escape-status data-escape-inspect="${escape(objectId)}">${escape(message)}</p>
+      <details class="source"><summary>Worked solution for this room</summary>
+      <p id="escape-warning">This gives away the whole room, including later clues and answers.</p>${reveal}</details>`;
   }
   function restoreDrafts() {
     for (const input of shadow.querySelectorAll('[data-escape-answer]')) {
@@ -158,7 +151,15 @@ export function mount({ root, store, save, show, close }) {
         ]
       : null;
     const v = source && view();
-    const markup = `<style>.escape-player .escape-rooms{list-style:none;padding:0}.escape-player li a,.escape-player .actions a{display:inline-flex;align-items:center;min-height:44px}.escape-player label{display:grid;gap:8px}.escape-player .status:empty{display:none}</style>${v ? roomPage(v) : list()}`;
+    const markup = `<style>.escape-player .escape-rooms{list-style:none;padding:0}.escape-player li a,.escape-player .actions a{display:inline-flex;align-items:center;min-height:44px}.escape-player label{display:grid;gap:8px}.escape-player .status:empty{display:none}
+      dialog .escape-help{color:#f1d59d;background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:4px}
+      dialog .escape-help:hover{background:#284845}
+      dialog .escape-step{flex-basis:100%;margin:0;scroll-margin:14px}
+      dialog .escape-step p{margin:0 0 8px}
+      dialog .escape-step strong{color:#f1d59d}
+      dialog [data-escape-inspect]:empty{display:none}
+      dialog .row label{min-width:0}
+    </style>${v ? roomPage(v) : list()}`;
     const key = v ? JSON.stringify([token, story(), v]) : list();
     if (key !== mainKey) {
       root.innerHTML = markup;
@@ -197,8 +198,10 @@ export function mount({ root, store, save, show, close }) {
       [...scope.querySelectorAll('[data-do]')].find(
         (el) => el.dataset.do === focus.do && el.dataset.value === focus.value && !el.disabled,
       );
-    if (target) target.focus({ preventScroll: true });
-    else if (focus && scope === root)
+    if (target) {
+      target.focus({ preventScroll: true });
+      target.closest('.escape-step')?.scrollIntoView({ block: 'nearest' });
+    } else if (focus && scope === root)
       // The action is no longer offered: fall back to its object, then the room heading.
       (
         $(
@@ -247,6 +250,26 @@ export function mount({ root, store, save, show, close }) {
       return;
     }
     const value = target.dataset.value;
+    if (name === 'escape-back') {
+      target.closest('li')?.querySelector('input, [data-do="escape-act"]')?.focus();
+      return;
+    }
+    if (name === 'escape-reveal') {
+      if (value !== inspecting || !target.closest('dialog[open] details[open]')) return;
+      const obj = view().objects.find((o) => o.id === value);
+      if (!obj) return;
+      const back = button(
+        `Back to ${escape(obj.n)}`,
+        'escape-object',
+        value,
+        `data-escape-route="${token}"`,
+      );
+      show(
+        'Worked solution',
+        `<p>${escape(source.solution[story() ? 'storyOn' : 'storyOff'])}</p>${back}`,
+      );
+      return;
+    }
     if (name !== 'escape-object' && !editable()) {
       say(store.error || 'Wait for the Castle notebook restore to finish.');
       return;
@@ -269,9 +292,7 @@ export function mount({ root, store, save, show, close }) {
       hints[index] = (hints[index] || 0) + 1;
       if (!retain()) return;
       say('Hint shown. The room is unchanged.');
-      draw({ do: 'escape-hint', value });
-      if (!shadow.querySelector('dialog')?.contains(shadow.activeElement))
-        shadow.querySelector('dialog .close')?.focus();
+      draw({ do: hints[index] === 3 ? 'escape-back' : 'escape-hint', value });
     } else if (name === 'escape-undo') {
       if (host.undo(token)) {
         if (!retain()) return;

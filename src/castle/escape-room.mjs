@@ -114,11 +114,35 @@ function routeAttribute(view) {
   return view.routeToken == null ? '' : `data-escape-route="${escape(view.routeToken)}"`;
 }
 
-function actionMarkup(a, route) {
-  if (!a.input) return `<li>${button(escape(a.label), 'escape-act', a.handle, route)}</li>`;
+function actionMarkup(a, route, help = '') {
+  if (!a.input)
+    return `<li${help ? ' class="row"' : ''}>${button(escape(a.label), 'escape-act', a.handle, route)}${help}</li>`;
   const attrs = [route, `aria-label="Try answer: ${escape(a.label)}"`].filter(Boolean).join(' ');
   const inputRoute = route ? ` ${route}` : '';
-  return `<li class="row"><label>${escape(a.label)} <input data-escape-answer="${escape(a.handle)}"${inputRoute} maxlength="64" autocomplete="off" spellcheck="false"></label>${button('Try answer', 'escape-act', a.handle, attrs)}</li>`;
+  return `<li class="row"><label>${escape(a.label)} <input data-escape-answer="${escape(a.handle)}"${inputRoute} maxlength="64" autocomplete="off" spellcheck="false"></label>${button('Try answer', 'escape-act', a.handle, attrs)}${help}</li>`;
+}
+
+const LEVELS = ['Orientation', 'Constraint', 'Method'];
+function hintMarkup(a, route, shown) {
+  const id = `hint-${escape(a.handle)}`;
+  const done = shown === a.hints.length;
+  const label = done ? 'Back to action' : `Hint ${shown + 1} of ${a.hints.length}`;
+  const control = button(
+    label,
+    done ? 'escape-back' : 'escape-hint',
+    a.handle,
+    `${route} class="escape-help" aria-label="${label} for ${escape(a.label)}"${shown ? ` aria-describedby="${id}"` : ''}`,
+  );
+  if (!shown) return control;
+  return a.hints
+    .slice(0, shown)
+    .map((hint, i) => {
+      const text = `<strong>${LEVELS[i]}:</strong> ${escape(hint)}`;
+      return i + 1 === shown
+        ? `<div class="escape-step"><p id="${id}">${text}</p>${control}</div>`
+        : `<p class="escape-step">${text}</p>`;
+    })
+    .join('');
 }
 
 const inventoryMarkup = (view) =>
@@ -139,9 +163,12 @@ export function roomMarkup(view) {
 
 // Inspector path: the same object's text, current observations and the same action handles.
 // Escape actions use their own save record, so the inspector exposes no notebook action.
-export function inspectorMarkup(view, id) {
+export function inspectorMarkup(view, id, hintCount = () => 0) {
   const o = view.objects.find((entry) => entry.id === id);
   if (!o) return '';
   const route = routeAttribute(view);
-  return `<p>${escape(o.t)}</p>${o.observations.map((text) => `<p>${escape(text)}</p>`).join('')}${inventoryMarkup(view)}<ul class="stack" aria-label="Actions">${o.actions.map((a) => actionMarkup(a, route)).join('')}</ul>`;
+  const actions = o.actions
+    .map((a) => actionMarkup(a, route, hintMarkup(a, route, hintCount(a.handle))))
+    .join('');
+  return `<p>${escape(o.t)}</p>${o.observations.map((text) => `<p>${escape(text)}</p>`).join('')}${inventoryMarkup(view)}<ul class="stack" aria-label="Actions">${actions}</ul>`;
 }

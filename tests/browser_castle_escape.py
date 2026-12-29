@@ -150,7 +150,7 @@ def sizes(page, width):
     bad = page.locator('#quiet-host').evaluate('''host => {
       const r = host.shadowRoot, dialog = r.querySelector('dialog');
       const scope = [...r.querySelectorAll('#castle-main button,#castle-main a,#castle-main input')];
-      if (dialog.open) scope.push(...dialog.querySelectorAll('button,a,input'));
+      if (dialog.open) scope.push(...dialog.querySelectorAll('button,a,input,summary'));
       return scope.filter(el => {
         const box = el.getBoundingClientRect();
         const name = (el.getAttribute('aria-label') || el.textContent || el.closest('label')?.textContent || '').trim();
@@ -158,6 +158,36 @@ def sizes(page, width):
       }).map(el => el.outerHTML.slice(0, 120));
     }''')
     assert not bad, f'{width}: controls below 44px or unnamed: {bad}'
+
+
+def worked_solution(page, room, obj):
+    """Revealing every step requires a second choice and never writes to the notebook."""
+    dialog = page.locator('#castle-dialog')
+    solution = room['solution']['storyOn']
+    summary = dialog.locator('summary', has_text='Worked solution for this room')
+    expect(summary).to_be_visible()
+    reveal = dialog.get_by_role('button', name='Reveal all steps')
+    expect(reveal).to_be_hidden()
+    assert solution not in dialog.text_content()
+    assert flush(page) == 'ok'
+    saved = read(page)
+    summary.press('Enter')
+    expect(dialog).to_contain_text('including later clues')
+    # Check every inspector control with the disclosure open, including the reveal button.
+    sizes(page, page.viewport_size['width'])
+    assert solution not in dialog.text_content()
+    page.keyboard.press('Tab')
+    expect(reveal).to_be_focused()
+    page.keyboard.press('Enter')
+    expect(dialog.get_by_text(solution, exact=True)).to_be_visible()
+    sizes(page, page.viewport_size['width'])
+    expect(page.locator('#castle-live')).not_to_contain_text(solution)
+    dialog.get_by_role('button', name=f'Back to {obj}', exact=True).press('Enter')
+    expect(dialog.get_by_role('heading', name=obj, exact=True)).to_be_visible()
+    assert solution not in dialog.text_content()
+    expect(reveal).to_be_hidden()
+    assert flush(page) == 'ok'
+    assert read(page) == saved
 
 
 def other_room_paths():
@@ -198,6 +228,27 @@ def complete_other_rooms(browser, errors, record):
                 complete = main.get_by_role('heading', name='Room complete', exact=True)
                 expect(complete).to_have_count(0)
                 objects = {obj['id']: obj['title'] for obj in room['objects']}
+                if width == 320:
+                    obj = objects[actions[0]['object']]
+                    main.get_by_role('button', name=obj, exact=True).click()
+                    worked_solution(page, room, obj)
+                    page.keyboard.press('Escape')
+                    expect(main.get_by_role('button', name=obj, exact=True)).to_be_focused()
+                elif room['id'] == 'printmaker-cabinet':
+                    # On a short screen this action and its method start below the fold.
+                    main.get_by_role('button', name=objects['press'], exact=True).click()
+                    dialog = page.locator('#castle-dialog')
+                    for stage in range(1, 4):
+                        dialog.get_by_role('button', name=f'Hint {stage} of 3 for Pull a proof').press('Enter')
+                    back = dialog.get_by_role('button', name='Back to action for Pull a proof')
+                    expect(back).to_be_focused()
+                    expect(back).to_be_in_viewport()
+                    expect(dialog.get_by_text('Method:', exact=False)).to_be_in_viewport()
+                    expect(dialog.get_by_role('button', name='Hint 1 of 3 for Ink the roller')).to_be_visible()
+                    back.press('Enter')
+                    expect(dialog.get_by_role('button', name='Pull a proof', exact=True)).to_be_focused()
+                    page.keyboard.press('Escape')
+                    record(width, 'press hints follow the chosen action and keep its method in view')
                 for step, action in enumerate(actions):
                     controls = main.get_by_role(
                         'list', name=f"Actions for {objects[action['object']]}", exact=True,
@@ -316,7 +367,6 @@ def run():
                 dialog.get_by_role('button', name='Hint 1 of 3').click()
                 expect(dialog).to_contain_text('Orientation:')
                 expect(dialog.get_by_role('button', name='Hint 2 of 3')).to_be_visible()
-                sizes(page, width)
                 page.screenshot(path=str(OUT / f'inspector-{width}.png'))
                 assert flush(page) == 'ok'
                 room_url = page.url
@@ -326,6 +376,20 @@ def run():
                 expect(field).to_have_value('1111')
                 expect(dialog.get_by_role('button', name='Hint 2 of 3')).to_be_visible()
                 record(width, 'wrong answer leaves gameplay unchanged; draft and opt-in hint survive reload')
+
+                for stage in (2, 3):
+                    dialog.get_by_role('button', name=f'Hint {stage} of 3 for Enter the four rack marks').press('Enter')
+                back = dialog.get_by_role('button', name='Back to action for Enter the four rack marks')
+                expect(back).to_be_focused()
+                expect(back).to_be_in_viewport()
+                expect(dialog.get_by_text('Method:', exact=False)).to_be_in_viewport()
+                back.press('Enter')
+                expect(field).to_be_focused()
+                worked_solution(page, ROOM, 'Handle cabinet')
+                expect(back).to_be_visible()
+                expect(field).to_have_value('1111')
+                expect(main.locator('[data-do="escape-undo"]')).to_be_disabled()
+                record(width, 'keyboard hints stay in reach and the opt-in solution keeps the draft and history')
 
                 # Enter submits from the keyboard; the inspector and list redraw together.
                 act(page, dialog, 'locker', 'open-cabinet', use_enter=True)
