@@ -167,6 +167,18 @@ def rings(name, browser, url, errors):
     page.locator('#castle-main').evaluate('(main) => main.focus()')
     found = page.evaluate(FOCUS)
     check(found == {'on': 'main', 'ring': False}, f'{name}: a room of the castle has no ring either {found}')
+    # A tap need not focus its button before the inspector opens, particularly in WebKit.
+    page.goto(url + '/#/quiet/castle/case/escape/printmaker-cabinet')
+    for selector, label in [
+        ('[data-do="escape-object"][data-value="press"]', 'Rehearsal press'),
+        ('[data-do="escape-restart"]', 'Restart room'),
+    ]:
+        opener = page.locator('#castle-main ' + selector)
+        opener.tap()
+        page.locator('#castle-dialog[open] .close').tap()
+        page.locator('#castle-dialog').wait_for(state='hidden')
+        check(opener.evaluate('el => el.getRootNode().activeElement === el'),
+              f'{name}: closing the dialog returns focus to the tapped {label} button')
     visit.close()
 
 

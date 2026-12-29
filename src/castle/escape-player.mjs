@@ -278,6 +278,9 @@ function mount(rooms, host, { root, store, save, show, close }) {
       say(store.error || 'Wait for the Castle notebook restore to finish.');
       return;
     }
+    // Castle remembers the focused opener. WebKit taps can leave focus on the page.
+    if ((name === 'escape-object' || name === 'escape-restart') && root.contains(target))
+      target.focus({ preventScroll: true });
     if (name === 'escape-object') {
       inspecting = value;
       message = '';
