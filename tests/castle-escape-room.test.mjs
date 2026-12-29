@@ -19,8 +19,10 @@ const rooms = Object.fromEntries(
 );
 const handle = (d, a) => `${d.id}@${d.revision}/${a.object}/${a.id}`;
 const input = (a) => (a.input ? a.answer : null);
-const handles = (markup) =>
-  [...markup.matchAll(/data-do="escape-act" data-value="([^"]*)"/g)].map((m) => m[1]);
+const handles = (markup, action = 'escape-act') =>
+  [...markup.matchAll(new RegExp(`data-do="${action}" data-value="([^"]*)"`, 'g'))].map(
+    (m) => m[1],
+  );
 const attr = (tag, name) => new RegExp(`(?:^|\\s)${name}="([^"]*)"`).exec(tag)?.[1];
 function renderedButton(markup, action, value) {
   const tag = [...markup.matchAll(/<button\b[^>]*>/g)]
@@ -66,11 +68,29 @@ test('Every reachable state offers the same actions in the list and the inspecto
       states++;
       const view = replay(d, path).view(true);
       const list = handles(roomMarkup(view)).sort();
-      const inspected = view.objects.flatMap((o) => handles(inspectorMarkup(view, o.id))).sort();
+      const inspectors = view.objects.map((o) => inspectorMarkup(view, o.id)).join('');
+      const inspected = handles(inspectors).sort();
       assert.deepEqual(list, inspected, `${d.id} after ${path.map((a) => a.id)}`);
+      assert.deepEqual(handles(inspectors, 'escape-hint').sort(), inspected);
+      assert.ok(!inspectors.includes(d.solution.storyOn));
       assert.deepEqual(list, view.objects.flatMap((o) => o.actions.map((a) => a.handle)).sort());
     }
   assert.equal(states, 648);
+});
+
+test('Help names the chosen action and reveals only its requested stages', () => {
+  const view = createEscapeAdapter(rooms['printmaker-cabinet']).view(false);
+  const press = view.objects.find((o) => o.id === 'press');
+  const pull = press.actions.find((a) => a.label === 'Pull a proof');
+  const other = press.actions.find((a) => a !== pull);
+  for (let shown = 0; shown <= 3; shown++) {
+    const body = inspectorMarkup(view, press.id, (handle) => (handle === pull.handle ? shown : 0));
+    assert.ok(body.includes(`aria-label="Hint 1 of 3 for ${other.label}"`));
+    assert.ok(!body.includes(other.hints[0]));
+    for (const [i, hint] of pull.hints.entries()) assert.equal(body.includes(hint), i < shown);
+    if (shown < 3) assert.ok(body.includes(`aria-label="Hint ${shown + 1} of 3 for Pull a proof"`));
+    else assert.deepEqual(handles(body, 'escape-back'), [pull.handle]);
+  }
 });
 
 test('Unoffered handles are no-ops and every applied action undoes exactly', () => {
