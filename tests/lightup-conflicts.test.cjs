@@ -152,3 +152,16 @@ test('every recommendation preserves local rules across all ternary marks on sma
     `Lantern local oracle: ${checked} states, ${moves} safe moves, ${conflicts} conflict reports`,
   );
 });
+
+test('crossing lantern rays report every facing bulb in original direction order', () => {
+  const { p, s } = fixture(
+    ['...', '...', '...'],
+    [1, 3, 4, 5, 7].map((i) => [i, 1]),
+  );
+  const conflicts = C.registry.lightup.validate(p, s);
+  assert.deepEqual(
+    conflicts.map(({ cells }) => cells[0]),
+    [1, 3, 4, 5, 7],
+  );
+  assert.deepEqual(conflicts[2].cells, [4, 1, 5, 7, 3]);
+});
