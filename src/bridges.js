@@ -16,23 +16,30 @@
     const xy = p.islands.map(({ cell }) => ({ x: cell % p.size, y: Math.floor(cell / p.size) }));
     const edges = [];
     for (let a = 0; a < xy.length; a++) {
-      for (const horizontal of [true, false]) {
-        const targets = xy
-          .map((point, b) => ({ ...point, b }))
-          .filter((point) =>
-            horizontal
-              ? point.y === xy[a].y && point.x > xy[a].x
-              : point.x === xy[a].x && point.y > xy[a].y,
-          );
-        targets.sort((u, v) => (horizontal ? u.x - v.x : u.y - v.y));
-        if (targets.length) edges.push({ a, b: targets[0].b, horizontal });
+      // Keep the closest island on each forward ray. Edges are numbered in
+      // source order, right before down; saves and solution arrays use that order.
+      let right = -1,
+        down = -1;
+      const origin = xy[a];
+      for (let b = 0; b < xy.length; b++) {
+        const point = xy[b];
+        if (point.y === origin.y && point.x > origin.x && (right < 0 || point.x < xy[right].x))
+          right = b;
+        if (point.x === origin.x && point.y > origin.y && (down < 0 || point.y < xy[down].y))
+          down = b;
       }
+      if (right >= 0) edges.push({ a, b: right, horizontal: true });
+      if (down >= 0) edges.push({ a, b: down, horizontal: false });
     }
     return { xy, edges };
   }
   function graph(p) {
     const { xy, edges } = lattice(p);
-    const incident = xy.map((_, i) => edges.flatMap((e, j) => (e.a === i || e.b === i ? [j] : [])));
+    const incident = xy.map(() => []);
+    edges.forEach(({ a, b }, i) => {
+      incident[a].push(i);
+      incident[b].push(i);
+    });
     const crosses = edges.map(() => []);
     for (let i = 0; i < edges.length; i++)
       for (let j = i + 1; j < edges.length; j++) {
