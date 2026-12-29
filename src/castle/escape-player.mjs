@@ -2,27 +2,25 @@
 // the Castle script never carries room sources. The Castle notebook owns persistence (#467).
 import { createEscapeHost, roomMarkup, inspectorMarkup } from './escape-room.mjs';
 import { escape, button } from './html.mjs';
-import tidekeeper from '../../content/escape-rooms/tidekeeper-workshop.json' with { type: 'json' };
-import printmaker from '../../content/escape-rooms/printmaker-cabinet.json' with { type: 'json' };
-import moonseed from '../../content/escape-rooms/moonseed-conservatory.json' with { type: 'json' };
-import herbarium from '../../content/escape-rooms/herbarium-lift.json' with { type: 'json' };
-import counterweight from '../../content/escape-rooms/counterweight-loft.json' with { type: 'json' };
-import clockmaker from '../../content/escape-rooms/clockmaker-rehearsal.json' with { type: 'json' };
 import pins from '../../content/escape-room-pins.json' with { type: 'json' };
 
-const ROOMS = [tidekeeper, printmaker, moonseed, herbarium, counterweight, clockmaker];
 const BASE = '#/quiet/castle/case/escape';
 const LEVELS = ['Orientation', 'Constraint', 'Method'];
 const NOTICE = 'Experimental. Untimed. Escape progress is included in Castle notebook exports.';
-const host = createEscapeHost(ROOMS);
+
+// One host per loaded module, so navigation retains visit tokens across mounts.
+export function createEscapePlayer(rooms) {
+  const host = createEscapeHost(rooms);
+  return (options) => mount(rooms, host, options);
+}
 
 // The Castle owns the route, dialog (show/close) and focus return; this owns only its controls.
-export function mount({ root, store, save, show, close }) {
+function mount(rooms, host, { root, store, save, show, close }) {
   const shadow = root.getRootNode();
   const abort = new AbortController();
   const routeHash = location.hash;
   const id = routeHash.split('/')[5];
-  const source = ROOMS.find((r) => r.id === id);
+  const source = rooms.find((r) => r.id === id);
   const story = () => store.state.preferences.story !== false;
   let token,
     drafts,
@@ -107,10 +105,12 @@ export function mount({ root, store, save, show, close }) {
     for (const status of shadow.querySelectorAll('[data-escape-status]')) status.textContent = text;
   }
   function list() {
-    return `<section class="page escape-player"><p class="eyebrow">Experimental · escape rooms</p><h1 tabindex="-1">Escape rooms</h1><p>${NOTICE}<span data-escape-offline>${offline}</span></p><p>Six original fictional rooms, separate from Wrenmere Chapter I. Every object and action is a labelled button. Difficulty has not been calibrated with players.</p><ul class="escape-rooms">${ROOMS.map(
-      (r) =>
-        `<li><a href="${BASE}/${escape(r.id)}">${escape(r.title)}</a> <small>${store.state.escapeRooms?.[r.id] ? 'Progress retained' : 'Not started'}</small></li>`,
-    ).join('')}</ul></section>`;
+    return `<section class="page escape-player"><p class="eyebrow">Experimental · escape rooms</p><h1 tabindex="-1">Escape rooms</h1><p>${NOTICE}<span data-escape-offline>${offline}</span></p><p>Six original fictional rooms, separate from Wrenmere Chapter I. Every object and action is a labelled button. Difficulty has not been calibrated with players.</p><ul class="escape-rooms">${rooms
+      .map(
+        (r) =>
+          `<li><a href="${BASE}/${escape(r.id)}">${escape(r.title)}</a> <small>${store.state.escapeRooms?.[r.id] ? 'Progress retained' : 'Not started'}</small></li>`,
+      )
+      .join('')}</ul></section>`;
   }
   function roomPage(v) {
     const text = story() ? 'storyOn' : 'storyOff';

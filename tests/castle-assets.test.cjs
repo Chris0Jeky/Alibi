@@ -37,6 +37,22 @@ function assertContentHash(dist, url) {
   assert.equal(path.basename(url).split('.')[1], actual, `content hash for ${url}`);
 }
 
+test('The on-demand room data preserves every authored field and the order of rooms and actions', () => {
+  const ids = [
+    'tidekeeper-workshop',
+    'printmaker-cabinet',
+    'moonseed-conservatory',
+    'herbarium-lift',
+    'counterweight-loft',
+    'clockmaker-rehearsal',
+  ];
+  const originals = ids.map((id) =>
+    JSON.parse(fs.readFileSync(path.join(root, 'content/escape-rooms', id + '.json'), 'utf8')),
+  );
+  const decoded = require('node:vm').runInNewContext(buildCastle.escapeRoomSource(root));
+  assert.equal(JSON.stringify(decoded), JSON.stringify(originals));
+});
+
 test('Castle build emits a bounded scene manifest and on-demand prologue', async () => {
   const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'alibi-castle-'));
   try {

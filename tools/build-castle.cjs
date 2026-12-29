@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const vm = require('node:vm');
+const { encode, decode } = require('./official-data-codec.cjs');
 
 const ROOM_IDS = [
   'cartography',
@@ -22,9 +23,26 @@ const SCENE_BUDGET = 180 * 1024;
 const FILM_BUDGET = 1024 * 1024;
 // Castle completion/navigation fixes: measured 98,062 -> 100,837 bytes; ceiling +2,816.
 const SCRIPT_BUDGET = 96 * 1024 + 2816;
-// Experimental escape rooms (#467): player, adapter and six room sources, measured 86,261 bytes.
+// Experimental escape rooms (#467): player, adapter and six room sources.
 // Loaded only from its Castle route, never precached or carried by the Castle script.
 const ESCAPE_BUDGET = 88 * 1024;
+
+// Keep the room list in play order. Only the delivered representation changes:
+// the notebook still pins the original files and indexes actions in authored order.
+function escapeRoomSource(root) {
+  const ids = [
+    'tidekeeper-workshop',
+    'printmaker-cabinet',
+    'moonseed-conservatory',
+    'herbarium-lift',
+    'counterweight-loft',
+    'clockmaker-rehearsal',
+  ];
+  const rooms = ids.map((id) =>
+    JSON.parse(fs.readFileSync(path.join(root, 'content/escape-rooms', id + '.json'), 'utf8')),
+  );
+  return `(${decode.toString()})(${JSON.stringify(encode(rooms))})`;
+}
 
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 12);
 
@@ -107,7 +125,11 @@ module.exports = function buildCastle(root, dist) {
   fs.writeFileSync(path.join(caseDir, download), caseBytes);
   const caseStudy = `./assets/cases/${caseScript}`;
   const escapeBytes = require('esbuild').buildSync({
-    entryPoints: [path.join(root, 'src/castle/escape-player.mjs')],
+    stdin: {
+      resolveDir: root,
+      contents: `import { createEscapePlayer } from './src/castle/escape-player.mjs';
+        export const mount = createEscapePlayer(${escapeRoomSource(root)});`,
+    },
     bundle: true,
     minify: true,
     format: 'esm',
@@ -212,3 +234,4 @@ module.exports.ROOM_IDS = ROOM_IDS;
 module.exports.SCENE_BUDGET = SCENE_BUDGET;
 module.exports.FILM_BUDGET = FILM_BUDGET;
 module.exports.ESCAPE_BUDGET = ESCAPE_BUDGET;
+module.exports.escapeRoomSource = escapeRoomSource;
