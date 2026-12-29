@@ -10,10 +10,15 @@ on:
       - 'tests/**'
       - 'package*.json'
       - '.github/workflows/interlock-controls.yml'
-      # These browser jobs build web only on PRs. Cover even a workflow-only edit here.
+      # These specialists rely on this exact-head verify, even for a workflow-only edit.
       - '.github/workflows/afterlight-controls.yml'
       - '.github/workflows/lattice-controls.yml'
       - '.github/workflows/club-level-import.yml'
+      - '.github/workflows/practice-deferred.yml'
+      - '.github/workflows/storage-readonly.yml'
+      - '.github/workflows/reducer-guards.yml'
+      - '.github/workflows/escape-rehearsal.yml'
+      - 'docs/escape-rooms/anthology-review.json'
 permissions:
   contents: read
 concurrency:

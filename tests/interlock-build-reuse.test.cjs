@@ -15,20 +15,23 @@ const paths = (workflow) =>
       .matchAll(/^      - '(.+)'/gm),
   ].map((match) => match[1]);
 
-test('one exact-head verification covers every specialist PR that builds only the web app', () => {
+test('Interlock covers every PR input whose specialist relies on its full verification', () => {
   const full = paths(read('interlock-controls'));
-  for (const [name, browser] of [
-    ['afterlight-controls', 'browser_afterlight_studies.py'],
-    ['lattice-controls', 'browser_lattice_studies.py'],
-    ['club-level-import', 'browser_club_level_import.py'],
+  assert.ok(!full.some((p) => p.startsWith('!')), 'shared verification has no exclusions');
+  for (const name of [
+    'afterlight-controls',
+    'lattice-controls',
+    'club-level-import',
+    'practice-deferred',
+    'storage-readonly',
+    'escape-rehearsal',
+    'reducer-guards',
   ]) {
     const workflow = read(name),
       triggers = paths(workflow);
     assert.ok(triggers.includes('.github/workflows/' + name + '.yml'));
     assert.ok(!triggers.includes('tests/**'), name + ' should ignore unrelated tests');
-    if (name !== 'club-level-import')
-      assert.ok(triggers.includes('tests/browser_master_grandmaster_controls.py'));
-    for (const trigger of triggers)
+    for (const trigger of triggers.filter((p) => !p.startsWith('!')))
       assert.ok(
         full.some(
           (p) => p === trigger || (p.endsWith('/**') && trigger.startsWith(p.slice(0, -2))),
@@ -36,14 +39,56 @@ test('one exact-head verification covers every specialist PR that builds only th
         name + ' has no full verification for ' + trigger,
       );
     assert.match(workflow, /test "\$\(git rev-parse HEAD\)" = "\$EXPECTED_HEAD"/);
+  }
+});
+
+test('browser jobs build the web app on PRs and verify in full on manual dispatch', () => {
+  for (const [name, browser] of [
+    ['afterlight-controls', 'browser_afterlight_studies.py'],
+    ['lattice-controls', 'browser_lattice_studies.py'],
+    ['club-level-import', 'browser_club_level_import.py'],
+    ['practice-deferred', 'browser_practice_deferred.py'],
+  ]) {
+    const workflow = read(name);
+    if (name === 'afterlight-controls' || name === 'lattice-controls')
+      assert.ok(paths(workflow).includes('tests/browser_master_grandmaster_controls.py'));
     assert.match(
       workflow,
       /VERIFY_SCRIPT: \$\{\{ github.event_name == 'pull_request' && 'build:web' \|\| 'verify' \}\}/,
     );
-    assert.match(workflow, /if \[\[ "\$VERIFY_SCRIPT" == verify \]\] && ! command -v ffprobe/);
+    if (name !== 'practice-deferred')
+      assert.match(workflow, /if \[\[ "\$VERIFY_SCRIPT" == verify \]\] && ! command -v ffprobe/);
     const build = workflow.indexOf('npm run "$VERIFY_SCRIPT"');
     assert.ok(build >= 0 && workflow.indexOf('python tests/' + browser) > build);
     assert.doesNotMatch(workflow, /npm (run verify|test)\b/);
+  }
+});
+
+test('specialists keep source checks and browser journeys while full reruns are manual', () => {
+  for (const [name, focused, browser] of [
+    ['storage-readonly', 'tests/storage-readonly.test.cjs', 'browser_storage_readonly.py'],
+    ['escape-rehearsal', 'tests/escape-*.test.cjs', 'browser_escape_rooms.py'],
+    ['reducer-guards', 'tests/scene-reducer-guards.test.cjs', null],
+  ]) {
+    const workflow = read(name);
+    const steps = workflow
+      .split('    steps:')[1]
+      .split(/^      - /m)
+      .slice(1);
+    const full = steps.filter((s) => /npm (?:run verify|test)\b/.test(s));
+    assert.equal(full.length, 1, name);
+    assert.match(full[0], /if: .*github.event_name == 'workflow_dispatch'/);
+    const pr = steps
+      .filter((s) => !s.includes("github.event_name == 'workflow_dispatch'"))
+      .join('\n');
+    assert.doesNotMatch(pr, /npm (?:run (?:verify|format:check)|test)\b/);
+    assert.ok(pr.includes('node --test ' + focused), name);
+    if (browser) assert.ok(pr.includes('python tests/' + browser), name);
+    if (name === 'storage-readonly') {
+      assert.match(pr, /github.event_name == 'pull_request' && 'build:web' \|\| 'build:android'/);
+      assert.match(pr, /npm run "\$BUILD_SCRIPT"/);
+    } else if (name === 'reducer-guards') assert.doesNotMatch(pr, /npm ci/);
+    else assert.doesNotMatch(pr, /ffprobe/);
   }
 });
 

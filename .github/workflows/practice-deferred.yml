@@ -13,6 +13,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: practice-deferred-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 jobs:
   practice-deferred:
     runs-on: ubuntu-24.04
@@ -40,10 +43,13 @@ jobs:
         with:
           python-version: '3.13'
       - run: npm ci
-      - name: Require full pinned verification and original byte ceilings
+      # Interlock verifies both targets and all tests on the same PR head.
+      - name: Build the browser app or verify a standalone run
+        env:
+          VERIFY_SCRIPT: ${{ github.event_name == 'pull_request' && 'build:web' || 'verify' }}
         run: |
           set -o pipefail
-          npm run verify 2>&1 | tee test-results/practice-deferred/verify.log
+          npm run "$VERIFY_SCRIPT" 2>&1 | tee test-results/practice-deferred/verify.log
       - run: python -m pip install -r requirements-dev.txt
       - name: Install Chromium with Ubuntu repositories
         run: |
