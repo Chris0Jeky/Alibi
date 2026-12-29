@@ -1568,7 +1568,9 @@
       t.over = !fresh.length;
       for (const h of fresh) t.moves.push([h.cells[0], h.value]);
     };
-    for (const most of [2, 3, 16]) {
+    // Only number puzzles can add new choices when the limit grows.
+    const limits = ['sudoku', 'futoshiki', 'trail'].includes(p.type) ? [2, 3, 16] : [2];
+    for (const most of limits) {
       const sets = choices(p, s, most),
         trials = new Map();
       for (const set of sets)
