@@ -157,10 +157,12 @@
     return out;
   }
   function matchTrees(p, tents) {
-    const match = new Map();
+    const match = new Map(),
+      occupied = new Set(tents);
     function visit(tree, seen) {
-      for (const t of tents)
-        if (adj(tree, p.size).includes(t) && !seen.has(t)) {
+      // Only the four edge neighbours can participate in an augmenting path.
+      for (const t of adj(tree, p.size))
+        if (occupied.has(t) && !seen.has(t)) {
           seen.add(t);
           if (!match.has(t) || visit(match.get(t), seen)) {
             match.set(t, tree);
