@@ -15,19 +15,26 @@ and the separate required verification of the proposed merge before merging.
   Cabinet, Eclipse, Timeline and four Castle player files. Shared source changes,
   including Castle inputs to the validation worker, still run the study checks.
   A shared change alongside a room edit still selects the relevant jobs.
+- Castle now checks room sources, revision pins, authoring and save rules, the
+  session and state engines and the codec used to deliver the rooms. The filters
+  match on pull requests and main pushes. Standalone preview edits still use the
+  rehearsal workflow. This covers the gap in [#942](https://github.com/Chris0Jeky/Alibi/issues/942).
 
 ## Evidence
 
 `node --test tests/interlock-build-reuse.test.cjs tests/scene-reducer-guards.test.cjs`
-passed 18 tests without an install. All nine edited workflows parsed with duplicate
-keys rejected. All 64 shell steps passed Bash syntax checks after substituting a
+passed 18 tests without an install. The Castle regression failed on the old filters,
+then all six workflow tests passed. All ten edited workflows parsed with duplicate
+keys rejected. All 74 shell steps passed Bash syntax checks after substituting a
 sample commit for the existing inline GitHub expression. On the 2,542 tracked paths
 at `ea6d4469`, no specialist input lacked a matching Interlock trigger.
 
 I replayed the first-parent diffs of the 100 most recent merges through `ea6d4469`
 against both sets of PR path rules. Among the five jobs that ran a full suite,
 the count fell from 191 to 91 across 43 affected merges. The four study workflows
-selected 240 jobs, down from 274 across nine affected merges. For the seven paths
+selected 240 jobs, down from 274 across nine affected merges. Castle selected 46
+instead of 45. The extra run was [#964](https://github.com/Chris0Jeky/Alibi/pull/964),
+which changed hints in three rooms. For the seven paths
 in #1060 the rules select 12 workflows instead of 16 and one full PR head suite
 instead of three. These are simulated selections. They do not measure runner time
 or reproduce event delivery. The PR records the actual hosted checks.

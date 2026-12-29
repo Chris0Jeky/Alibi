@@ -7,11 +7,11 @@ const test = require('node:test');
 
 const read = (name) =>
   fs.readFileSync(path.join(__dirname, '../.github/workflows', name + '.yml'), 'utf8');
-const paths = (workflow) =>
+const paths = (workflow, event = 'pull_request') =>
   [
     ...workflow
-      .split('  pull_request:')[1]
-      .split('permissions:')[0]
+      .split('  ' + event + ':')[1]
+      .split(/^(?:  )?\w+:/m)[0]
       .matchAll(/^      - '(.+)'/gm),
   ].map((match) => match[1]);
 
@@ -135,7 +135,21 @@ test('study controls skip unrelated rooms but keep shared player and import chan
 test('Castle runs for relevant pull requests and main pushes without a second branch run', () => {
   const castle = read('castle');
   assert.match(castle, /\n  push:\s+branches: \[main\]\s+paths:/);
-  assert.ok(paths(castle).includes('tests/*castle*'));
+  const triggers = paths(castle);
+  assert.deepEqual(paths(castle, 'push'), triggers);
+  for (const input of [
+    'tests/*castle*',
+    'content/escape-rooms/**',
+    'content/escape-room-pins.json',
+    'tools/escape-authoring.cjs',
+    'tools/escape-save-rules.cjs',
+    'tools/escape-session.cjs',
+    'tools/escape-state.cjs',
+    'tools/official-data-codec.cjs',
+  ])
+    assert.ok(triggers.includes(input), 'Castle smoke missing for ' + input);
+  assert.ok(!triggers.includes('tools/escape-*.cjs'), 'standalone preview stays separate');
+  assert.match(castle, /python tests\/browser_castle_escape\.py/);
 });
 
 test('Interlock browser journeys reuse the same verified web payload instead of rebuilding it', () => {
