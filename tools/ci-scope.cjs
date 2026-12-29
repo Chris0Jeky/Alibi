@@ -8,6 +8,7 @@ const path = require('node:path');
 const PUBLICATION_PATHS = [
   /^docs\/RELEASE-\d+\.\d+\.\d+\.md$/,
   /^docs\/STATE\.md$/,
+  /^docs\/state\/\d{4}-\d{2}-\d{2}-[A-Za-z0-9][A-Za-z0-9._-]*\.md$/,
   /^docs\/curation\/[A-Za-z0-9][A-Za-z0-9._-]*\.md$/,
 ];
 const FULL_SHA = /\b[0-9a-f]{40}\b/;
