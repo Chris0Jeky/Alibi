@@ -4,7 +4,11 @@ on:
     paths:
       - 'src/castle/**'
       - 'content/cases/reading-room-blackout.json'
+      - 'content/escape-rooms/**'
+      - 'content/escape-room-pins.json'
       - 'tools/case-session.cjs'
+      - 'tools/escape-*.cjs'
+      - 'tools/escape-ui/**'
       - 'src/workshop-add.mjs'
       - 'assets-source/castle/**'
       - 'src/app.js'
@@ -19,7 +23,11 @@ on:
     paths:
       - 'src/castle/**'
       - 'content/cases/reading-room-blackout.json'
+      - 'content/escape-rooms/**'
+      - 'content/escape-room-pins.json'
       - 'tools/case-session.cjs'
+      - 'tools/escape-*.cjs'
+      - 'tools/escape-ui/**'
       - 'src/workshop-add.mjs'
       - 'assets-source/castle/**'
       - 'src/app.js'
