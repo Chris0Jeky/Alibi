@@ -10,6 +10,10 @@ on:
       - 'tests/**'
       - 'package*.json'
       - '.github/workflows/interlock-controls.yml'
+      # These browser jobs build web only on PRs. Cover even a workflow-only edit here.
+      - '.github/workflows/afterlight-controls.yml'
+      - '.github/workflows/lattice-controls.yml'
+      - '.github/workflows/club-level-import.yml'
 permissions:
   contents: read
 concurrency:

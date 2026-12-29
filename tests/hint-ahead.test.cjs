@@ -56,6 +56,15 @@ test('squares with two states say in words what is supposed', () => {
   }
 });
 
+test('a fruitless Sun and Moon search tries each symbol at each square only once', (t) => {
+  // On an empty board a single mark forces nothing. Count trial deadline checks, not elapsed time.
+  const p = { type: 'binary', size: 4, givens: Array(16).fill(-1) },
+    s = { cells: p.givens.slice() },
+    clock = t.mock.method(performance, 'now', () => 0);
+  assert.equal(I.hint(p, s, 2500), null);
+  assert.equal(clock.mock.callCount(), 2 * s.cells.length);
+});
+
 test('every square a trial names is really forced by the ones before it', () => {
   // Replays the printed proof on the board with an independent exhaustive check of each line rule.
   const { s, h } = until('vault-sudoku-04', 'Try it and see'),

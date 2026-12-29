@@ -320,6 +320,20 @@ test('only exact publication and provenance paths use the fast path', () => {
   assert.equal(isPublicationPath('docs/curation/nested/file.md'), false);
 });
 
+test('dated handoffs use document checks alone, never with code or evidence files', (t) => {
+  const note = 'docs/state/2026-12-29-issue-1053-hints.md';
+  const root = ownedFixture({ [note]: 'See [evidence](missing.json).' });
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  assert.equal(classifyPaths([note]).mode, 'publication-docs');
+  assert.match(verifyDocuments(root, [note]).join('\n'), /missing local target/);
+  for (const other of [
+    'docs/state/README.md',
+    'docs/state/2026-12-29-samples.json',
+    'src/insights.js',
+  ])
+    assert.equal(classifyPaths([note, other]).mode, 'full');
+});
+
 test('product, automation, policy and runbook changes force full verification', () => {
   for (const filename of [
     'src/app.js',

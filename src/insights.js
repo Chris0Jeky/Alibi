@@ -750,11 +750,13 @@
         }
       const tries = [...wrong].filter(([, list]) => list.length);
       if (!tries.length) return null;
-      // Somebody with one square to spare settles it at once: the shortest such story is told.
-      const total = ([, list]) => list.reduce((sum, x) => sum + x.size, 0),
-        enough = tries.filter(([id, list]) => list.length >= start.left.get(id).length - 1);
-      if (enough.length) enough.sort((a, b) => total(a) - total(b)).length = 1;
-      for (const [id, list] of enough.length ? enough : tries) {
+      // No square takes precedence over one square. Among ties tell the shortest story.
+      const remaining = ([id, list]) => start.left.get(id).length - list.length,
+        total = ([, list]) => list.reduce((sum, x) => sum + x.size, 0),
+        best = tries
+          .filter((entry) => remaining(entry) <= 1)
+          .sort((a, b) => remaining(a) - remaining(b) || total(a) - total(b))[0];
+      for (const [id, list] of best ? [best] : tries) {
         // Every square ruled out: say so, instead of offering the last one.
         const none = list.length === start.left.get(id).length;
         for (const { c, outer, steps } of list) {
@@ -1566,7 +1568,9 @@
       t.over = !fresh.length;
       for (const h of fresh) t.moves.push([h.cells[0], h.value]);
     };
-    for (const most of [2, 3, 16]) {
+    // Only number puzzles can add new choices when the limit grows.
+    const limits = ['sudoku', 'futoshiki', 'trail'].includes(p.type) ? [2, 3, 16] : [2];
+    for (const most of limits) {
       const sets = choices(p, s, most),
         trials = new Map();
       for (const set of sets)
