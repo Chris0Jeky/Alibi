@@ -160,6 +160,24 @@ def sizes(page, width):
     assert not bad, f'{width}: controls below 44px or unnamed: {bad}'
 
 
+def enlarged_text(page, width):
+    """Simulate double text size in the current room and inspector without resizing the viewport."""
+    spills = page.locator('#quiet-host').evaluate('''host => {
+      const roots = [...host.shadowRoot.querySelectorAll('.escape-player, dialog[open]')];
+      const nodes = roots.flatMap(root => [root, ...root.querySelectorAll('*')]);
+      const sizes = nodes.map(el => [el, el.style.fontSize, parseFloat(getComputedStyle(el).fontSize)]);
+      try {
+        for (const [el, , px] of sizes) el.style.fontSize = (2 * px) + 'px';
+        return nodes.filter(el => el.matches('.escape-player, dialog, .card, h1, h2, h3, button, li, summary')
+          && el.scrollWidth > el.clientWidth + 1)
+          .map(el => [el.tagName, el.textContent.trim().slice(0, 40), el.scrollWidth - el.clientWidth]);
+      } finally {
+        for (const [el, original] of sizes) el.style.fontSize = original;
+      }
+    }''')
+    assert not spills, f'{width}: doubled text overflows by CSS pixels: {spills}'
+
+
 def worked_solution(page, room, obj):
     """Revealing every step requires a second choice and never writes to the notebook."""
     dialog = page.locator('#castle-dialog')
@@ -175,6 +193,7 @@ def worked_solution(page, room, obj):
     expect(dialog).to_contain_text('including later clues')
     # Check every inspector control with the disclosure open, including the reveal button.
     sizes(page, page.viewport_size['width'])
+    enlarged_text(page, page.viewport_size['width'])
     assert solution not in dialog.text_content()
     page.keyboard.press('Tab')
     expect(reveal).to_be_focused()
@@ -213,7 +232,13 @@ def complete_other_rooms(browser, errors, record):
     rooms = other_room_paths()
     for width, height in VIEWPORTS:
         # Keep completion coverage independent of the Tidekeeper notebook fixtures.
-        context = browser.new_context(viewport={'width': width, 'height': height})
+        # Use the existing portrait pass for touch and high contrast. Landscape keeps mouse input.
+        touch = width == 320
+        context = browser.new_context(
+            viewport={'width': width, 'height': height}, has_touch=touch,
+            forced_colors='active' if touch else 'none',
+            reduced_motion='reduce' if touch else 'no-preference',
+        )
         page = context.new_page()
         page.on('pageerror', lambda error: errors.append(str(error)))
         try:
@@ -228,13 +253,15 @@ def complete_other_rooms(browser, errors, record):
                 complete = main.get_by_role('heading', name='Room complete', exact=True)
                 expect(complete).to_have_count(0)
                 objects = {obj['id']: obj['title'] for obj in room['objects']}
-                if width == 320:
+                if touch:
                     obj = objects[actions[0]['object']]
-                    main.get_by_role('button', name=obj, exact=True).click()
+                    main.get_by_role('button', name=obj, exact=True).tap()
                     worked_solution(page, room, obj)
                     page.keyboard.press('Escape')
                     expect(main.get_by_role('button', name=obj, exact=True)).to_be_focused()
-                elif room['id'] == 'printmaker-cabinet':
+                else:
+                    enlarged_text(page, width)
+                if not touch and room['id'] == 'printmaker-cabinet':
                     # On a short screen this action and its method start below the fold.
                     main.get_by_role('button', name=objects['press'], exact=True).click()
                     dialog = page.locator('#castle-dialog')
@@ -257,13 +284,18 @@ def complete_other_rooms(browser, errors, record):
                     if action['input']:
                         controls.get_by_role('textbox', name=label, exact=True).fill(action['answer'])
                         label = f'Try answer: {label}'
-                    controls.get_by_role('button', name=label, exact=True).click()
+                    button = controls.get_by_role('button', name=label, exact=True)
+                    if touch:
+                        button.tap()
+                    else:
+                        button.click()
                     if step < len(actions) - 1:
                         expect(page.locator('#castle-live')).to_have_text('Done.')
                 expect(complete).to_be_visible()
                 expect(main.get_by_text(room['ending']['storyOn'], exact=True)).to_be_visible()
                 expect(main.locator('[data-do="escape-act"]')).to_have_count(0)
-                record(width, f'{title} completed through Castle controls ({len(actions)} actions)')
+                method = 'touch with forced colors and reduced motion' if touch else 'mouse'
+                record(width, f'{title} completed through Castle controls ({len(actions)} actions, {method})')
                 main.get_by_role('link', name='All escape rooms', exact=True).click()
         finally:
             context.close()
