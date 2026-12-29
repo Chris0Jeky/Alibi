@@ -1853,8 +1853,8 @@
         },
         {
           "path": "assets-source/library/visuals/card-sudoku.svg",
-          "bytes": 12985,
-          "sha256": "50f44ee93428344ffb839153a88011f6eef70f6f064848f56d0d3633a188c564"
+          "bytes": 1052,
+          "sha256": "de60a32869fd09d02821f14197ca84ac153848feb15ea682b0794872f2dc090e"
         }
       ],
       "qa": {

@@ -387,22 +387,26 @@
       const n = p.size;
       parts += `<g transform="translate(95 24) scale(${130 / n})"><rect width="${n}" height="${n}" fill="#f4f0e8"/><path fill="${fg}" d="${state.cells.map((v, i) => (v === 1 ? `M${i % n} ${Math.floor(i / n)}h1v1h-1z` : '')).join('')}"/></g>`;
     } else if (type === 'sudoku') {
-      parts += '<g transform="translate(88,18)">';
+      // A library page draws 24 diagrams together. Share the grid strokes and position
+      // each digit in a single SVG text element so layout stays small.
+      let thin = '',
+        bold = '',
+        digits = '';
+      const xs = [],
+        ys = [];
+      for (let i = 0; i <= 9; i++) {
+        const pair = `M${i * 16} 0v144M0 ${i * 16}h144`;
+        if (i % 3) thin += pair;
+        else bold += pair;
+      }
       for (let r = 0; r < 9; r++)
-        for (let c = 0; c < 9; c++) {
-          parts += `<rect x="${c * 16}" y="${r * 16}" width="16" height="16" fill="#fffaf0" stroke="${col[1]}" stroke-width=".5"/>`;
-          if ((r * 7 + c * 3 + variant) % 5 < 2)
-            parts += txt(
-              c * 16 + 8,
-              r * 16 + 12,
-              ((r * 3 + Math.floor(r / 3) + c) % 9) + 1,
-              fg,
-              11,
-            );
-        }
-      for (let i = 0; i <= 9; i += 3)
-        parts += line(i * 16, 0, i * 16, 144, fg, 2) + line(0, i * 16, 144, i * 16, fg, 2);
-      parts += '</g>';
+        for (let c = 0; c < 9; c++)
+          if ((r * 7 + c * 3 + variant) % 5 < 2) {
+            xs.push(c * 16 + 8);
+            ys.push(r * 16 + 12);
+            digits += ((r * 3 + Math.floor(r / 3) + c) % 9) + 1;
+          }
+      parts += `<g transform="translate(88,18)"><rect width="144" height="144" fill="#fffaf0"/><path d="${thin}" stroke="${col[1]}" stroke-width=".5"/><path d="${bold}" stroke="${fg}" stroke-width="2" stroke-linecap="round"/>${txt(xs.join(' '), ys.join(' '), digits, fg, 11)}</g>`;
     } else if (type === 'bridges') {
       parts +=
         line(90, 42, 230, 42, fg, 2) +

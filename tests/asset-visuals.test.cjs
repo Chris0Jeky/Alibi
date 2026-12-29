@@ -30,6 +30,18 @@ test('Every puzzle family has distinct diagram art without reading answers', () 
   });
   assert.equal(new Set(art).size, 13);
 });
+test('a page of fallback Sudoku cards keeps the example digits with few SVG elements', () => {
+  const ui = {};
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'src/presentation.js'), 'utf8'), ui);
+  for (const [variant, count] of [33, 33, 32, 32, 32].entries()) {
+    const svg = ui.AlibiUI.art('sudoku', null, variant);
+    // A technique list mounts 24 of these at once. The old diagram used 126 or 127 nodes.
+    assert.ok(svg.match(/<[a-z]/g).length <= 12, 'avoid a separate element per square');
+    const digits = svg.replace(/<[^>]+>/g, '');
+    assert.equal(digits.length, count);
+    if (!variant) assert.equal(digits, '136857139252571692814646928149358');
+  }
+});
 test('Sudoku and Bridges gallery cards exactly export their current live diagrams', () => {
   const ui = {};
   vm.createContext(ui);
