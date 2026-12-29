@@ -556,16 +556,18 @@ def run():
                 page.reload()
                 expect(page.get_by_role('heading', name='Case complete')).to_be_visible()
                 assert read(page)['state']['caseStudy'] == exported['state']['caseStudy']
+                deferred_url = page.evaluate('() => new URL(ALIBI_DEFERRED.url, document.baseURI).href')
                 offline_receipt_requests = len(requests)
                 offline_receipt_responses = len(responses)
                 case_click(page, 'receipt-start')
                 case_click(page, 'receipt-review')
                 expect(page.locator('#case-receipt-preview')).to_contain_text('postern-case-playtest-1')
-                assert len(requests) == offline_receipt_requests + 1
-                offline_receipt_urls = [url for url in requests[offline_receipt_requests:] if is_receipt_asset(url)]
-                assert len(offline_receipt_urls) == 1
-                receipt_url = offline_receipt_urls[0]
-                assert requests[-1] == receipt_url
+                # The reload can fetch this build's deferred puzzles on either side of the receipt.
+                during_review = requests[offline_receipt_requests:]
+                if deferred_url in during_review:
+                    during_review.remove(deferred_url)
+                assert len(during_review) == 1 and is_receipt_asset(during_review[0]), during_review
+                receipt_url = during_review[0]
                 assert any(url == receipt_url and via_worker for url, via_worker in responses[offline_receipt_responses:])
                 case_click(page, 'receipt-cancel')
                 record(width, 'receipt bundle loads from the controlled case-pack cache while offline')
