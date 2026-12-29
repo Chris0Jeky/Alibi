@@ -92,6 +92,46 @@ test('specialists keep source checks and browser journeys while full reruns are 
   }
 });
 
+test('study controls skip unrelated rooms but keep shared player and import changes', () => {
+  const rooms = [
+    'src/castle/escape-player.mjs',
+    'src/castle/escape-room.mjs',
+    'src/castle/case-player.mjs',
+    'src/castle/view.mjs',
+    'src/block-cabinet/surface.mjs',
+    'src/eclipse-lab/entry.mjs',
+    'src/house/controller.js',
+    'src/timeline-lab/entry.mjs',
+  ];
+  for (const name of [
+    'afterlight-controls',
+    'lattice-controls',
+    'night-study-controls',
+    'vault-study-controls',
+  ]) {
+    const rules = paths(read(name));
+    // These source rules are exact paths or directory trees. The last matching rule wins.
+    const selected = (file) => {
+      const last = rules.findLast((rule) => {
+        const p = rule.replace(/^!/, '');
+        return p.endsWith('/**') ? file.startsWith(p.slice(0, -2)) : file === p;
+      });
+      return !!last && !last.startsWith('!');
+    };
+    assert.ok(!rooms.some(selected), name);
+    for (const shared of [
+      'src/app.js',
+      'src/validator-worker.js',
+      'src/castle/validation-entry.mjs',
+      'src/castle/escape-save-validation.mjs',
+      'src/castle/backup.mjs',
+      'src/core.js',
+      'tests/browser_master_grandmaster_controls.py',
+    ])
+      assert.ok(selected(shared), name + ' should run for ' + shared);
+  }
+});
+
 test('Castle runs for relevant pull requests and main pushes without a second branch run', () => {
   const castle = read('castle');
   assert.match(castle, /\n  push:\s+branches: \[main\]\s+paths:/);
