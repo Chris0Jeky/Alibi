@@ -323,6 +323,33 @@ test('impossible partial bridge assignment yields no solver result: test-bridges
   assert.equal(C.solve(unique, impossible, 2).solutions.length, 0);
 });
 
+test('unsorted islands keep saved edge numbers, order and endpoint incidence', () => {
+  const cells = [12, 24, 0, 10, 2, 14, 22];
+  const g = C.bridges.graph({ size: 5, islands: cells.map((cell) => ({ cell })) });
+  assert.deepEqual(
+    g.edges.map(({ a, b, horizontal }) => [cells[a], cells[b], horizontal]),
+    [
+      [12, 14, true],
+      [12, 22, false],
+      [0, 2, true],
+      [0, 10, false],
+      [10, 12, true],
+      [2, 12, false],
+      [14, 24, false],
+      [22, 24, true],
+    ],
+  );
+  assert.deepEqual(g.incident, [
+    [0, 1, 4, 5],
+    [6, 7],
+    [2, 3],
+    [3, 4],
+    [2, 5],
+    [0, 6],
+    [1, 7],
+  ]);
+});
+
 test('crossing bridges are rejected', () => {
   const graph = C.bridges.graph(crossing);
   const cells = Array(graph.edges.length).fill(0);
