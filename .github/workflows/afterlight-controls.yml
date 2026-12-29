@@ -8,7 +8,10 @@ on:
       - 'content/curation/editorial/afterlight-blueprints.json'
       - 'tools/curation/**'
       - 'src/**'
-      - 'tests/**'
+      - 'tests/*afterlight*'
+      - 'tests/helpers/afterlight-cli.cjs'
+      - 'tests/helpers/family-studies-oracle.cjs'
+      - 'tests/browser_master_grandmaster_controls.py'
       - 'package*.json'
       - '.github/workflows/afterlight-controls.yml'
 permissions:
@@ -23,6 +26,8 @@ jobs:
     env:
       EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
       PYTHONUTF8: '1'
+      # Interlock runs verify on this same PR head. Manual runs stand alone.
+      VERIFY_SCRIPT: ${{ github.event_name == 'pull_request' && 'build:web' || 'verify' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -47,16 +52,16 @@ jobs:
       - name: Install test dependencies
         run: |
           bash tools/ci-ubuntu-sources.sh
-          if ! command -v ffprobe >/dev/null; then
+          if [[ "$VERIFY_SCRIPT" == verify ]] && ! command -v ffprobe >/dev/null; then
             sudo apt-get update -qq
             sudo apt-get install --yes --no-install-recommends ffmpeg >/dev/null
           fi
           python -m pip install -r requirements-dev.txt
           python -m playwright install --with-deps chromium
-      - name: Verify source, existing budgets and Android payload
+      - name: Build the browser app or verify a standalone run
         run: |
           set -o pipefail
-          npm run verify 2>&1 | tee test-results/afterlight-source/verify.log
+          npm run "$VERIFY_SCRIPT" 2>&1 | tee test-results/afterlight-source/verify.log
       - name: Import and play the whole optional collection
         run: |
           python -m http.server 8797 --directory dist > test-results/afterlight-source/server.log 2>&1 &

@@ -58,8 +58,8 @@ measured delivery decision, not implied by merging this optional source pack.
 - `tests/browser_lattice_studies.py`: actual Workshop file import and all 24 boards at 390/1440px;
   undo, redo, guarded restart, complete solve, IndexedDB save and offline reopen. Fails unless
   all 48 puzzle/viewport cases finish. Screenshots and receipt remain CI artifacts.
-- `.github/workflows/lattice-controls.yml`: exact-head checkout, full verify and real-origin
-  browser acceptance with read-only permissions. Failed commands remain failures, not warnings.
+- `.github/workflows/lattice-controls.yml` builds the PR head for real-origin browser checks.
+  Interlock runs the full verification on that same head. Manual Lattice runs do both.
 
 ## Source evidence and continuation
 

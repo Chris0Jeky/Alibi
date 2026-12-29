@@ -36,9 +36,9 @@ must come from the exact-head GitHub workflow, not this source-only run.
 
 ## Exact-head acceptance
 
-`Numbered game import controls` records the checked-out SHA and retains full verify diagnostics.
-It requires all current source tests, build and unchanged size budgets, then runs actual combined
-backup file import at 390px and 1280px. Missing Archive and Gardens levels must be refused by the
+`Numbered game import controls` records the checked-out SHA and tests combined backup file import
+at 390px and 1280px. Interlock runs all source tests and checks size budgets on the same PR head.
+Standalone manual runs keep full verification. Missing Archive and Gardens levels must be refused by the
 worker before restore controls appear; explicit zero must still reach review; cancel preserves
 cabinet counts and the Club fallback. Existing worker timeout/no-write tests run separately.
 The synthetic fixtures contain no private saves. Receipts/screenshots remain workflow artifacts.

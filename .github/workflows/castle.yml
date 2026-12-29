@@ -1,6 +1,7 @@
 name: Verify Wrenmere integration
 on:
   push:
+    branches: [main]
     paths:
       - 'src/castle/**'
       - 'content/cases/reading-room-blackout.json'
