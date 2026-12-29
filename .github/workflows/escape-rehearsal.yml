@@ -34,7 +34,10 @@ jobs:
           python-version: '3.13'
       - run: npm ci
       - name: Preserve exact source and formatter diagnostics
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           mkdir -p test-results/escape-rehearsal/formatted/tools/escape-ui test-results/escape-rehearsal/formatted/tests/fixtures
           git rev-parse HEAD > test-results/escape-rehearsal/source-head.txt
           for file in tools/escape-*.cjs tools/escape-ui/*.js tools/escape-ui/*.css tests/escape-*.test.cjs tests/fixtures/escape-room.cjs; do
@@ -54,13 +57,16 @@ jobs:
           python tests/browser_escape_rooms.py
       - name: Check source formatting without modifying it
         run: npx prettier --check 'tools/escape-*.cjs' 'tools/escape-ui/*.js' 'tools/escape-ui/*.css' 'tests/escape-*.test.cjs' tests/fixtures/escape-room.cjs
+      # Interlock runs the full suite on this PR head. The rehearsal uses its own HTML.
       - name: Ensure audio validation tools
+        if: github.event_name == 'workflow_dispatch'
         run: |
           if ! command -v ffprobe >/dev/null; then
             sudo apt-get update
             sudo apt-get install --yes --no-install-recommends ffmpeg
           fi
       - name: Full exact-head verification
+        if: github.event_name == 'workflow_dispatch'
         run: |
           set -o pipefail
           npm run verify | tee test-results/escape-rehearsal/full-verify.log
