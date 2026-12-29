@@ -1,0 +1,36 @@
+# Keep one full verification of the pull request head
+
+On [#1060](https://github.com/Chris0Jeky/Alibi/pull/1060),
+[Interlock](https://github.com/Chris0Jeky/Alibi/actions/runs/52619722646/job/162830850718),
+Practice and read-only storage each passed 2,858 Node tests at `e8527d88`.
+Interlock now owns that full run for seven specialist workflows. Check Interlock
+and the separate required verification of the proposed merge before merging.
+
+- Practice and read-only storage build the web app for their browser checks.
+  Storage still tests its source behavior and produces formatting diagnostics.
+- Reducer guards run their focused tests with Node alone. Escape rehearsal keeps
+  its source, formatting and browser checks on the standalone rehearsal page.
+  Both record the checked-out commit. Manual runs retain full verification.
+- Afterlight, Lattice, Night and Vault skip isolated changes in the House, Block
+  Cabinet, Eclipse, Timeline and four Castle player files. Shared source changes,
+  including Castle inputs to the validation worker, still run the study checks.
+  A shared change alongside a room edit still selects the relevant jobs.
+
+## Evidence
+
+`node --test tests/interlock-build-reuse.test.cjs tests/scene-reducer-guards.test.cjs`
+passed 18 tests without an install. All nine edited workflows parsed with duplicate
+keys rejected. All 64 shell steps passed Bash syntax checks after substituting a
+sample commit for the existing inline GitHub expression. On the 2,542 tracked paths
+at `ea6d4469`, no specialist input lacked a matching Interlock trigger.
+
+I replayed the first-parent diffs of the 100 most recent merges through `ea6d4469`
+against both sets of PR path rules. Among the five jobs that ran a full suite,
+the count fell from 191 to 91 across 43 affected merges. The four study workflows
+selected 240 jobs, down from 274 across nine affected merges. For the seven paths
+in #1060 the rules select 12 workflows instead of 16 and one full PR head suite
+instead of three. These are simulated selections. They do not measure runner time
+or reproduce event delivery. The PR records the actual hosted checks.
+
+No new artifact transfer, permissions, game code, save changes or deployment.
+[Owner decisions](../../HUMAN_TODO.md) are unchanged.
