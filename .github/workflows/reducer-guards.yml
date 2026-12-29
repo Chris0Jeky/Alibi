@@ -10,6 +10,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: reducer-guards-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 jobs:
   reducer-guards:
     runs-on: ubuntu-24.04
@@ -37,8 +40,11 @@ jobs:
         run: |
           set -o pipefail
           node --test tests/scene-reducer-guards.test.cjs 2>&1 | tee test-results/reducer-guards/source-tests.log
+      # The source test needs only Node. Interlock verifies this PR head in full.
       - run: npm ci
+        if: github.event_name == 'workflow_dispatch'
       - name: Require full formatting, both builds and all original budget gates
+        if: github.event_name == 'workflow_dispatch'
         run: |
           set -o pipefail
           npm run verify 2>&1 | tee test-results/reducer-guards/verify.log

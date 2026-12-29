@@ -49,8 +49,9 @@ jobs:
       - run: npm ci
         id: dependencies
         if: ${{ !cancelled() }}
-      - name: Required pinned formatting
-        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+      # Interlock checks formatting, both builds and the full suite on this PR head.
+      - name: Check pinned formatting on standalone runs
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && steps.dependencies.outcome == 'success' }}
         run: |
           set -o pipefail
           npm run format:check 2>&1 | tee test-results/storage-readonly/format.log
@@ -69,14 +70,16 @@ jobs:
             }
           })().catch(error => { console.error(error); process.exitCode = 1; });
           NODE
-      - name: Build both targets with unchanged byte ceilings
+      - name: Build the browser app or both targets for standalone verification
         id: build
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        env:
+          BUILD_SCRIPT: ${{ github.event_name == 'pull_request' && 'build:web' || 'build:android' }}
         run: |
           set -o pipefail
-          npm run build:android 2>&1 | tee test-results/storage-readonly/build.log
+          npm run "$BUILD_SCRIPT" 2>&1 | tee test-results/storage-readonly/build.log
       - name: All Node and Quiet Wing tests including unchanged budgets
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && steps.build.outcome == 'success' }}
         run: |
           set -o pipefail
           npm test 2>&1 | tee test-results/storage-readonly/full-tests.log
