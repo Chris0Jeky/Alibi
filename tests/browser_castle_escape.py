@@ -154,10 +154,11 @@ def sizes(page, width):
       return scope.filter(el => {
         const box = el.getBoundingClientRect();
         const name = (el.getAttribute('aria-label') || el.textContent || el.closest('label')?.textContent || '').trim();
-        return box.height < 44 || !name;
+        return box.width < 44 || box.height < 44 || !name;
       }).map(el => el.outerHTML.slice(0, 120));
     }''')
     assert not bad, f'{width}: controls below 44px or unnamed: {bad}'
+    enlarged_text(page, width)
 
 
 def enlarged_text(page, width):
@@ -165,9 +166,13 @@ def enlarged_text(page, width):
     spills = page.locator('#quiet-host').evaluate('''host => {
       const roots = [...host.shadowRoot.querySelectorAll('.escape-player, dialog[open]')];
       const nodes = roots.flatMap(root => [root, ...root.querySelectorAll('*')]);
+      const title = host.shadowRoot.querySelector('.escape-player h1');
+      const expected = 2 * parseFloat(getComputedStyle(title).fontSize);
       const sizes = nodes.map(el => [el, el.style.fontSize, parseFloat(getComputedStyle(el).fontSize)]);
       try {
         for (const [el, , px] of sizes) el.style.fontSize = (2 * px) + 'px';
+        if (Math.abs(parseFloat(getComputedStyle(title).fontSize) - expected) > 0.1)
+          throw new Error('Room title did not reach double text size');
         return nodes.filter(el => el.matches('.escape-player, dialog, .card, h1, h2, h3, button, li, summary')
           && el.scrollWidth > el.clientWidth + 1)
           .map(el => [el.tagName, el.textContent.trim().slice(0, 40), el.scrollWidth - el.clientWidth]);
@@ -193,7 +198,6 @@ def worked_solution(page, room, obj):
     expect(dialog).to_contain_text('including later clues')
     # Check every inspector control with the disclosure open, including the reveal button.
     sizes(page, page.viewport_size['width'])
-    enlarged_text(page, page.viewport_size['width'])
     assert solution not in dialog.text_content()
     page.keyboard.press('Tab')
     expect(reveal).to_be_focused()
