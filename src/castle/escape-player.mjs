@@ -152,6 +152,10 @@ function mount(rooms, host, { root, store, save, show, close }) {
       : null;
     const v = source && view();
     const markup = `<style>.escape-player .escape-rooms{list-style:none;padding:0}.escape-player li a,.escape-player .actions a{display:inline-flex;align-items:center;min-height:44px}.escape-player label{display:grid;gap:8px}.escape-player .status:empty{display:none}
+      .escape-player,dialog{overflow-wrap:anywhere}
+      .escape-player button,dialog button{max-width:100%}
+      .escape-player h1,.escape-player h3,dialog h2{hyphens:auto}
+      dialog h2{display:flow-root;min-width:min(100%,5em);padding-right:0}
       dialog .escape-help{color:#f1d59d;background:transparent;border-color:transparent;text-decoration:underline;text-underline-offset:4px}
       dialog .escape-help:hover{background:#284845}
       dialog .escape-step{flex-basis:100%;margin:0;scroll-margin:14px}
@@ -274,6 +278,9 @@ function mount(rooms, host, { root, store, save, show, close }) {
       say(store.error || 'Wait for the Castle notebook restore to finish.');
       return;
     }
+    // Castle remembers the focused opener. WebKit taps can leave focus on the page.
+    if ((name === 'escape-object' || name === 'escape-restart') && root.contains(target))
+      target.focus({ preventScroll: true });
     if (name === 'escape-object') {
       inspecting = value;
       message = '';
