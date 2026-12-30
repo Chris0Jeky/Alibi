@@ -370,6 +370,16 @@
     s.garden.bouquet[slot] = seed;
     return true;
   }
+  // Scramble and play share the same grid edges. Order is part of the saved game:
+  // existing seed names must still produce the same opening board during replay.
+  const slideNeighbors = Array.from({ length: 9 }, (_, cell) =>
+    [cell - 3, cell + 3, cell - 1, cell + 1].filter(
+      (next) =>
+        next >= 0 &&
+        next < 9 &&
+        (Math.abs(cell - next) === 3 || Math.floor(cell / 3) === Math.floor(next / 3)),
+    ),
+  );
   function classicInitial(id) {
     if (Calm && Object.hasOwn(Calm.definitions, id)) return Calm.initial(id);
     if (/^hanoi[345]$/.test(id)) {
@@ -382,13 +392,7 @@
         previous = -1;
       for (let i = 0; i < 44; i++) {
         let z = tiles.indexOf(0),
-          next = [z - 3, z + 3, z - 1, z + 1].filter(
-            (k) =>
-              k >= 0 &&
-              k < 9 &&
-              Math.abs((k % 3) - (z % 3)) + Math.abs(Math.floor(k / 3) - Math.floor(z / 3)) === 1 &&
-              k !== previous,
-          );
+          next = slideNeighbors[z].filter((k) => k !== previous);
         r = (r * 1664525 + 1013904223) >>> 0;
         let k = next[r % next.length];
         [tiles[z], tiles[k]] = [tiles[k], tiles[z]];
@@ -419,12 +423,7 @@
     } else if (s.id.startsWith('slide-')) {
       let k = a.cell,
         z = s.tiles.indexOf(0);
-      if (
-        !Number.isInteger(k) ||
-        k < 0 ||
-        k >= 9 ||
-        Math.abs((k % 3) - (z % 3)) + Math.abs(Math.floor(k / 3) - Math.floor(z / 3)) !== 1
-      )
+      if (!slideNeighbors[z]?.includes(k))
         return { error: 'Only tiles next to the empty space can slide.' };
       [s.tiles[z], s.tiles[k]] = [s.tiles[k], s.tiles[z]];
     } else if (s.id === 'river') {
