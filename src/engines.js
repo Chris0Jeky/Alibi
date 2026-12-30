@@ -134,17 +134,24 @@
     const out = [],
       n = p.size;
     for (let i = 0; i < n * n; i++) {
-      if (p.walls[i] === -2 && s.cells[i] === 1 && visible(p, i).some((j) => s.cells[j] === 1))
-        out.push(
-          issue('Two lanterns shine directly at each other. A wall must separate them.', [
-            i,
-            ...visible(p, i).filter((j) => s.cells[j] === 1),
-          ]),
-        );
+      if (p.walls[i] === -2 && s.cells[i] === 1) {
+        const facing = visible(p, i).filter((j) => s.cells[j] === 1);
+        if (facing.length)
+          out.push(
+            issue('Two lanterns shine directly at each other. A wall must separate them.', [
+              i,
+              ...facing,
+            ]),
+          );
+      }
       if (p.walls[i] >= 0) {
-        const ns = adj(i, n).filter((j) => p.walls[j] === -2),
-          bulbs = ns.filter((j) => s.cells[j] === 1).length,
-          open = ns.filter((j) => s.cells[j] !== 0).length;
+        const ns = adj(i, n).filter((j) => p.walls[j] === -2);
+        let bulbs = 0,
+          open = 0;
+        for (const j of ns) {
+          if (s.cells[j] === 1) bulbs++;
+          if (s.cells[j] !== 0) open++;
+        }
         if (bulbs > p.walls[i] || open < p.walls[i])
           out.push(
             issue(
@@ -157,10 +164,12 @@
     return out;
   }
   function matchTrees(p, tents) {
-    const match = new Map();
+    const match = new Map(),
+      occupied = new Set(tents);
     function visit(tree, seen) {
-      for (const t of tents)
-        if (adj(tree, p.size).includes(t) && !seen.has(t)) {
+      // Only the four edge neighbours can participate in an augmenting path.
+      for (const t of adj(tree, p.size))
+        if (occupied.has(t) && !seen.has(t)) {
           seen.add(t);
           if (!match.has(t) || visit(match.get(t), seen)) {
             match.set(t, tree);

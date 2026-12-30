@@ -361,3 +361,20 @@ test('partial tent matching can reassign trees instead of using a greedy pairing
   assert.match(hint.message, /different.*tree/i);
   assert.equal(hint.value, undefined);
 });
+
+test('tree matching can reassign a shared tent but cannot reuse it', () => {
+  const p = { size: 3, trees: [1, 0] };
+  for (const cells of [
+    [2, 3],
+    [3, 2],
+  ])
+    assert.equal(C.extras.matchTrees(p, cells), true);
+  // Tree 1 can take either 2 or 0; tree 5 can then take its only tent, 2.
+  const shared = { size: 3, trees: [1, 5] };
+  for (const cells of [
+    [2, 0],
+    [0, 2],
+  ])
+    assert.equal(C.extras.matchTrees(shared, cells), true);
+  assert.equal(C.extras.matchTrees(shared, [2, 2]), false);
+});
