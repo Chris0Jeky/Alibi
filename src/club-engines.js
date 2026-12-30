@@ -1083,6 +1083,13 @@
       map: [wall, ...map, wall],
     });
   }
+  // A move and its crate push must both take one in-bounds step without wrapping rows.
+  function warehouseStep(s, from, delta) {
+    const to = from + delta;
+    if (to < 0 || to >= s.w * s.h) return -1;
+    if (Math.abs(delta) === 1 && Math.floor(to / s.w) !== Math.floor(from / s.w)) return -1;
+    return s.walls.includes(to) ? -1 : to;
+  }
   const warehouse = {
     maps: warehouseMaps,
     fromMap(map, level = null) {
@@ -1134,30 +1141,14 @@
       if (!Object.hasOwn(ds, direction)) throw Error('Unknown direction.');
       if (s.done) return s;
       const d = ds[direction],
-        next = s.player + d;
-      if (
-        next < 0 ||
-        next >= s.w * s.h ||
-        Math.abs(Math.floor(next / s.w) - Math.floor(s.player / s.w)) +
-          Math.abs((next % s.w) - (s.player % s.w)) !==
-          1 ||
-        s.walls.includes(next)
-      )
-        return s;
-      const q = copy(s),
-        ci = q.crates.indexOf(next);
+        next = warehouseStep(s, s.player, d);
+      if (next < 0) return s;
+      const ci = s.crates.indexOf(next);
+      const beyond = ci < 0 ? -1 : warehouseStep(s, next, d);
+      if (ci >= 0 && (beyond < 0 || s.crates.includes(beyond))) return s;
+
+      const q = copy(s);
       if (ci >= 0) {
-        const beyond = next + d;
-        if (
-          beyond < 0 ||
-          beyond >= s.w * s.h ||
-          s.walls.includes(beyond) ||
-          s.crates.includes(beyond) ||
-          Math.abs(Math.floor(beyond / s.w) - Math.floor(next / s.w)) +
-            Math.abs((beyond % s.w) - (next % s.w)) !==
-            1
-        )
-          return s;
         q.crates[ci] = beyond;
         q.pushes++;
       }
