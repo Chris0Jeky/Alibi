@@ -1,12 +1,12 @@
 {
   "version": "0.1.0",
   "source": "Chris0Jeky/Pulseboard:observatory",
-  "sdk": "3.3.1",
+  "sdk": "3.3.2",
   "installs": {
     "observatory/pulseboard.js": {
       "project": "alibi",
-      "sdk": "3.3.1",
-      "sha256": "ca32aa5b6c9f5a4ff3f7c3aee9248cc1646081bbfcdb4b38dc95574cf109d690"
+      "sdk": "3.3.2",
+      "sha256": "15c64f265001ab5ae986c26de1c0e1a60cfd871f6059e7b44ff1efc1f2281deb"
     }
   }
 }
